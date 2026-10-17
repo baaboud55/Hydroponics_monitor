@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Droplet, Zap, Save, AlertCircle } from 'lucide-react';
+import { Droplet, Zap, Save, AlertCircle, Wifi, RotateCcw, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
 
-export default function ParameterConfig({ systemData }) {
-    const { t } = useLanguage();
+export default function ParameterConfig({ systemData, onLaunchWizard }) {
+    const { t, lang } = useLanguage();
     const [config, setConfig] = useState({
         ph: { target: 6.0, tolerance: 0.2, enabled: false, min_value: 4.0, max_value: 8.0 },
         ec: { target: 1.5, tolerance: 0.1, enabled: false, min_value: 0.5, max_value: 3.0 },
@@ -13,6 +13,8 @@ export default function ParameterConfig({ systemData }) {
 
     const [isSaving, setIsSaving] = useState(false);
     const [message, setMessage] = useState(null);
+    const [confirmAction, setConfirmAction] = useState(null); // 'wifi' | 'factory' | null
+    const [isResetting, setIsResetting] = useState(false);
 
     // Load configuration from backend on mount
     useEffect(() => {
@@ -86,6 +88,48 @@ export default function ParameterConfig({ systemData }) {
             }));
         } catch (error) {
             console.error('Failed to toggle automation:', error);
+        }
+    };
+
+    const handleResetWifi = async () => {
+        setIsResetting(true);
+        try {
+            await api.resetWifi();
+            setMessage({
+                type: 'success',
+                text: lang === 'ar'
+                    ? 'تم مسح شبكة الواي فاي! اتصل الآن بشبكة HydroMisc-Setup (كلمة المرور: password) لاختيار شبكة جديدة.'
+                    : 'WiFi cleared! Connect your phone/PC to the "HydroMisc-Setup" WiFi hotspot (password: "password") to select a new WiFi network.'
+            });
+            setConfirmAction(null);
+        } catch (error) {
+            setMessage({
+                type: 'error',
+                text: lang === 'ar' ? 'فشل إعادة ضبط الواي فاي' : 'Failed to reset WiFi'
+            });
+        } finally {
+            setIsResetting(false);
+        }
+    };
+
+    const handleFactoryReset = async () => {
+        setIsResetting(true);
+        try {
+            await api.factoryReset();
+            setMessage({
+                type: 'success',
+                text: lang === 'ar'
+                    ? 'تمت استعادة ضبط المصنع بالكامل! اتصل بشبكة HydroMisc-Setup (كلمة المرور: password) للبدء من جديد.'
+                    : 'Full Factory Reset complete! Connect to the "HydroMisc-Setup" WiFi hotspot (password: "password") to set up your device from scratch.'
+            });
+            setConfirmAction(null);
+        } catch (error) {
+            setMessage({
+                type: 'error',
+                text: lang === 'ar' ? 'فشل استعادة ضبط المصنع' : 'Failed to perform factory reset'
+            });
+        } finally {
+            setIsResetting(false);
         }
     };
 
@@ -261,6 +305,78 @@ export default function ParameterConfig({ systemData }) {
                     <li>• {t('howItWorks3')}</li>
                     <li>• {t('howItWorks4')}</li>
                 </ul>
+            </div>
+
+            {/* Device Reset & Setup Wizard Section */}
+            <div className="mt-8 bg-white rounded-xl p-6 shadow-sm border border-red-100">
+                <h3 className="font-semibold text-gray-900 text-lg mb-1">
+                    {lang === 'ar' ? 'إعداد الجهاز والواي فاي واستعادة ضبط المصنع' : 'Setup Wizard, WiFi & Factory Reset'}
+                </h3>
+                <p className="text-sm text-gray-500 mb-4">
+                    {lang === 'ar'
+                        ? 'يمكنك إعادة تشغيل معالج الإعداد الأولي، أو تغيير شبكة الواي فاي، أو مسح جميع الإعدادات.'
+                        : 'Return to the initial Setup Wizard, switch to a new WiFi network, or reset all device settings to factory defaults.'}
+                </p>
+
+                <div className="space-y-3">
+                    {onLaunchWizard && (
+                        <button
+                            onClick={onLaunchWizard}
+                            className="w-full py-3 px-4 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-medium hover:bg-emerald-100 active:scale-95 transition-all flex items-center justify-center gap-2"
+                        >
+                            <RefreshCw className="w-4 h-4" />
+                            {lang === 'ar' ? 'إعادة تشغيل معالج اختيار النبات والمعايرة (مع بقاء الواي فاي)' : 'Launch Initial Setup Wizard (Keep Current WiFi)'}
+                        </button>
+                    )}
+
+                    <button
+                        onClick={() => setConfirmAction('wifi')}
+                        className="w-full py-3 px-4 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg font-medium hover:bg-amber-100 active:scale-95 transition-all flex items-center justify-center gap-2"
+                    >
+                        <Wifi className="w-4 h-4" />
+                        {lang === 'ar' ? 'تغيير شبكة الواي فاي (تشغيل نقطة اتصال HydroMisc-Setup)' : 'Change WiFi Network (Start "HydroMisc-Setup" Hotspot)'}
+                    </button>
+
+                    <button
+                        onClick={() => setConfirmAction('factory')}
+                        className="w-full py-3 px-4 bg-red-50 text-red-700 border border-red-200 rounded-lg font-medium hover:bg-red-100 active:scale-95 transition-all flex items-center justify-center gap-2"
+                    >
+                        <RotateCcw className="w-4 h-4" />
+                        {lang === 'ar' ? 'إعادة ضبط المصنع بالكامل (مسح الواي فاي وجميع الإعدادات)' : 'Full Factory Reset (Wipe WiFi, Calibrations & Settings)'}
+                    </button>
+                </div>
+
+                {confirmAction && (
+                    <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200">
+                        <p className="text-sm font-semibold text-red-900 mb-2">
+                            {confirmAction === 'wifi'
+                                ? (lang === 'ar'
+                                    ? 'هل أنت متأكد؟ سيتم فصل الواي فاي الحالي وإعادة تشغيل اللوحة على نقطة اتصال HydroMisc-Setup (كلمة المرور: password).'
+                                    : 'Are you sure? The board will disconnect from the current WiFi and reboot into the "HydroMisc-Setup" hotspot (password: "password").')
+                                : (lang === 'ar'
+                                    ? 'تحذير: سيتم مسح جميع معايرة الحساسات والأهداف وشبكة الواي فاي وإعادة الجهاز لحالة المصنع!'
+                                    : 'Warning: This will erase all sensor calibrations, PID targets, and WiFi credentials, and reboot into the initial "HydroMisc-Setup" hotspot!')}
+                        </p>
+                        <div className="flex gap-3 mt-3">
+                            <button
+                                onClick={confirmAction === 'wifi' ? handleResetWifi : handleFactoryReset}
+                                disabled={isResetting}
+                                className="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 disabled:opacity-50"
+                            >
+                                {isResetting
+                                    ? (lang === 'ar' ? 'جاري التنفيذ...' : 'Resetting...')
+                                    : (lang === 'ar' ? 'نعم، تأكيد' : 'Yes, Confirm Reset')}
+                            </button>
+                            <button
+                                onClick={() => setConfirmAction(null)}
+                                disabled={isResetting}
+                                className="px-4 py-2 bg-white text-gray-700 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50"
+                            >
+                                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

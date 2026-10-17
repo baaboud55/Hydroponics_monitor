@@ -8,13 +8,31 @@
 #include <ArduinoJson.h>
 #include <ESPmDNS.h>
 #include <ArduinoOTA.h>
+#include <esp_partition.h>
 #include <ElegantOTA.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoWebsockets.h>
 #include <HTTPUpdate.h>
+#include <Preferences.h>
 #include <uri/UriBraces.h>
 
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+
+#ifndef GITHUB_PAT
+#define GITHUB_PAT ""
+#endif
+#ifndef DEVICE_ID
+#define DEVICE_ID "trial-unit-01"
+#endif
+
+#define FIRMWARE_VERSION "2.0.9"
+#define GITHUB_MANIFEST_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/manifest.json"
+#define GITHUB_ISSUES_API_URL "https://api.github.com/repos/baaboud55/Hydroponics_monitor/issues"
+#define GITHUB_FALLBACK_FS_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/littlefs.bin"
 #define CLOUD_HUB_URL "http://192.168.1.100:8000"
+
 #include <HydroActuators.h>
 #include <HydroSensors.h>
 #include <HydroDosingPumps.h>
@@ -52,7 +70,9 @@ HydroSensors sensors(PIN_SENSOR_DS18B20, PIN_SENSOR_DHT, PIN_SENSOR_LEVEL, PIN_S
 
 HydroControl hydroControl(sensors, dosingPumps);
 WebServer server(80);
-
+Preferences cloudPrefs;
+String currentFsVersion = "2.0.8";
+int lastHarvestId = 0;
 
 using namespace websockets;
 WebsocketsServer webSocket;
@@ -60,19 +80,35 @@ std::vector<WebsocketsClient> wsClients;
 
 String getApiStateJson() {
     StaticJsonDocument<1024> doc;
-    doc["firmware_version"] = "2.0.2";
+    doc["firmware_version"] = FIRMWARE_VERSION;
+    doc["fs_version"] = currentFsVersion;
+    doc["last_harvest_id"] = lastHarvestId;
+    doc["uptime_sec"] = millis() / 1000;
+    doc["wifi_rssi"] = WiFi.RSSI();
+    doc["local_ip"] = WiFi.localIP().toString();
+    
+    // Add partition diagnostics
+    const esp_partition_t* app_part = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, NULL);
+    const esp_partition_t* spiffs_part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+    doc["app_size"] = app_part ? app_part->size : 0;
+    doc["spiffs_size"] = spiffs_part ? spiffs_part->size : 0;
+    
     doc["ph"] = sensors.getPH();
     doc["ec"] = sensors.getEC();
     doc["waterTemp"] = sensors.getWaterTemp();
     doc["airTemp"] = sensors.getAirTemp();
     doc["humidity"] = sensors.getHumidity();
     doc["waterLevel"] = sensors.isWaterLevelOk() ? 100 : 0;
-    doc["pumpState"] = 0;
+    doc["main_pump"] = (actuators.getRegisterState() & (1 << 8)) ? true : false;
     
     // Debug variables
     doc["ec_R"] = sensors.getLastEcR();
     doc["ec_V"] = sensors.getLastEcV();
     doc["ec_sum"] = sensors.getLastEcSum();
+    doc["ec0_mv"] = sensors.getEc0Mv();
+    doc["ec1_mv"] = sensors.getEc1Mv();
+    doc["dcr0_ohm"] = sensors.getDcr0Ohm();
+    doc["dcr1_ohm"] = sensors.getDcr1Ohm();
     
     // Pump statuses
     JsonArray pumps = doc.createNestedArray("pumps");
@@ -185,60 +221,147 @@ void handleApiConfigParameter() {
     server.send(200, "application/json", "{\"status\":\"ok\"}");
 }
 
-void postTelemetryToCloud() {
-    if (WiFi.status() == WL_CONNECTED) {
+bool postTelemetryToGitHub(int harvestId) {
+    if (WiFi.status() != WL_CONNECTED) return false;
+
+    String ghToken = cloudPrefs.getString("gh_token", GITHUB_PAT);
+    String deviceId = cloudPrefs.getString("device_id", DEVICE_ID);
+    String stateJson = getApiStateJson();
+
+    if (ghToken.length() == 0) {
+        Serial.println("No GitHub PAT configured; falling back to local/cloud hub report...");
         WiFiClient client;
         HTTPClient http;
         http.begin(client, CLOUD_HUB_URL "/api/telemetry/report");
         http.addHeader("Content-Type", "application/json");
-        
-        String payload = getApiStateJson();
-        int httpResponseCode = http.POST(payload);
-        
-        if (httpResponseCode > 0) {
-            Serial.printf("Telemetry POST success: %d\n", httpResponseCode);
-        } else {
-            Serial.printf("Telemetry POST failed: %s\n", http.errorToString(httpResponseCode).c_str());
-        }
+        int code = http.POST(stateJson);
         http.end();
+        return (code >= 200 && code < 300);
     }
+
+    WiFiClientSecure secureClient;
+    secureClient.setInsecure();
+    HTTPClient http;
+    http.begin(secureClient, GITHUB_ISSUES_API_URL);
+    http.addHeader("Authorization", "Bearer " + ghToken);
+    http.addHeader("Accept", "application/vnd.github+json");
+    http.addHeader("User-Agent", "Hydromonitor-ESP32");
+    http.addHeader("Content-Type", "application/json");
+
+    DynamicJsonDocument issueDoc(2048);
+    issueDoc["title"] = "[Telemetry Harvest #" + String(harvestId) + "] Device: " + deviceId + " (FW " + String(FIRMWARE_VERSION) + ")";
+
+    String body = "### On-Demand Telemetry Snapshot\n";
+    body += "- **Device ID:** `" + deviceId + "`\n";
+    body += "- **Harvest ID:** `#" + String(harvestId) + "`\n";
+    body += "- **Firmware / UI Version:** `" + String(FIRMWARE_VERSION) + "` / `" + currentFsVersion + "`\n";
+    body += "- **Uptime:** `" + String(millis() / 1000) + "s` | **WiFi RSSI:** `" + String(WiFi.RSSI()) + " dBm` | **Local IP:** `" + WiFi.localIP().toString() + "`\n\n";
+    body += "#### Sensor Readings\n";
+    body += "| Parameter | Value |\n|---|---|\n";
+    body += "| pH | `" + String(sensors.getPH(), 2) + "` (Target: `" + String(hydroControl.getPhTarget(), 2) + "`) |\n";
+    body += "| EC | `" + String(sensors.getEC(), 2) + " mS/cm` (Target: `" + String(hydroControl.getEcTarget(), 2) + "`) |\n";
+    body += "| Water Temp | `" + String(sensors.getWaterTemp(), 1) + " °C` |\n";
+    body += "| Air Temp / Humidity | `" + String(sensors.getAirTemp(), 1) + " °C` / `" + String(sensors.getHumidity(), 1) + " %` |\n";
+    body += "| Water Level | `" + String(sensors.isWaterLevelOk() ? "OK (100%)" : "LOW (0%)") + "` |\n";
+    body += "| Main Pump | `" + String((actuators.getRegisterState() & (1 << 8)) ? "ON" : "OFF") + "` |\n\n";
+    body += "#### Raw Diagnostic JSON\n```json\n" + stateJson + "\n```\n";
+
+    issueDoc["body"] = body;
+    JsonArray labels = issueDoc.createNestedArray("labels");
+    labels.add("telemetry");
+
+    String requestBody;
+    serializeJson(issueDoc, requestBody);
+
+    int httpResponseCode = http.POST(requestBody);
+    Serial.printf("GitHub Telemetry Issue POST status: %d\n", httpResponseCode);
+    http.end();
+
+    return (httpResponseCode == 201 || httpResponseCode == 200);
 }
 
-void checkForFirmwareUpdates() {
-    if (WiFi.status() == WL_CONNECTED) {
-        WiFiClient client;
-        HTTPClient http;
-        http.begin(client, CLOUD_HUB_URL "/api/firmware/check");
-        int httpResponseCode = http.GET();
-        
-        if (httpResponseCode == 200) {
-            String payload = http.getString();
-            StaticJsonDocument<512> doc;
-            DeserializationError error = deserializeJson(doc, payload);
-            
-            if (!error && doc.containsKey("url")) {
-                String updateUrl = doc["url"].as<String>();
-                Serial.println("New firmware found! Updating from: " + updateUrl);
-                
-                t_httpUpdate_return ret = httpUpdate.update(client, updateUrl);
-                switch (ret) {
-                    case HTTP_UPDATE_FAILED:
-                        Serial.printf("HTTP_UPDATE_FAILED Error (%d): %s\n", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
-                        break;
-                    case HTTP_UPDATE_NO_UPDATES:
-                        Serial.println("HTTP_UPDATE_NO_UPDATES");
-                        break;
-                    case HTTP_UPDATE_OK:
-                        Serial.println("HTTP_UPDATE_OK");
-                        break;
+void syncWithGitHub() {
+    if (WiFi.status() != WL_CONNECTED) return;
+
+    WiFiClientSecure secureClient;
+    secureClient.setInsecure();
+    HTTPClient http;
+
+    String url = String(GITHUB_MANIFEST_URL) + "?t=" + String(millis());
+    Serial.println("Checking GitHub manifest: " + url);
+    http.begin(secureClient, url);
+    http.addHeader("Cache-Control", "no-cache");
+    int httpResponseCode = http.GET();
+
+    if (httpResponseCode != 200) {
+        Serial.printf("Manifest check failed (%d): %s\n", httpResponseCode, http.errorToString(httpResponseCode).c_str());
+        http.end();
+        return;
+    }
+
+    String payload = http.getString();
+    http.end();
+
+    StaticJsonDocument<768> doc;
+    DeserializationError error = deserializeJson(doc, payload);
+    if (error) {
+        Serial.printf("Manifest JSON parse error: %s\n", error.c_str());
+        return;
+    }
+
+    // 1. On-Demand Data Harvesting
+    if (doc.containsKey("harvest_id")) {
+        int remoteHarvestId = doc["harvest_id"].as<int>();
+        if (remoteHarvestId > lastHarvestId) {
+            Serial.printf("On-demand harvest requested (remote #%d > local #%d)\n", remoteHarvestId, lastHarvestId);
+            if (postTelemetryToGitHub(remoteHarvestId)) {
+                lastHarvestId = remoteHarvestId;
+                cloudPrefs.putInt("harvest_id", lastHarvestId);
+                Serial.printf("Harvest #%d completed and saved.\n", lastHarvestId);
+            }
+        }
+    }
+
+    // 2. Automatic Web Dashboard (LittleFS) OTA Update
+    if (doc.containsKey("fs_version") && doc.containsKey("fs_url")) {
+        String remoteFsVersion = doc["fs_version"].as<String>();
+        String fsUrl = doc["fs_url"].as<String>();
+        if (remoteFsVersion.length() > 0 && remoteFsVersion != currentFsVersion) {
+            Serial.printf("New Web UI version available (%s -> %s). Downloading from %s\n",
+                          currentFsVersion.c_str(), remoteFsVersion.c_str(), fsUrl.c_str());
+            LittleFS.end();
+            httpUpdate.rebootOnUpdate(false);
+            t_httpUpdate_return ret = httpUpdate.updateSpiffs(secureClient, fsUrl);
+            if (ret == HTTP_UPDATE_OK) {
+                currentFsVersion = remoteFsVersion;
+                cloudPrefs.putString("fs_version", currentFsVersion);
+                Serial.println("Web UI updated successfully!");
+                // If firmware also needs updating, continue; otherwise reboot now to mount cleanly
+                String remoteFwVersion = doc["fw_version"] | FIRMWARE_VERSION;
+                if (remoteFwVersion == String(FIRMWARE_VERSION)) {
+                    Serial.println("Rebooting to apply new Web UI...");
+                    ESP.restart();
                 }
             } else {
-                Serial.println("No update url found or JSON invalid");
+                Serial.printf("Web UI update failed (%d): %s\n", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
+                LittleFS.begin(true);
             }
-        } else {
-            Serial.printf("Firmware check GET failed: %s\n", http.errorToString(httpResponseCode).c_str());
         }
-        http.end();
+    }
+
+    // 3. Automatic Firmware OTA Update
+    if (doc.containsKey("fw_version") && doc.containsKey("fw_url")) {
+        String remoteFwVersion = doc["fw_version"].as<String>();
+        String fwUrl = doc["fw_url"].as<String>();
+        if (remoteFwVersion.length() > 0 && remoteFwVersion != String(FIRMWARE_VERSION)) {
+            Serial.printf("New Firmware version available (%s -> %s). Updating from %s\n",
+                          FIRMWARE_VERSION, remoteFwVersion.c_str(), fwUrl.c_str());
+            httpUpdate.rebootOnUpdate(true);
+            t_httpUpdate_return ret = httpUpdate.update(secureClient, fwUrl);
+            if (ret == HTTP_UPDATE_FAILED) {
+                Serial.printf("Firmware update failed (%d): %s\n", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
+            }
+        }
     }
 }
 
@@ -246,15 +369,20 @@ void setup() {
     Serial.begin(115200);
     Serial.println("\n\nHydroponic Standalone System - Booting...");
 
+    cloudPrefs.begin("cloud", false);
+    currentFsVersion = cloudPrefs.getString("fs_version", FIRMWARE_VERSION);
+    lastHarvestId = cloudPrefs.getInt("harvest_id", 0);
+
     // Initialize Hardware
     actuators.begin();
     dosingPumps.begin();
     sensors.begin();
     hydroControl.begin();
 
-    // Mount LittleFS for the Web Dashboard
-    if (!LittleFS.begin(true)) {
-        Serial.println("An Error has occurred while mounting LittleFS");
+    // Mount LittleFS with formatOnFail=false so transient errors NEVER wipe the dashboard
+    bool fsMounted = LittleFS.begin(false);
+    if (!fsMounted) {
+        Serial.println("LittleFS mount failed (unformatted or size mismatch); will attempt Auto-Recovery...");
     } else {
         Serial.println("LittleFS Mounted Successfully");
     }
@@ -266,6 +394,25 @@ void setup() {
     } else {
         Serial.print("Connected! IP Address: ");
         Serial.println(WiFi.localIP());
+    }
+
+    // --- AUTO-RECOVERY ---
+    // If the web UI is missing or failed to mount, download and flash the exact 960KB filesystem from GitHub
+    bool hasIndex = fsMounted && LittleFS.exists("/index.html");
+    if (!hasIndex) {
+        Serial.println("Filesystem corrupted or missing index.html! Initiating GitHub Auto-Recovery...");
+        WiFiClientSecure secureClient;
+        secureClient.setInsecure();
+        if (fsMounted) LittleFS.end();
+        httpUpdate.rebootOnUpdate(false);
+        t_httpUpdate_return ret = httpUpdate.updateSpiffs(secureClient, GITHUB_FALLBACK_FS_URL);
+        if (ret == HTTP_UPDATE_OK) {
+            Serial.println("Filesystem recovered from GitHub successfully! Rebooting...");
+            ESP.restart();
+        } else {
+            Serial.printf("Filesystem recovery failed! Error: %s\n", httpUpdate.getLastErrorString().c_str());
+            LittleFS.begin(true);
+        }
     }
 
     if (MDNS.begin("hydromonitor")) {
@@ -311,16 +458,41 @@ void setup() {
     // --- WebSockets ---
     webSocket.listen(81);
 
-    // --- Global CORS handler for OPTIONS requests ---
+    // --- Universal File Router & CORS ---
     server.onNotFound([]() {
+        String path = server.uri();
         if (server.method() == HTTP_OPTIONS) {
             server.sendHeader("Access-Control-Allow-Origin", "*");
             server.sendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
             server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
             server.send(204);
-        } else {
-            server.send(404, "text/plain", "Not found");
+            return;
         }
+
+        if (path == "/") path = "/index.html";
+
+        bool isGz = false;
+        if (!LittleFS.exists(path) && LittleFS.exists(path + ".gz")) {
+            path += ".gz";
+            isGz = true;
+        }
+
+        if (LittleFS.exists(path)) {
+            File file = LittleFS.open(path, "r");
+            String contentType = "text/plain";
+            if (path.endsWith(".html")) contentType = "text/html";
+            else if (path.endsWith(".css") || path.endsWith(".css.gz")) contentType = "text/css";
+            else if (path.endsWith(".js") || path.endsWith(".js.gz")) contentType = "application/javascript";
+            else if (path.endsWith(".png")) contentType = "image/png";
+            else if (path.endsWith(".jpg")) contentType = "image/jpeg";
+            else if (path.endsWith(".webp")) contentType = "image/webp";
+            
+            // streamFile automatically handles gzip headers for .gz files
+            server.streamFile(file, contentType);
+            file.close();
+            return;
+        }
+        server.send(404, "text/plain", "Not found");
     });
 
 
@@ -408,18 +580,143 @@ void setup() {
         server.send(200, "application/json", "[]");
     });
 
-    // Serve the frontend explicitly because serveStatic has a bug with index.html
-    server.on("/", HTTP_GET, []() {
-        File file = LittleFS.open("/index.html", "r");
-        if (!file) {
-            server.send(500, "text/plain", "Failed to open index.html");
+    server.on("/api/fs", HTTP_GET, []() {
+        String result = "Filesystem Contents:\n";
+        File root = LittleFS.open("/");
+        if (!root || !root.isDirectory()) {
+            server.send(500, "text/plain", "Failed to open root");
             return;
         }
-        server.streamFile(file, "text/html");
-        file.close();
+        File file = root.openNextFile();
+        while (file) {
+            result += String(file.name()) + " (" + String(file.size()) + " bytes)\n";
+            if (file.isDirectory()) {
+                File dir = LittleFS.open("/" + String(file.name()));
+                File subFile = dir.openNextFile();
+                while (subFile) {
+                    result += "  " + String(subFile.name()) + " (" + String(subFile.size()) + " bytes)\n";
+                    subFile = dir.openNextFile();
+                }
+            }
+            file = root.openNextFile();
+        }
+        server.send(200, "text/plain", result);
     });
 
-    server.serveStatic("/", LittleFS, "/");
+
+
+    server.on("/api/flash_fs", HTTP_POST, []() {
+        bool ok = !Update.hasError();
+        server.sendHeader("Connection", "close");
+        server.send(ok ? 200 : 500, "text/plain", ok ? "OK" : "FAIL");
+        delay(200);
+        if (ok) ESP.restart();
+    }, []() {
+        HTTPUpload& upload = server.upload();
+        if (upload.status == UPLOAD_FILE_START) {
+            Serial.println("Custom FS OTA: Stopping LittleFS");
+            LittleFS.end();
+            const esp_partition_t* spiffs_part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+            size_t partSize = spiffs_part ? spiffs_part->size : UPDATE_SIZE_UNKNOWN;
+            if (!Update.begin(partSize, U_SPIFFS)) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_WRITE) {
+            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_END) {
+            if (Update.end(true)) {
+                cloudPrefs.putString("fs_version", FIRMWARE_VERSION);
+                Serial.printf("Custom FS OTA Success: %u bytes\n", upload.totalSize);
+            } else {
+                Update.printError(Serial);
+                LittleFS.begin(false);
+            }
+        }
+    });
+
+    server.on("/api/flash_fw", HTTP_POST, []() {
+        bool ok = !Update.hasError();
+        server.sendHeader("Connection", "close");
+        server.send(ok ? 200 : 500, "text/plain", ok ? "OK" : "FAIL");
+        delay(200);
+        if (ok) ESP.restart();
+    }, []() {
+        HTTPUpload& upload = server.upload();
+        if (upload.status == UPLOAD_FILE_START) {
+            Serial.printf("Custom FW OTA Start: %s\n", upload.filename.c_str());
+            if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_WRITE) {
+            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_END) {
+            if (Update.end(true)) {
+                Serial.printf("Custom FW OTA Success: %u bytes\n", upload.totalSize);
+            } else {
+                Update.printError(Serial);
+            }
+        }
+    });
+
+    server.on("/api/cloud/config", HTTP_POST, []() {
+        if (!server.hasArg("plain")) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "text/plain", "Missing body");
+            return;
+        }
+        StaticJsonDocument<512> doc;
+        if (deserializeJson(doc, server.arg("plain"))) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "text/plain", "Invalid JSON");
+            return;
+        }
+        if (doc.containsKey("gh_token")) {
+            cloudPrefs.putString("gh_token", doc["gh_token"].as<String>());
+        }
+        if (doc.containsKey("device_id")) {
+            cloudPrefs.putString("device_id", doc["device_id"].as<String>());
+        }
+        server.sendHeader("Access-Control-Allow-Origin", "*");
+        server.send(200, "application/json", "{\"status\":\"ok\"}");
+    });
+
+    server.on("/api/cloud/sync", HTTP_POST, []() {
+        server.sendHeader("Access-Control-Allow-Origin", "*");
+        server.send(200, "application/json", "{\"status\":\"syncing\"}");
+        syncWithGitHub();
+    });
+
+    server.on("/api/system/reset_wifi", HTTP_POST, []() {
+        server.sendHeader("Access-Control-Allow-Origin", "*");
+        server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Resetting WiFi and rebooting into HydroMisc-Setup hotspot...\"}");
+        delay(500);
+        WiFiManager wm;
+        wm.resetSettings();
+        WiFi.disconnect(true, true);
+        delay(500);
+        ESP.restart();
+    });
+
+    server.on("/api/system/factory_reset", HTTP_POST, []() {
+        sensors.processCalibration("ph", "cal,clear");
+        sensors.processCalibration("ec", "cal,clear");
+        hydroControl.setPhTarget(6.0, 0.2);
+        hydroControl.setEcTarget(1.3, 0.1);
+        hydroControl.enableAutomation(false, false);
+        hydroControl.resetControllers();
+        server.sendHeader("Access-Control-Allow-Origin", "*");
+        server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Factory reset complete. Rebooting into HydroMisc-Setup hotspot...\"}");
+        delay(500);
+        WiFiManager wm;
+        wm.resetSettings();
+        WiFi.disconnect(true, true);
+        delay(500);
+        ESP.restart();
+    });
 
     server.begin();
     Serial.println("HTTP server started");
@@ -460,6 +757,28 @@ void loop() {
     sensors.update();
     hydroControl.update(); // Run autonomous PID loop
 
+    // --- Main Pump Automatic Cycle ---
+    static unsigned long lastPumpChange = millis();
+    static bool autoPumpState = false;
+    unsigned long now_ms = millis();
+    
+    // 5 minutes ON (300,000 ms), 30 minutes OFF (1,800,000 ms)
+    unsigned long currentInterval = autoPumpState ? 300000 : 1800000;
+    
+    if (now_ms - lastPumpChange >= currentInterval) {
+        lastPumpChange = now_ms;
+        autoPumpState = !autoPumpState;
+        
+        // Only turn on if water level is OK
+        if (autoPumpState && !sensors.isWaterLevelOk()) {
+            autoPumpState = false; // Cancel turn-on if empty
+        }
+        
+        actuators.setBigPump(autoPumpState);
+        actuators.commit();
+        Serial.printf("Auto Pump Cycle: %s\n", autoPumpState ? "ON" : "OFF");
+    }
+
     // Status LED blink & WS Broadcast
     static unsigned long lastBlink = 0;
     static bool ledState = false;
@@ -475,15 +794,14 @@ void loop() {
         }
     }
 
-    static unsigned long lastTelemetryTime = 0;
-    if (millis() - lastTelemetryTime > 60000) {
-        lastTelemetryTime = millis();
-        postTelemetryToCloud();
-    }
-
-    static unsigned long lastFirmwareCheck = 0;
-    if (millis() - lastFirmwareCheck > 600000) {
-        lastFirmwareCheck = millis();
-        checkForFirmwareUpdates();
+    // Lightweight GitHub check (every 5 minutes, plus once 15s after boot)
+    // Only harvests telemetry when harvest_id is bumped in manifest.json, and auto-installs OTA updates
+    static bool initialSyncDone = false;
+    static unsigned long lastGitHubSync = 0;
+    if ((!initialSyncDone && millis() > 15000) || (millis() - lastGitHubSync > 300000)) {
+        initialSyncDone = true;
+        lastGitHubSync = millis();
+        syncWithGitHub();
     }
 }
+

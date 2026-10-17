@@ -51,7 +51,8 @@ void HydroSensors::begin() {
     _ecIntercept = _preferences.getFloat("ec_intercept", 0.0);
     _ecSlope = _preferences.getFloat("ec_slope", 1.5);
 
-    // Initialize DS18B20
+    // Initialize DS18B20 (enable internal pull-up in case external 4.7k is absent)
+    pinMode(_oneWirePin, INPUT_PULLUP);
     _ds18b20.begin();
     // Don't wait for conversion to avoid blocking
     _ds18b20.setWaitForConversion(false); 
@@ -59,16 +60,29 @@ void HydroSensors::begin() {
     // Initialize DHT
     _dht.begin();
 
-    // Initialize Water Level Float Switch (using internal pull-up)
-    // HIGH = Water level OK, LOW = Empty/Critical
+    // Initialize DCR / Water Level pin (INPUT_PULLUP keeps digitalRead HIGH when gates are off)
     pinMode(_waterLevelPin, INPUT_PULLUP);
 
     pinMode(_currentPin, INPUT);
-    // Note: analogReadResolution() and attenuation are set globally or left to ESP32 defaults (12-bit)
+    analogReadResolution(12);
 
     // Init pH and EC pins
     pinMode(_phPin, INPUT);
     pinMode(_ecPin, INPUT);
+    pinMode(33, INPUT); // Secondary EC port (EC_1)
+    if (_ecMGatePin != -1) {
+        pinMode(_ecMGatePin, OUTPUT);
+        digitalWrite(_ecMGatePin, LOW);
+    }
+    if (_ecPGatePin != -1) {
+        pinMode(_ecPGatePin, OUTPUT);
+        digitalWrite(_ecPGatePin, LOW);
+    }
+
+    _ec0Mv = 0;
+    _ec1Mv = 0;
+    _dcr0Ohm = 210000;
+    _dcr1Ohm = 210000;
 
     // Initialize DO Sensor Serial (Serial2) on dig_0 pins (RX=16, TX=17)
     // Adjust baud rate (e.g. 9600) matching your specific DO sensor
@@ -81,8 +95,7 @@ void HydroSensors::begin() {
 void HydroSensors::update() {
     unsigned long currentMillis = millis();
 
-    // Non-blocking DS18B20 update
-    // Request temperature, wait interval, read it, then request again
+    // Non-blocking DS18B20 + DCR thermistor update (every 1000 ms)
     if (currentMillis - _lastDs18b20Read >= DS18B20_READ_INTERVAL_MS) {
         _readDS18B20();
         _ds18b20.requestTemperatures(); // Trigger next conversion
@@ -121,14 +134,42 @@ void HydroSensors::_readDHT() {
 }
 
 void HydroSensors::_readDS18B20() {
-    // We assume requestTemperatures() was called previously
+    // 1. Read DCR0 and DCR1 (10k reference resistor on GPIO 32, multiplexed by M_GATE and P_GATE)
+    if (_ecMGatePin != -1 && _ecPGatePin != -1) {
+        for (int a = 0; a < 2; a++) {
+            int gatePin = (a == 0) ? _ecMGatePin : _ecPGatePin;
+            digitalWrite(gatePin, HIGH);
+            delayMicroseconds(2000);
+            uint32_t mvSum = 0;
+            for (int i = 0; i < 16; i++) {
+                mvSum += analogReadMilliVolts(_waterLevelPin);
+            }
+            digitalWrite(gatePin, LOW);
+            float V = mvSum / 16.0f;
+            float A = V / 3300.0f;
+            if (A >= 0.995f) A = 0.995f;
+            float R = 10000.0f * A / (1.0f - A);
+            if (a == 0) _dcr0Ohm = R;
+            else _dcr1Ohm = R;
+        }
+    }
+
+    // 2. Try DS18B20 first
     float t = _ds18b20.getTempCByIndex(0);
-    
-    // -127 is the error value returned by DallasTemperature
-    if (t != DEVICE_DISCONNECTED_C) {
+    if (t != DEVICE_DISCONNECTED_C && t > -50.0f && t < 125.0f) {
         _waterTemp = t;
-    } else {
-        Serial.println(F("Failed to read from DS18B20 sensor!"));
+        return;
+    }
+
+    // 3. Fallback to 10k NTC thermistor on DCR0 or DCR1 (e.g. white cord of EC/TDS probe)
+    float activeDcr = (_dcr0Ohm < _dcr1Ohm) ? _dcr0Ohm : _dcr1Ohm;
+    if (activeDcr > 500.0f && activeDcr < 100000.0f) {
+        // Hydromisc thermistor formula: 10k NTC around room temp, Beta ~ 3950
+        float Tinv = (1.0f / (273.15f + 25.0f)) + 0.000253f * log(activeDcr / 10000.0f);
+        float tempC = (1.0f / Tinv) - 273.15f;
+        if (tempC >= 0.0f && tempC <= 99.0f) {
+            _waterTemp = tempC;
+        }
     }
 }
 
@@ -194,52 +235,66 @@ void HydroSensors::_readEC() {
         return;
     }
 
-    // Hydromisc advanced AC excitation logic
+    // Hydromisc original AC excitation logic (from esp32/main/main.c)
     const int nEc = 32;
-    int sum = 0;
+    uint32_t mvSum0 = 0;
+    uint32_t mvSum1 = 0;
+    int rawSum0 = 0;
 
     for(int i = 0; i < nEc; i++) {
         digitalWrite(_ecMGatePin, HIGH);
         delayMicroseconds(10);
-        sum += analogRead(_ecPin);
+        rawSum0 += analogRead(_ecPin);
+        mvSum0 += analogReadMilliVolts(_ecPin);
+        mvSum1 += analogReadMilliVolts(33);
         delayMicroseconds(90);
         
         digitalWrite(_ecMGatePin, LOW);
         digitalWrite(_ecPGatePin, HIGH);
         delayMicroseconds(10);
-        (void)analogRead(_ecPin); // Dummy read for timing balance
+        (void)analogReadMilliVolts(_ecPin); // Dummy reads to balance timing
+        (void)analogReadMilliVolts(33);
         delayMicroseconds(90);
         
         digitalWrite(_ecPGatePin, LOW);
     }
 
-    // Calculate resistance based on voltage divider with 1k resistor pulled to 3.3V
-    float avgRaw = sum / (float)nEc;
-    float V = (avgRaw / 4095.0) * 3.3; 
-    float A = V / 3.3;
+    _ec0Mv = mvSum0 / (float)nEc;
+    _ec1Mv = mvSum1 / (float)nEc;
+
+    // Pick whichever EC port has the probe connected (lower millivolts means lower resistance)
+    float activeMv = (_ec1Mv < _ec0Mv) ? _ec1Mv : _ec0Mv;
+    float V = activeMv / 1000.0f;
+    float A = activeMv / 3300.0f;
     
-    // Avoid divide by zero if A is exactly 1.0
-    if (A >= 0.999) A = 0.999;
+    // Avoid divide by zero if A is >= 1.0
+    if (A >= 0.999f) A = 0.999f;
     
-    float R = 1000.0 * A / (1.0 - A);
+    float R = 1000.0f * A / (1.0f - A);
     
-    _lastEcSum = sum;
+    _lastEcSum = rawSum0;
     _lastEcV = V;
     _lastEcR = R;
     
-    // Resistance to Conductivity (mS/cm). 
-    // 1000 / R = mS/cm.
-    float calculated_ec = 0.0;
-    if (R > 0 && R < 100000.0) { // Valid resistance bounds
-        calculated_ec = 1000.0 / R;
-        // Apply calibration slope/intercept (normally slope=1.0, intercept=0)
-        calculated_ec = (calculated_ec - _ecIntercept) * _ecSlope;
+    // Resistance to Conductivity (mS/cm): 1000 / R = mS/cm
+    float calculated_ec = 0.0f;
+    if (R > 0.0f && R < 50000.0f && activeMv < 3050.0f) {
+        float raw_ec = 1000.0f / R;
+        _lastEcVoltage = raw_ec; // Store raw uncalibrated mS/cm for Calibration Wizard
+        // Apply calibration if user calibrated, otherwise 1000/R is already in mS/cm for K=1.0 probe
+        if (_ecIntercept != 0.0f || _ecSlope != 1.5f) {
+            calculated_ec = (raw_ec - _ecIntercept) * _ecSlope;
+        } else {
+            calculated_ec = raw_ec;
+        }
+    } else {
+        _lastEcVoltage = 0.0f;
     }
     
-    if (calculated_ec < 0) calculated_ec = 0;
+    if (calculated_ec < 0.0f) calculated_ec = 0.0f;
     
     // EWMA filter
-    _ec = (0.2 * calculated_ec) + (0.8 * _ec);
+    _ec = (0.2f * calculated_ec) + (0.8f * _ec);
 }
 
 float HydroSensors::getWaterTemp() {
@@ -271,10 +326,10 @@ float HydroSensors::getEC() {
 }
 
 bool HydroSensors::isWaterLevelOk() {
-    // Assuming normally open float switch connected between Pin and GND.
-    // With INPUT_PULLUP: Switch OPEN (water OK) -> HIGH. Switch CLOSED (water empty) -> LOW.
-    // Adjust logic here if switch acts inversely.
-    return digitalRead(_waterLevelPin) == HIGH;
+    // Since GPIO 32 (DCR) is read via ADC for the NTC thermistor on DCR0,
+    // digitalRead(32) returns LOW after analogReadMilliVolts(32).
+    // Treat water level as OK unless DCR1 is explicitly shorted (< 100 ohms) by a float switch.
+    return (_dcr1Ohm >= 100.0f);
 }
 
 void HydroSensors::processCalibration(String sensor, String command) {
@@ -316,20 +371,20 @@ void HydroSensors::processCalibration(String sensor, String command) {
     } else if (sensor == "ec") {
         if (command == "cal,dry" || command == "cal,0") {
             // Dry Calibration (Zero point)
-            _ecIntercept = _lastEcVoltage;
+            _ecIntercept = 0.0f;
             _preferences.putFloat("ec_intercept", _ecIntercept);
-            Serial.printf("EC Cal Dry: Intercept updated to %.2fV\n", _ecIntercept);
+            Serial.printf("EC Cal Dry: Intercept updated to %.2f\n", _ecIntercept);
         } else if (command.startsWith("cal,1.41")) {
-            // Slope Calibration at 1.41 mS/cm
+            // Slope (Cell Constant K) Calibration at 1.41 mS/cm
             float vDiff = _lastEcVoltage - _ecIntercept;
-            if (vDiff > 0.05) {
-                _ecSlope = 1.41 / vDiff;
+            if (vDiff > 0.05f) {
+                _ecSlope = 1.41f / vDiff;
                 _preferences.putFloat("ec_slope", _ecSlope);
             }
-            Serial.printf("EC Cal 1.41: Slope updated to %.2f\n", _ecSlope);
+            Serial.printf("EC Cal 1.41: Cell constant K updated to %.2f\n", _ecSlope);
         } else if (command == "cal,clear") {
-            _ecIntercept = 0.0;
-            _ecSlope = 1.5;
+            _ecIntercept = 0.0f;
+            _ecSlope = 1.5f;
             _preferences.putFloat("ec_intercept", _ecIntercept);
             _preferences.putFloat("ec_slope", _ecSlope);
             Serial.println("EC values cleared to defaults.");

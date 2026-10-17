@@ -131,6 +131,24 @@ export const api = {
         return await response.json();
     },
 
+    // Reset WiFi credentials and reboot into HydroMisc-Setup AP
+    resetWifi: async () => {
+        const response = await fetch(`${API_BASE_URL}/api/system/reset_wifi`, {
+            method: 'POST'
+        });
+        if (!response.ok) throw new Error('Failed to reset WiFi');
+        return await response.json();
+    },
+
+    // Full factory reset (clears calibrations, targets, and WiFi)
+    factoryReset: async () => {
+        const response = await fetch(`${API_BASE_URL}/api/system/factory_reset`, {
+            method: 'POST'
+        });
+        if (!response.ok) throw new Error('Failed to perform factory reset');
+        return await response.json();
+    },
+
     connectWebSocket: (onMessage) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         // If developing locally, connect to Python on 8000. 

@@ -28,6 +28,10 @@ public:
     float getLastEcR() { return _lastEcR; }
     float getLastEcV() { return _lastEcV; }
     float getLastEcSum() { return _lastEcSum; }
+    float getEc0Mv() { return _ec0Mv; }
+    float getEc1Mv() { return _ec1Mv; }
+    float getDcr0Ohm() { return _dcr0Ohm; }
+    float getDcr1Ohm() { return _dcr1Ohm; }
     
     // Returns true if water level is OK, false if LOW/Empty
     bool isWaterLevelOk();
@@ -72,6 +76,10 @@ private:
     float _lastEcR;
     float _lastEcV;
     float _lastEcSum;
+    float _ec0Mv;
+    float _ec1Mv;
+    float _dcr0Ohm;
+    float _dcr1Ohm;
     
     unsigned long _lastDhtRead;
     unsigned long _lastDs18b20Read;
