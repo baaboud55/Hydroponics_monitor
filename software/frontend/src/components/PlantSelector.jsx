@@ -14,7 +14,7 @@ export const PLANT_TYPES = [
         targetTemp: 20.0,
         targetPh: 6.0,
         targetEc: 1.2,
-        accent: 'from-emerald-500/25 to-teal-500/5'
+        accent: 'from-emerald-50/90 to-white'
     },
     {
         id: 'basil',
@@ -27,7 +27,7 @@ export const PLANT_TYPES = [
         targetTemp: 24.0,
         targetPh: 6.0,
         targetEc: 1.3,
-        accent: 'from-lime-500/25 to-emerald-500/5'
+        accent: 'from-lime-50/90 to-white'
     },
     {
         id: 'mint',
@@ -40,7 +40,7 @@ export const PLANT_TYPES = [
         targetTemp: 21.0,
         targetPh: 6.1,
         targetEc: 1.5,
-        accent: 'from-teal-500/25 to-cyan-500/5'
+        accent: 'from-teal-50/90 to-white'
     },
     {
         id: 'tomato',
@@ -53,7 +53,7 @@ export const PLANT_TYPES = [
         targetTemp: 23.5,
         targetPh: 6.0,
         targetEc: 2.5,
-        accent: 'from-rose-500/25 to-amber-500/5'
+        accent: 'from-orange-50/90 to-white'
     },
     {
         id: 'strawberry',
@@ -66,7 +66,7 @@ export const PLANT_TYPES = [
         targetTemp: 20.5,
         targetPh: 5.8,
         targetEc: 1.2,
-        accent: 'from-pink-500/25 to-rose-500/5'
+        accent: 'from-rose-50/90 to-white'
     }
 ];
 
@@ -83,22 +83,22 @@ export default function PlantSelector({ isOpen = true, activeCropId, onSelectPla
 
     return (
         <div
-            className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#060B08]/85 backdrop-blur-md animate-kalaa-in"
+            className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#1A241E]/40 backdrop-blur-sm animate-kalaa-in"
             role="dialog"
             aria-modal="true"
         >
-            <div className="w-full max-w-3xl max-h-[90vh] flex flex-col bg-[#0D1712] border border-emerald-500/20 rounded-t-3xl sm:rounded-3xl shadow-2xl shadow-black/80 overflow-hidden">
+            <div className="w-full max-w-3xl max-h-[90vh] flex flex-col bg-white border border-[#E6E2D8] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
                 {/* Header */}
-                <div className="flex items-start justify-between gap-4 p-6 border-b border-white/[0.06]">
+                <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-[#E6E2D8] bg-[#FAF8F4]">
                     <div className="text-start">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-emerald-400 mb-1.5">
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#2D6A4F] mb-1">
                             <Sprout className="w-3.5 h-3.5" />
                             <span>{t('intelligentGrow')}</span>
                         </div>
-                        <h2 className="text-xl sm:text-2xl font-bold text-emerald-50 tracking-tight">
+                        <h2 className="text-lg sm:text-xl font-extrabold text-[#1A241E] tracking-tight">
                             {t('chooseCropTitle')}
                         </h2>
-                        <p className="text-sm text-slate-400 mt-1">
+                        <p className="text-xs sm:text-sm text-[#5C6B61] mt-0.5">
                             {t('chooseCropSub')}
                         </p>
                     </div>
@@ -106,7 +106,7 @@ export default function PlantSelector({ isOpen = true, activeCropId, onSelectPla
                         <button
                             type="button"
                             onClick={onClose}
-                            className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0"
+                            className="p-2 rounded-full text-[#5C6B61] hover:text-[#1A241E] hover:bg-[#EFECE4] transition-colors shrink-0"
                             aria-label={t('cancelBtn')}
                         >
                             <X className="w-5 h-5" />
@@ -115,7 +115,7 @@ export default function PlantSelector({ isOpen = true, activeCropId, onSelectPla
                 </div>
 
                 {/* Crop Grid */}
-                <div className="p-5 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div className="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {translatedPlants.map((plant) => {
                         const isActive = activeCropId === plant.id;
                         return (
@@ -126,41 +126,39 @@ export default function PlantSelector({ isOpen = true, activeCropId, onSelectPla
                                     onSelectPlant(plant);
                                     if (onClose) onClose();
                                 }}
-                                className={`group relative text-start p-4 rounded-2xl border transition-all duration-200 overflow-hidden ${
+                                className={`group relative text-start p-4 rounded-2xl border transition-all duration-200 overflow-hidden bg-gradient-to-br ${plant.accent} ${
                                     isActive
-                                        ? 'bg-emerald-500/10 border-emerald-400/60 shadow-lg shadow-emerald-950/60'
-                                        : 'bg-[#09110D] border-white/[0.07] hover:border-emerald-500/35 hover:bg-[#0D1913]'
+                                        ? 'border-[#1B4332] ring-2 ring-[#1B4332]/15 shadow-sm'
+                                        : 'border-[#E6E2D8] hover:border-[#2D6A4F]/50'
                                 }`}
                             >
-                                <div className={`absolute inset-0 bg-gradient-to-br ${plant.accent} opacity-40 pointer-events-none`} />
-
-                                <div className="relative z-10 flex items-start justify-between mb-3">
-                                    <span className="text-4xl leading-none">{plant.image}</span>
+                                <div className="relative z-10 flex items-start justify-between mb-2.5">
+                                    <span className="text-3xl leading-none">{plant.image}</span>
                                     {isActive && (
-                                        <span className="w-6 h-6 rounded-full bg-emerald-500 text-[#060B08] flex items-center justify-center shadow">
+                                        <span className="w-6 h-6 rounded-full bg-[#1B4332] text-white flex items-center justify-center shadow-sm">
                                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                                         </span>
                                     )}
                                 </div>
 
                                 <div className="relative z-10">
-                                    <h3 className="text-base font-bold text-emerald-50 mb-1">
+                                    <h3 className="text-sm sm:text-base font-bold text-[#1A241E] mb-1">
                                         {plant.name}
                                     </h3>
-                                    <p className="text-xs text-slate-400 line-clamp-2 mb-3.5 leading-relaxed">
+                                    <p className="text-xs text-[#5C6B61] line-clamp-2 mb-3 leading-relaxed">
                                         {plant.description}
                                     </p>
 
-                                    <div className="flex flex-wrap gap-1.5 text-[11px] font-medium tabular-nums">
-                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#060B08]/70 border border-white/[0.06] text-violet-300">
+                                    <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold tabular-nums">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-200/70 text-[#6D28D9]">
                                             <Droplets className="w-3 h-3" />
                                             pH {plant.idealPh}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#060B08]/70 border border-white/[0.06] text-cyan-300">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-50 border border-cyan-200/70 text-[#0E7490]">
                                             <Zap className="w-3 h-3" />
                                             {plant.idealEc}
                                         </span>
-                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#060B08]/70 border border-white/[0.06] text-emerald-300">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EAF3ED] border border-[#2D6A4F]/20 text-[#15803D]">
                                             <ThermometerSun className="w-3 h-3" />
                                             {plant.idealTemp}
                                         </span>

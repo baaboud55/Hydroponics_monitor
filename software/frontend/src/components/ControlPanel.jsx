@@ -108,41 +108,41 @@ export default function ControlPanel({ systemData }) {
         {
             idx: 0,
             label: t('pumpALabel'),
-            accent: 'text-emerald-300',
-            dot: 'bg-emerald-400',
-            btnActive: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+            accent: 'text-[#1B4332]',
+            dot: 'bg-[#15803D]',
+            btnActive: 'bg-[#1B4332] border-[#1B4332] text-white'
         },
         {
             idx: 1,
             label: t('pumpBLabel'),
-            accent: 'text-cyan-300',
-            dot: 'bg-cyan-400',
-            btnActive: 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
+            accent: 'text-[#0E7490]',
+            dot: 'bg-[#0E7490]',
+            btnActive: 'bg-[#0E7490] border-[#0E7490] text-white'
         },
         {
             idx: 2,
             label: t('phDownLabel'),
-            accent: 'text-violet-300',
-            dot: 'bg-violet-400',
-            btnActive: 'bg-violet-500/20 border-violet-400/50 text-violet-200'
+            accent: 'text-[#6D28D9]',
+            dot: 'bg-[#6D28D9]',
+            btnActive: 'bg-[#6D28D9] border-[#6D28D9] text-white'
         }
     ];
 
     return (
-        <div className="space-y-5 text-start">
+        <div className="space-y-4 text-start">
             {/* Feedback Toast */}
             {feedback && (
                 <div
-                    className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-xs font-semibold border transition-all animate-kalaa-in ${
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all animate-kalaa-in ${
                         feedback.ok
-                            ? 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30'
-                            : 'bg-rose-500/15 text-rose-200 border-rose-500/30'
+                            ? 'bg-[#EAF3ED] text-[#1B4332] border-[#2D6A4F]/25'
+                            : 'bg-[#FFE4E6] text-[#BE123C] border-[#BE123C]/25'
                     }`}
                 >
                     {feedback.ok ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#15803D]" />
                     ) : (
-                        <XCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                        <XCircle className="w-4 h-4 shrink-0 text-[#BE123C]" />
                     )}
                     <span>{feedback.text}</span>
                 </div>
@@ -150,62 +150,58 @@ export default function ControlPanel({ systemData }) {
 
             {/* HERO MAIN PUMP CARD + EMERGENCY STOP */}
             <section
-                className={`kalaa-card p-5 sm:p-6 relative overflow-hidden transition-all duration-300 ${
-                    mainPump ? 'border-emerald-400/40 shadow-[0_0_40px_-15px_rgba(16,185,129,0.45)]' : ''
+                className={`kalaa-card p-4 sm:p-5 transition-all duration-300 ${
+                    mainPump ? 'border-[#2D6A4F]/40 bg-gradient-to-br from-[#F4FAF6] to-white' : ''
                 }`}
             >
-                {mainPump && (
-                    <div className="absolute -top-16 -end-16 w-52 h-52 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
-                )}
-
-                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3">
                         <div
-                            className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 transition-all ${
+                            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
                                 mainPump
-                                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300 shadow-lg shadow-emerald-950/60'
-                                    : 'bg-[#09110D] border-white/[0.08] text-slate-400'
+                                    ? 'bg-[#1B4332] border-[#1B4332] text-white shadow-sm'
+                                    : 'bg-[#F2EFE9] border-[#E6E2D8] text-[#5C6B61]'
                             }`}
                         >
-                            <Power className="w-6 h-6" />
+                            <Power className="w-5 h-5" />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-base sm:text-lg font-bold text-emerald-50">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="text-sm sm:text-base font-bold text-[#1A241E]">
                                     {t('heroMainPump')}
                                 </h2>
                                 <span
                                     className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                                         mainPump
-                                            ? 'bg-emerald-500/20 text-emerald-300'
-                                            : 'bg-white/[0.05] text-slate-400'
+                                            ? 'bg-[#EAF3ED] text-[#15803D]'
+                                            : 'bg-[#F2EFE9] text-[#5C6B61]'
                                     }`}
                                 >
                                     {mainPump ? t('pumpRunning') : t('pumpStandby')}
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-400 mt-1 max-w-md leading-relaxed">
+                            <p className="text-xs text-[#5C6B61] mt-1 max-w-md leading-relaxed">
                                 {t('mainPumpDesc')}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 self-start sm:self-center shrink-0">
+                    <div className="flex items-center gap-2.5 self-start sm:self-center shrink-0">
                         {/* Tactile Toggle Switch */}
                         <button
                             type="button"
                             onClick={toggleMainPump}
                             role="switch"
                             aria-checked={mainPump}
-                            className={`relative inline-flex h-9 w-16 items-center rounded-full p-1 transition-colors border ${
+                            className={`relative inline-flex h-8 w-14 items-center rounded-full p-1 transition-colors border ${
                                 mainPump
-                                    ? 'bg-emerald-500 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.45)]'
-                                    : 'bg-[#09110D] border-white/15'
+                                    ? 'bg-[#1B4332] border-[#1B4332]'
+                                    : 'bg-[#DFDBD2] border-[#D2CDC2]'
                             }`}
                         >
                             <span
-                                className={`inline-block h-7 w-7 rounded-full bg-white shadow-md transform transition-transform ${
-                                    mainPump ? 'translate-x-7 rtl:-translate-x-7' : 'translate-x-0'
+                                className={`inline-block h-6 w-6 rounded-full bg-white shadow transform transition-transform ${
+                                    mainPump ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-0'
                                 }`}
                             />
                         </button>
@@ -214,7 +210,7 @@ export default function ControlPanel({ systemData }) {
                         <button
                             type="button"
                             onClick={handleEmergencyStop}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold text-xs transition-all active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FFE4E6] hover:bg-[#FECDD3] border border-[#BE123C]/25 text-[#BE123C] font-bold text-xs transition-all active:scale-95"
                         >
                             <OctagonAlert className="w-4 h-4 shrink-0" />
                             <span>{t('emergencyStop')}</span>
@@ -224,18 +220,18 @@ export default function ControlPanel({ systemData }) {
             </section>
 
             {/* PRECISION TIMED DOSING DECK */}
-            <section className="kalaa-card p-5 sm:p-6 space-y-4">
+            <section className="kalaa-card p-4 sm:p-5 space-y-3.5">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-300">
+                    <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-200/80 flex items-center justify-center text-[#0E7490] shrink-0">
                         <Zap className="w-4 h-4" />
                     </div>
                     <div>
-                        <h2 className="text-base font-bold text-emerald-50">{t('precisionDosing')}</h2>
-                        <p className="text-xs text-slate-400">{t('precisionDosingDesc')}</p>
+                        <h2 className="text-sm sm:text-base font-bold text-[#1A241E]">{t('precisionDosing')}</h2>
+                        <p className="text-xs text-[#5C6B61]">{t('precisionDosingDesc')}</p>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {dosingDeck.map((pump) => {
                         const livePump = systemData?.pumps?.[pump.idx];
                         const flowRate = livePump?.flow_rate_ml_s;
@@ -244,23 +240,23 @@ export default function ControlPanel({ systemData }) {
                         return (
                             <div
                                 key={pump.idx}
-                                className={`kalaa-well p-4 space-y-3.5 transition-all ${
-                                    isDosingNow ? 'border-emerald-400/50 bg-emerald-500/[0.06]' : ''
+                                className={`kalaa-well p-3.5 space-y-3 transition-all ${
+                                    isDosingNow ? 'border-[#2D6A4F]/50 bg-[#EAF3ED]/70' : ''
                                 }`}
                             >
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 min-w-0">
                                         <span className={`w-2 h-2 rounded-full shrink-0 ${pump.dot} ${isDosingNow ? 'animate-ping' : ''}`} />
-                                        <span className={`text-sm font-bold truncate ${pump.accent}`}>
+                                        <span className={`text-xs font-bold truncate ${pump.accent}`}>
                                             {pump.label}
                                         </span>
                                     </div>
-                                    <span className="text-[11px] font-mono text-slate-400 tabular-nums shrink-0" dir="ltr">
+                                    <span className="text-[11px] font-mono text-[#5C6B61] tabular-nums shrink-0" dir="ltr">
                                         {flowRate != null ? `${Number(flowRate).toFixed(2)} mL/s` : '1.00 mL/s'}
                                     </span>
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-3 gap-1.5">
                                     {[1000, 5000, 10000].map((ms) => {
                                         const isActive = activeBurstKey === `${pump.idx}-${ms}`;
                                         return (
@@ -268,10 +264,10 @@ export default function ControlPanel({ systemData }) {
                                                 key={ms}
                                                 type="button"
                                                 onClick={() => startDosing(pump.idx, ms, pump.label)}
-                                                className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1 tabular-nums ${
+                                                className={`py-2 px-1.5 rounded-lg border text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1 tabular-nums ${
                                                     isActive
                                                         ? pump.btnActive
-                                                        : 'bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.08] text-emerald-100'
+                                                        : 'bg-white hover:bg-[#EAF3ED] border-[#E6E2D8] hover:border-[#2D6A4F]/35 text-[#1A241E]'
                                                 }`}
                                             >
                                                 <Play className="w-3 h-3" />
@@ -291,30 +287,30 @@ export default function ControlPanel({ systemData }) {
                 <button
                     type="button"
                     onClick={() => setShowAdvanced((v) => !v)}
-                    className="w-full p-5 flex items-center justify-between gap-3 text-start hover:bg-white/[0.02] transition-colors"
+                    className="w-full p-4 flex items-center justify-between gap-3 text-start hover:bg-[#FAF8F4] transition-colors"
                 >
                     <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-slate-300">
+                        <div className="w-8 h-8 rounded-xl bg-[#F2EFE9] border border-[#E6E2D8] flex items-center justify-center text-[#5C6B61]">
                             <SlidersHorizontal className="w-4 h-4" />
                         </div>
                         <div>
-                            <h3 className="text-sm font-bold text-emerald-50">{t('advancedOutputs')}</h3>
-                            <p className="text-xs text-slate-400">{t('advancedOutputsDesc')}</p>
+                            <h3 className="text-sm font-bold text-[#1A241E]">{t('advancedOutputs')}</h3>
+                            <p className="text-xs text-[#5C6B61]">{t('advancedOutputsDesc')}</p>
                         </div>
                     </div>
                     <ChevronDown
-                        className={`w-5 h-5 text-slate-400 transition-transform duration-200 ${
-                            showAdvanced ? 'rotate-180 text-emerald-400' : ''
+                        className={`w-4 h-4 text-[#5C6B61] transition-transform duration-200 ${
+                            showAdvanced ? 'rotate-180 text-[#1B4332]' : ''
                         }`}
                     />
                 </button>
 
                 {showAdvanced && (
-                    <div className="px-5 pb-5 pt-2 border-t border-white/[0.06] space-y-5 animate-kalaa-in">
+                    <div className="px-4 pb-4 pt-3 border-t border-[#E6E2D8] space-y-4 animate-kalaa-in">
                         {/* Solenoid Valves */}
                         <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                                <Droplets className="w-3.5 h-3.5 text-cyan-400" />
+                            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B61] mb-2 flex items-center gap-1.5">
+                                <Droplets className="w-3.5 h-3.5 text-[#0E7490]" />
                                 {t('solenoidValves')}
                             </h4>
                             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -323,10 +319,10 @@ export default function ControlPanel({ systemData }) {
                                         key={index}
                                         type="button"
                                         onClick={() => toggleSolenoid(index)}
-                                        className={`py-2.5 rounded-xl font-bold text-xs border transition-all active:scale-95 tabular-nums ${
+                                        className={`py-2 rounded-xl font-bold text-xs border transition-all active:scale-95 tabular-nums ${
                                             active
-                                                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200 shadow-sm'
-                                                : 'bg-[#09110D] border-white/[0.07] text-slate-400 hover:text-emerald-100 hover:border-white/15'
+                                                ? 'bg-cyan-50 border-[#0E7490] text-[#0E7490] shadow-sm'
+                                                : 'bg-[#F2EFE9] border-[#E6E2D8] text-[#5C6B61] hover:text-[#1A241E] hover:bg-white'
                                         }`}
                                     >
                                         S{index}
@@ -337,8 +333,8 @@ export default function ControlPanel({ systemData }) {
 
                         {/* Circulation Relays */}
                         <div>
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                                <Power className="w-3.5 h-3.5 text-emerald-400" />
+                            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B61] mb-2 flex items-center gap-1.5">
+                                <Power className="w-3.5 h-3.5 text-[#15803D]" />
                                 {t('circulationPumps')}
                             </h4>
                             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -347,10 +343,10 @@ export default function ControlPanel({ systemData }) {
                                         key={index}
                                         type="button"
                                         onClick={() => toggleCircPump(index)}
-                                        className={`py-2.5 rounded-xl font-bold text-xs border transition-all active:scale-95 tabular-nums ${
+                                        className={`py-2 rounded-xl font-bold text-xs border transition-all active:scale-95 tabular-nums ${
                                             active
-                                                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 shadow-sm'
-                                                : 'bg-[#09110D] border-white/[0.07] text-slate-400 hover:text-emerald-100 hover:border-white/15'
+                                                ? 'bg-[#EAF3ED] border-[#2D6A4F] text-[#1B4332] shadow-sm'
+                                                : 'bg-[#F2EFE9] border-[#E6E2D8] text-[#5C6B61] hover:text-[#1A241E] hover:bg-white'
                                         }`}
                                     >
                                         P{index}

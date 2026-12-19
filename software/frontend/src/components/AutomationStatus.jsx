@@ -82,29 +82,29 @@ export default function AutomationStatus({ systemData }) {
         const within = error <= st.tolerance;
 
         return (
-            <div className="kalaa-well p-4 text-start">
-                <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <span className="text-xs font-semibold text-slate-300">{label}</span>
+            <div className="kalaa-well p-3.5 text-start">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-semibold text-[#5C6B61] truncate">{label}</span>
                     <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
                             st.enabled
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                : 'bg-white/[0.04] text-slate-400 border-white/[0.08]'
+                                ? 'bg-[#EAF3ED] text-[#15803D] border-[#2D6A4F]/20'
+                                : 'bg-white text-[#5C6B61] border-[#E6E2D8]'
                         }`}
                     >
                         {st.enabled ? t('active') : t('inactive')}
                     </span>
                 </div>
-                <div className="flex items-baseline gap-2 mb-1.5" dir="ltr">
-                    <span className="text-2xl font-extrabold text-emerald-50 tabular-nums">
+                <div className="flex items-baseline gap-1.5 mb-1" dir="ltr">
+                    <span className="text-xl font-extrabold text-[#1A241E] tabular-nums">
                         {st.current.toFixed(2)}
                     </span>
-                    <span className="text-xs text-slate-400 tabular-nums">
+                    <span className="text-xs text-[#5C6B61] tabular-nums">
                         / {st.target.toFixed(2)} {unit}
                     </span>
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
-                    <span className={within ? 'text-emerald-400' : 'text-amber-400'}>
+                    <span className={within ? 'text-[#15803D] font-semibold' : 'text-[#B45309] font-semibold'}>
                         {t('errorMargin')}: ±{error.toFixed(2)} {unit}
                     </span>
                     <span className={`w-2 h-2 rounded-full ${accent}`} />
@@ -114,131 +114,131 @@ export default function AutomationStatus({ systemData }) {
     };
 
     return (
-        <div className="space-y-5 text-start">
+        <div className="space-y-4 text-start">
             {/* Autopilot & Daily Safety Limits */}
-            <div className="kalaa-card p-5 sm:p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+            <div className="kalaa-card p-4 sm:p-5 space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-[#EAF3ED] border border-[#2D6A4F]/20 flex items-center justify-center text-[#1B4332] shrink-0">
                             <ShieldCheck className="w-4 h-4" />
                         </div>
-                        <div>
-                            <h2 className="text-base sm:text-lg font-bold text-emerald-50 leading-tight">
+                        <div className="min-w-0">
+                            <h2 className="text-sm sm:text-base font-bold text-[#1A241E] leading-tight">
                                 {t('dailySafetyLimits')}
                             </h2>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-[11px] text-[#5C6B61] truncate">
                                 {t('activeDosingPump')}:{' '}
-                                <span className={activePump ? 'text-emerald-300 font-semibold' : 'text-slate-300'}>
+                                <span className={activePump ? 'text-[#15803D] font-semibold' : 'text-[#1A241E] font-medium'}>
                                     {activePump ? (pumpLabels[activePump.id] || `Pump ${activePump.id}`) : t('idle')}
                                 </span>
                             </p>
                         </div>
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={handleResetPid}
-                        disabled={isResettingPid}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-xs font-semibold text-emerald-100 transition-colors disabled:opacity-50 self-start sm:self-auto"
-                    >
-                        <RotateCcw className={`w-3.5 h-3.5 ${isResettingPid ? 'animate-spin' : ''}`} />
-                        <span>{t('resetPidBtn')}</span>
-                    </button>
                 </div>
 
                 {pidToast && (
-                    <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <div className="p-2.5 rounded-xl bg-[#EAF3ED] border border-[#2D6A4F]/25 text-[#1B4332] text-xs font-semibold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#15803D]" />
                         <span>{pidToast}</span>
                     </div>
                 )}
 
                 {/* Daily Cumulative Dose Bars */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                     {/* pH Daily Dose */}
-                    <div className="kalaa-well p-4 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-violet-300 flex items-center gap-1.5">
+                    <div className="kalaa-well p-3.5 space-y-2">
+                        <div className="flex items-center justify-between text-xs gap-2">
+                            <span className="font-semibold text-[#6D28D9] flex items-center gap-1.5">
                                 <Droplet className="w-3.5 h-3.5" />
                                 {t('phDailyLimit')}
                             </span>
-                            <span className="font-mono font-bold text-emerald-50 tabular-nums" dir="ltr">
+                            <span className="font-mono font-bold text-[#1A241E] tabular-nums" dir="ltr">
                                 {dailyPhMl.toFixed(1)} / {DAILY_PH_LIMIT_ML} mL
                             </span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-[#060B08] border border-white/[0.06] overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-[#E5E1D8] overflow-hidden">
                             <div
                                 className={`h-full rounded-full transition-all duration-500 ${
                                     phLimitPct >= 85
-                                        ? 'bg-rose-500'
+                                        ? 'bg-[#BE123C]'
                                         : phLimitPct >= 60
-                                            ? 'bg-amber-400'
-                                            : 'bg-gradient-to-r from-violet-500 to-violet-300'
+                                            ? 'bg-[#B45309]'
+                                            : 'bg-[#6D28D9]'
                                 }`}
-                                style={{ width: `${Math.max(2, phLimitPct)}%` }}
+                                style={{ width: `${Math.max(3, phLimitPct)}%` }}
                             />
                         </div>
                     </div>
 
                     {/* EC Daily Dose */}
-                    <div className="kalaa-well p-4 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-cyan-300 flex items-center gap-1.5">
+                    <div className="kalaa-well p-3.5 space-y-2">
+                        <div className="flex items-center justify-between text-xs gap-2">
+                            <span className="font-semibold text-[#0E7490] flex items-center gap-1.5">
                                 <Zap className="w-3.5 h-3.5" />
                                 {t('ecDailyLimit')}
                             </span>
-                            <span className="font-mono font-bold text-emerald-50 tabular-nums" dir="ltr">
+                            <span className="font-mono font-bold text-[#1A241E] tabular-nums" dir="ltr">
                                 {dailyEcMl.toFixed(1)} / {DAILY_EC_LIMIT_ML} mL
                             </span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-[#060B08] border border-white/[0.06] overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-[#E5E1D8] overflow-hidden">
                             <div
                                 className={`h-full rounded-full transition-all duration-500 ${
                                     ecLimitPct >= 85
-                                        ? 'bg-rose-500'
+                                        ? 'bg-[#BE123C]'
                                         : ecLimitPct >= 60
-                                            ? 'bg-amber-400'
-                                            : 'bg-gradient-to-r from-cyan-500 to-emerald-400'
+                                            ? 'bg-[#B45309]'
+                                            : 'bg-[#0E7490]'
                                 }`}
-                                style={{ width: `${Math.max(2, ecLimitPct)}%` }}
+                                style={{ width: `${Math.max(3, ecLimitPct)}%` }}
                             />
                         </div>
                     </div>
                 </div>
 
                 {/* Live Target Error Gauges */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <ErrorCard parameter="ph" label={t('phLevel')} unit="pH" accent="bg-violet-400" />
-                    <ErrorCard parameter="ec" label={t('plantFoodNutrients')} unit="mS/cm" accent="bg-cyan-400" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                    <ErrorCard parameter="ph" label={t('phLevel')} unit="pH" accent="bg-[#6D28D9]" />
+                    <ErrorCard parameter="ec" label={t('plantFoodNutrients')} unit="mS/cm" accent="bg-[#0E7490]" />
                 </div>
+
+                <button
+                    type="button"
+                    onClick={handleResetPid}
+                    disabled={isResettingPid}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F2EFE9] hover:bg-[#EAF3ED] border border-[#E6E2D8] hover:border-[#2D6A4F]/30 text-xs font-bold text-[#1B4332] transition-colors disabled:opacity-50"
+                >
+                    <RotateCcw className={`w-3.5 h-3.5 ${isResettingPid ? 'animate-spin' : ''}`} />
+                    <span>{t('resetPidBtn')}</span>
+                </button>
             </div>
 
             {/* Recent Dosing History */}
             {history.length > 0 && (
-                <div className="kalaa-card p-5 sm:p-6">
-                    <h3 className="text-sm font-bold text-emerald-50 mb-3.5 flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-emerald-400" />
+                <div className="kalaa-card p-4 sm:p-5">
+                    <h3 className="text-sm font-bold text-[#1A241E] mb-3 flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#2D6A4F]" />
                         {t('recentHistory')}
                     </h3>
-                    <div className="space-y-2 max-h-60 overflow-y-auto pe-1">
+                    <div className="space-y-2 max-h-56 overflow-y-auto pe-1">
                         {history.map((entry, idx) => (
-                            <div key={idx} className="kalaa-well px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
-                                <div className="flex items-center gap-2.5">
+                            <div key={idx} className="kalaa-well px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center gap-2 min-w-0">
                                     {entry.parameter === 'ph' ? (
-                                        <Activity className="w-4 h-4 text-violet-400 shrink-0" />
+                                        <Activity className="w-3.5 h-3.5 text-[#6D28D9] shrink-0" />
                                     ) : (
-                                        <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
+                                        <Zap className="w-3.5 h-3.5 text-[#0E7490] shrink-0" />
                                     )}
-                                    <div>
-                                        <span className="font-semibold text-emerald-50">
+                                    <div className="truncate">
+                                        <span className="font-semibold text-[#1A241E]">
                                             {entry.parameter?.toUpperCase()} {t('dose')}
                                         </span>
-                                        <span className="text-slate-400 ms-2 tabular-nums" dir="ltr">
+                                        <span className="text-[#5C6B61] ms-1.5 tabular-nums" dir="ltr">
                                             {Number(entry.amount_ml).toFixed(1)} mL
                                         </span>
                                     </div>
                                 </div>
-                                <span className="text-slate-500 tabular-nums shrink-0" dir="ltr">
+                                <span className="text-[#5C6B61] tabular-nums shrink-0 text-[11px]" dir="ltr">
                                     {new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                             </div>

@@ -4,16 +4,16 @@
 
 @layer base {
   html {
-    background-color: #060B08;
-    color: #ECFDF5;
-    color-scheme: dark;
+    background-color: #F6F4EF;
+    color: #1A241E;
+    color-scheme: light;
   }
 
   body {
-    @apply bg-[#060B08] text-emerald-50 font-sans antialiased;
+    @apply bg-[#F6F4EF] text-[#1A241E] font-sans antialiased;
     background-image:
-      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.14), transparent 70%),
-      radial-gradient(ellipse 50% 35% at 85% 20%, rgba(34, 211, 238, 0.05), transparent 70%);
+      radial-gradient(ellipse 80% 42% at 50% -12%, rgba(45, 106, 79, 0.08), transparent 68%),
+      radial-gradient(ellipse 45% 30% at 88% 8%, rgba(184, 107, 53, 0.05), transparent 65%);
     background-attachment: fixed;
     min-height: 100vh;
   }
@@ -25,37 +25,37 @@
 
 @layer components {
   .kalaa-card {
-    @apply bg-[#0D1712]/90 border border-emerald-500/15 backdrop-blur-xl rounded-2xl shadow-xl;
+    @apply bg-white border border-[#E6E2D8] rounded-2xl shadow-[0_2px_12px_-4px_rgba(26,36,30,0.06)];
   }
 
   .kalaa-well {
-    @apply bg-[#09110D] border border-white/[0.06] rounded-xl;
+    @apply bg-[#F2EFE9] border border-[#E6E2D8] rounded-xl;
   }
 }
 
-/* Subtle custom scrollbars */
+/* Subtle warm custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #060B08;
+  background: #F6F4EF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 185, 129, 0.25);
+  background: rgba(27, 67, 50, 0.2);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.45);
+  background: rgba(27, 67, 50, 0.38);
 }
 
 @keyframes kalaaFadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -64,5 +64,5 @@
 }
 
 .animate-kalaa-in {
-  animation: kalaaFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: kalaaFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

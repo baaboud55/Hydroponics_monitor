@@ -136,12 +136,10 @@ const translations = {
         tomatoDesc: "Delicious fruit that needs a bit more food and support to grow tall.",
         basilDesc: "Strong-smelling herb that loves warm, bright spaces.",
         strawberryDesc: "Sweet berries that need balanced water and food.",
-        mintDesc: "Refreshing, hardy herb that grows vigorously in water.",
         lettuce: "Lettuce",
         tomato: "Tomatoes",
         basil: "Basil",
         strawberry: "Strawberries",
-        mint: "Mint",
 
         // SystemVisualizer
         changeCrop: "Change Crop",
@@ -489,12 +487,10 @@ const translations = {
         tomatoDesc: "فاكهة لذيذة تحتاج لقليل من الدعم الإضافي للغذاء لتنمو بشكل أطول.",
         basilDesc: "عشب عطري قوي يحب الأماكن الدافئة والمشرقة.",
         strawberryDesc: "توت حلو يحتاج لتوازن جيد بين الماء والغذاء.",
-        mintDesc: "عشب منعش وسريع النمو ينجح بسهولة في الزراعة المائية.",
         lettuce: "الخس",
         tomato: "الطماطم",
         basil: "الريحان",
         strawberry: "الفراولة",
-        mint: "النعناع",
 
         // SystemVisualizer
         changeCrop: "تغيير المحصول",

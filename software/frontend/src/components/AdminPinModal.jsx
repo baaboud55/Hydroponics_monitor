@@ -91,43 +91,43 @@ export default function AdminPinModal({ isOpen, onUnlock, onCancel }) {
 
     return (
         <div
-            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#060B08]/85 backdrop-blur-md animate-kalaa-in"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#1A241E]/40 backdrop-blur-sm animate-kalaa-in"
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-pin-title"
         >
-            <div className="w-full max-w-sm bg-[#0D1712] border border-emerald-500/20 rounded-3xl shadow-2xl shadow-black/70 p-6 sm:p-7 text-emerald-50 relative">
+            <div className="w-full max-w-sm bg-white border border-[#E6E2D8] rounded-3xl shadow-2xl p-6 text-[#1A241E] relative">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="absolute top-4 end-4 p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+                    className="absolute top-4 end-4 p-2 rounded-full text-[#5C6B61] hover:text-[#1A241E] hover:bg-[#F2EFE9] transition-colors"
                     aria-label={t('cancelBtn')}
                 >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                 </button>
 
-                <div className="flex flex-col items-center text-center mb-6">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 flex items-center justify-center mb-4 shadow-lg shadow-emerald-950/50">
-                        <Lock className="w-6 h-6" />
+                <div className="flex flex-col items-center text-center mb-5">
+                    <div className="w-12 h-12 rounded-2xl bg-[#EAF3ED] border border-[#2D6A4F]/20 text-[#1B4332] flex items-center justify-center mb-3.5">
+                        <Lock className="w-5 h-5" />
                     </div>
-                    <h2 id="admin-pin-title" className="text-xl font-bold text-emerald-50 tracking-tight">
+                    <h2 id="admin-pin-title" className="text-lg font-extrabold text-[#1A241E] tracking-tight">
                         {t('adminPinTitle')}
                     </h2>
-                    <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">
+                    <p className="text-xs text-[#5C6B61] mt-1 leading-relaxed">
                         {t('adminPinDesc')}
                     </p>
                 </div>
 
                 {isGithubPages && (
-                    <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-xs">
-                        <span className="text-amber-300 font-semibold flex items-center gap-1.5">
+                    <div className="mb-4 p-3 rounded-xl bg-[#FEF3C7] border border-[#D97706]/25 flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[#B45309] font-semibold flex items-center gap-1.5">
                             <KeyRound className="w-4 h-4 shrink-0" />
                             {t('demoPinHint')}
                         </span>
                         <button
                             type="button"
                             onClick={() => verifyPin(DEFAULT_ADMIN_PIN)}
-                            className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-semibold transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFFBEB] border border-[#D97706]/30 text-[#B45309] font-bold transition-colors"
                         >
                             {t('useDemoPin')}
                         </button>
@@ -146,10 +146,10 @@ export default function AdminPinModal({ isOpen, onUnlock, onCancel }) {
                             onChange={handleChange}
                             placeholder={t('enterPinPlaceholder')}
                             dir="ltr"
-                            className="w-full px-4 py-3.5 rounded-2xl bg-[#09110D] border border-white/10 focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/20 outline-none text-center text-2xl font-mono tracking-[0.6em] text-emerald-50 placeholder-slate-600 tabular-nums"
+                            className="w-full px-4 py-3 rounded-2xl bg-[#F2EFE9] focus:bg-white border border-[#E6E2D8] focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15 outline-none text-center text-2xl font-mono tracking-[0.6em] text-[#1A241E] placeholder-[#9CA7A0] tabular-nums transition-colors"
                         />
                         {error && (
-                            <p className="mt-2.5 text-xs text-rose-400 text-center font-medium">
+                            <p className="mt-2 text-xs text-[#BE123C] text-center font-semibold">
                                 {error}
                             </p>
                         )}
@@ -159,14 +159,14 @@ export default function AdminPinModal({ isOpen, onUnlock, onCancel }) {
                         <button
                             type="button"
                             onClick={onCancel}
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-slate-300 font-medium text-sm transition-colors"
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-[#F2EFE9] hover:bg-[#E6E2D8] text-[#1A241E] font-semibold text-sm transition-colors"
                         >
                             {t('cancelBtn')}
                         </button>
                         <button
                             type="submit"
                             disabled={pin.length !== 4}
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-[#060B08] font-bold text-sm transition-colors flex items-center justify-center gap-1.5"
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-[#1B4332] hover:bg-[#2D6A4F] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5"
                         >
                             <ShieldCheck className="w-4 h-4" />
                             {t('unlockBtn')}

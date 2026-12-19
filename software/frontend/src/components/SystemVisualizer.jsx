@@ -67,39 +67,35 @@ function ChemistryGaugeCard({
     const accentStyles =
         accentColor === 'violet'
             ? {
-                iconBg: 'bg-violet-500/15 text-violet-300 border-violet-500/25',
-                glow: 'from-violet-500/10',
-                markerRing: inRange ? 'bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.95)]' : 'bg-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.95)]'
+                iconBg: 'bg-violet-50 text-[#6D28D9] border-violet-200/80',
+                markerBg: inRange ? 'bg-[#1B4332]' : 'bg-[#B45309]'
             }
             : {
-                iconBg: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/25',
-                glow: 'from-cyan-500/10',
-                markerRing: inRange ? 'bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.95)]' : 'bg-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.95)]'
+                iconBg: 'bg-cyan-50 text-[#0E7490] border-cyan-200/80',
+                markerBg: inRange ? 'bg-[#1B4332]' : 'bg-[#B45309]'
             };
 
     return (
-        <div className="kalaa-card p-5 sm:p-6 relative overflow-hidden group transition-all hover:border-emerald-500/30">
-            <div className={`absolute -top-12 -end-12 w-40 h-40 rounded-full bg-gradient-to-br ${accentStyles.glow} to-transparent blur-2xl pointer-events-none`} />
-
+        <div className="kalaa-card p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors hover:border-[#D5CFC2]">
             {/* Top Row */}
-            <div className="flex items-center justify-between gap-2 mb-4 relative z-10">
-                <div className="flex items-center gap-2.5">
-                    <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${accentStyles.iconBg}`}>
+            <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${accentStyles.iconBg}`}>
                         <Icon className="w-4 h-4" />
                     </div>
-                    <div className="text-start">
-                        <h3 className="text-sm font-semibold text-emerald-50 leading-tight">{label}</h3>
+                    <div className="text-start min-w-0">
+                        <h3 className="text-sm font-bold text-[#1A241E] leading-tight truncate">{label}</h3>
                         <div className="flex items-center gap-1.5 mt-0.5">
                             <span
                                 className={`w-1.5 h-1.5 rounded-full ${
                                     probeOk === true
-                                        ? 'bg-emerald-400'
+                                        ? 'bg-[#15803D]'
                                         : probeOk === false
-                                            ? 'bg-rose-400'
-                                            : 'bg-slate-500'
+                                            ? 'bg-[#BE123C]'
+                                            : 'bg-[#A8B0AA]'
                                 }`}
                             />
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] font-medium text-[#5C6B61]">
                                 {probeOk === true ? t('probeOk') : probeOk === false ? t('probeCheck') : t('probeNa')}
                             </span>
                         </div>
@@ -107,53 +103,53 @@ function ChemistryGaugeCard({
                 </div>
 
                 <span
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${
                         autoEnabled
-                            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
-                            : 'bg-white/[0.04] text-slate-400 border-white/[0.08]'
+                            ? 'bg-[#EAF3ED] text-[#15803D] border-[#2D6A4F]/20'
+                            : 'bg-[#F2EFE9] text-[#5C6B61] border-[#E6E2D8]'
                     }`}
                 >
                     {autoEnabled ? t('autopilotOn') : t('autopilotOff')}
                 </span>
             </div>
 
-            {/* Big Reading */}
-            <div className="flex items-baseline justify-between gap-3 mb-5 relative z-10">
-                <div className="flex items-baseline gap-2" dir="ltr">
-                    <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-emerald-50 tabular-nums">
+            {/* Live Reading + Target */}
+            <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-baseline gap-1.5" dir="ltr">
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1A241E] tabular-nums">
                         {hasVal ? numVal.toFixed(decimals) : '--'}
                     </span>
-                    <span className="text-sm font-semibold text-slate-400">{unit}</span>
+                    <span className="text-xs font-semibold text-[#5C6B61]">{unit}</span>
                 </div>
 
                 <div className="text-end">
-                    <div className="text-[11px] text-slate-400">{t('targetRaw')}</div>
-                    <div className="text-xs font-bold text-emerald-300 tabular-nums" dir="ltr">
-                        {target.toFixed(decimals === 2 ? 1 : 1)} ± {tolerance.toFixed(2)}
+                    <div className="text-[10px] font-medium uppercase tracking-wider text-[#5C6B61]">{t('targetRaw')}</div>
+                    <div className="text-xs font-bold text-[#1B4332] tabular-nums" dir="ltr">
+                        {target.toFixed(1)} ± {tolerance.toFixed(2)}
                     </div>
                 </div>
             </div>
 
             {/* Visual Target Range Bar */}
-            <div className="relative z-10 space-y-2" dir="ltr">
-                <div className="relative h-2.5 w-full rounded-full bg-[#09110D] border border-white/[0.07] overflow-visible">
+            <div className="space-y-1.5" dir="ltr">
+                <div className="relative h-2.5 w-full rounded-full bg-[#ECEAE4] border border-[#E2DDD2] overflow-visible">
                     {/* Optimal Target Window */}
                     <div
-                        className="absolute top-0 bottom-0 rounded-full bg-emerald-500/35 border border-emerald-400/50 transition-all duration-500"
+                        className="absolute top-0 bottom-0 rounded-full bg-[#2D6A4F]/25 border border-[#2D6A4F]/50 transition-all duration-500"
                         style={{ left: `${windowLeft}%`, width: `${windowWidth}%` }}
                     />
-                    {/* Live Marker Dot */}
+                    {/* Live Marker Pin */}
                     {hasVal && (
                         <div
-                            className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-[#060B08] transition-all duration-500 ${accentStyles.markerRing}`}
+                            className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white shadow-md transition-all duration-500 ${accentStyles.markerBg}`}
                             style={{ left: `${markerLeft}%` }}
                         />
                     )}
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] font-medium text-slate-500 tabular-nums">
+                <div className="flex items-center justify-between text-[10px] font-medium text-[#5C6B61] tabular-nums">
                     <span>{minScale.toFixed(1)}</span>
-                    <span className={inRange ? 'text-emerald-400/90' : 'text-amber-400'}>
+                    <span className={inRange ? 'text-[#15803D] font-semibold' : 'text-[#B45309] font-semibold'}>
                         {t('targetWindow')}: {(target - tolerance).toFixed(1)}–{(target + tolerance).toFixed(1)}
                     </span>
                     <span>{maxScale.toFixed(1)}</span>
@@ -235,46 +231,44 @@ export default function SystemVisualizer({ plant, onSelectPlant, systemData }) {
     const supportUrl = `https://wa.me/${KALAA_SUPPORT_WHATSAPP}?text=${encodeURIComponent(supportMessage)}`;
 
     return (
-        <div className="space-y-5 sm:space-y-6 animate-kalaa-in">
-            {/* HERO GARDEN CARD */}
-            <section className="kalaa-card p-5 sm:p-7 relative overflow-hidden">
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
-                <div className="absolute -top-24 -end-20 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start animate-kalaa-in">
+            {/* LEFT COLUMN: ACTIVE CROP + HARVEST CLUB */}
+            <div className="lg:col-span-4 flex flex-col gap-4">
+                {/* Compact Active Crop & Garden Health Card */}
+                <section className="kalaa-card p-4 sm:p-5 flex flex-col gap-4 text-start">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {isGithubPages ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#D97706]/25">
+                                <Sparkles className="w-3 h-3" />
+                                {t('gardenDemoSim')}
+                            </span>
+                        ) : isGardenOptimal ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EAF3ED] text-[#15803D] border border-[#2D6A4F]/20">
+                                <CheckCircle2 className="w-3 h-3" />
+                                {t('gardenOptimal')}
+                            </span>
+                        ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF3C7] text-[#B45309] border border-[#D97706]/25">
+                                <AlertTriangle className="w-3 h-3" />
+                                {t('gardenAttention')}
+                            </span>
+                        )}
 
-                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                    <div className="flex items-start sm:items-center gap-4 text-start">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#09110D] border border-emerald-500/25 shadow-inner flex items-center justify-center text-4xl sm:text-5xl shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F2EFE9] text-[#5C6B61] border border-[#E6E2D8]">
+                            <span className={`w-1.5 h-1.5 rounded-full ${phAuto || ecAuto ? 'bg-[#15803D] animate-pulse' : 'bg-[#A8B0AA]'}`} />
+                            {phAuto || ecAuto ? t('autopilotOn') : t('autopilotOff')}
+                        </span>
+                    </div>
+
+                    <div className="flex items-center gap-3.5">
+                        <div className="w-14 h-14 rounded-2xl bg-[#FEF6EE] border border-[#EADBC8] flex items-center justify-center text-3xl shrink-0">
                             {plant.image}
                         </div>
                         <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                {isGithubPages ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                                        <Sparkles className="w-3 h-3" />
-                                        {t('gardenDemoSim')}
-                                    </span>
-                                ) : isGardenOptimal ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                        <CheckCircle2 className="w-3 h-3" />
-                                        {t('gardenOptimal')}
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                                        <AlertTriangle className="w-3 h-3" />
-                                        {t('gardenAttention')}
-                                    </span>
-                                )}
-
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08]">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${phAuto || ecAuto ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
-                                    {phAuto || ecAuto ? t('autopilotOn') : t('autopilotOff')}
-                                </span>
-                            </div>
-
-                            <h2 className="text-2xl sm:text-3xl font-extrabold text-emerald-50 tracking-tight">
+                            <h2 className="text-xl font-extrabold text-[#1A241E] tracking-tight leading-snug">
                                 {t('growing')} {activeCropName}
                             </h2>
-                            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl leading-relaxed">
+                            <p className="text-xs text-[#5C6B61] mt-0.5 leading-relaxed line-clamp-2">
                                 {activeCropDesc}
                             </p>
                         </div>
@@ -283,239 +277,240 @@ export default function SystemVisualizer({ plant, onSelectPlant, systemData }) {
                     <button
                         type="button"
                         onClick={() => setShowCropPicker(true)}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-emerald-500/15 border border-white/10 hover:border-emerald-500/35 text-sm font-semibold text-emerald-100 transition-all shrink-0 self-start sm:self-center"
+                        className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F2EFE9] hover:bg-[#EAF3ED] border border-[#E6E2D8] hover:border-[#2D6A4F]/30 text-xs font-bold text-[#1B4332] transition-colors"
                     >
                         <span>{t('changeCrop')}</span>
-                        <ChevronRight className="w-4 h-4 rtl:rotate-180 text-emerald-400" />
+                        <ChevronRight className="w-4 h-4 rtl:rotate-180 text-[#2D6A4F]" />
                     </button>
-                </div>
-            </section>
+                </section>
 
-            {/* PRECISION WATER CHEMISTRY GAUGES (pH & EC) */}
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-                <ChemistryGaugeCard
-                    label={t('phLevel')}
-                    value={phVal}
-                    unit="pH"
-                    target={phTarget}
-                    tolerance={phTol}
-                    minScale={4.0}
-                    maxScale={8.0}
-                    accentColor="violet"
-                    icon={Activity}
-                    probeOk={phOk}
-                    autoEnabled={phAuto}
-                    decimals={2}
-                    t={t}
-                />
-                <ChemistryGaugeCard
-                    label={t('plantFoodNutrients')}
-                    value={ecVal}
-                    unit="mS/cm"
-                    target={ecTarget}
-                    tolerance={ecTol}
-                    minScale={0.0}
-                    maxScale={3.5}
-                    accentColor="cyan"
-                    icon={Zap}
-                    probeOk={ecOk}
-                    autoEnabled={ecAuto}
-                    decimals={2}
-                    t={t}
-                />
-            </section>
-
-            {/* ENVIRONMENT & HARDWARE BENTO GRID (4 COMPACT SLEEK CARDS) */}
-            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                {/* Water Temp */}
-                <div className="kalaa-card p-4 sm:p-5 text-start flex flex-col justify-between">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                            <Thermometer className="w-3.5 h-3.5 text-emerald-400" />
-                            {t('waterTempLabel')}
-                        </span>
-                        <span
-                            className={`w-2 h-2 rounded-full ${
-                                tempOk === true ? 'bg-emerald-400' : tempOk === false ? 'bg-rose-400' : 'bg-slate-500'
-                            }`}
-                            title={tempOk === true ? t('probeOk') : t('probeCheck')}
-                        />
-                    </div>
-                    <div className="flex items-baseline gap-1" dir="ltr">
-                        <span className="text-2xl sm:text-3xl font-extrabold text-emerald-50 tabular-nums">
-                            {waterTemp != null ? Number(waterTemp).toFixed(1) : '--'}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400">°C</span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-2">
-                        {t('target')} <span className="text-slate-300 font-medium">{plant.idealTemp}</span>
-                    </div>
-                </div>
-
-                {/* Air Climate */}
-                <div className="kalaa-card p-4 sm:p-5 text-start flex flex-col justify-between">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                            <Wind className="w-3.5 h-3.5 text-cyan-400" />
-                            {t('airClimate')}
-                        </span>
-                    </div>
-                    <div className="flex items-baseline gap-2.5 flex-wrap" dir="ltr">
-                        <span className="text-2xl sm:text-3xl font-extrabold text-emerald-50 tabular-nums">
-                            {airTemp != null ? `${Number(airTemp).toFixed(1)}°` : '--'}
-                        </span>
-                        <span className="text-sm font-bold text-cyan-300 tabular-nums">
-                            {humidity != null ? `${Math.round(Number(humidity))}%` : '--%'}
-                        </span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-2 tabular-nums" dir="ltr">
-                        {t('vpd')}: <span className="text-slate-300 font-medium">{vpd != null ? `${Number(vpd).toFixed(2)} kPa` : '--'}</span>
-                    </div>
-                </div>
-
-                {/* Water Reservoir */}
-                <div className="kalaa-card p-4 sm:p-5 text-start flex flex-col justify-between">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                            <Droplets className="w-3.5 h-3.5 text-cyan-400" />
-                            {t('waterReservoir')}
-                        </span>
-                        <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                waterOk
-                                    ? 'bg-emerald-500/15 text-emerald-300'
-                                    : 'bg-rose-500/15 text-rose-300'
-                            }`}
-                        >
-                            {waterOk ? t('resOk') : t('resLow')}
-                        </span>
-                    </div>
-                    <div className="flex items-baseline gap-1 mb-2.5" dir="ltr">
-                        <span className="text-2xl sm:text-3xl font-extrabold text-emerald-50 tabular-nums">
-                            {waterLevel != null ? Math.round(Number(waterLevel)) : '--'}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400">%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#09110D] border border-white/[0.06] overflow-hidden">
-                        <div
-                            className={`h-full rounded-full transition-all duration-700 ${
-                                waterOk ? 'bg-gradient-to-r from-cyan-500 to-emerald-400' : 'bg-rose-500'
-                            }`}
-                            style={{ width: `${waterLevel != null ? Math.max(4, Math.min(100, Number(waterLevel))) : 0}%` }}
-                        />
-                    </div>
-                </div>
-
-                {/* Main Circulation Pump */}
-                <div className="kalaa-card p-4 sm:p-5 text-start flex flex-col justify-between">
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                            <Power className={`w-3.5 h-3.5 ${mainPumpOn ? 'text-emerald-400' : 'text-slate-500'}`} />
-                            {t('mainPump')}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-2.5 my-1">
-                        <span
-                            className={`w-3 h-3 rounded-full shrink-0 ${
-                                mainPumpOn
-                                    ? 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)] animate-pulse'
-                                    : 'bg-slate-600'
-                            }`}
-                        />
-                        <span className={`text-lg sm:text-xl font-extrabold ${mainPumpOn ? 'text-emerald-300' : 'text-slate-400'}`}>
-                            {mainPumpOn ? t('pumpRunning') : t('pumpStandby')}
-                        </span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-2">
-                        {t('autonomousControl')}
-                    </div>
-                </div>
-            </section>
-
-            {/* KALAA HARVEST CLUB — REFILLS & SUPPORT CARD */}
-            <section className="rounded-2xl bg-gradient-to-br from-[#0E2017] via-[#0B1711] to-[#09110D] border border-emerald-500/25 p-5 sm:p-6 shadow-xl relative overflow-hidden">
-                <div className="absolute -bottom-16 -start-16 w-48 h-48 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    <div className="flex-1 space-y-3 text-start">
-                        <div className="flex items-center justify-between md:justify-start gap-3">
-                            <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                                    <Sparkles className="w-4 h-4" />
-                                </div>
-                                <div>
-                                    <h3 className="text-sm sm:text-base font-bold text-emerald-50 leading-tight">
-                                        {t('harvestClubTitle')}
-                                    </h3>
-                                    <p className="text-xs text-emerald-300/75">
-                                        {t('harvestClubSubtitle')}
-                                    </p>
-                                </div>
+                {/* Kalaa Harvest Club — Refills & Support Card */}
+                <section className="rounded-2xl bg-gradient-to-br from-[#FEF6EE] via-[#FDFBF7] to-white border border-[#E8DAC8] p-4 sm:p-5 shadow-[0_2px_12px_-4px_rgba(26,36,30,0.06)] flex flex-col gap-3.5 text-start">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-xl bg-[#B86B35]/12 border border-[#B86B35]/25 flex items-center justify-center text-[#B86B35] shrink-0">
+                                <Sparkles className="w-4 h-4" />
                             </div>
+                            <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-[#1A241E] leading-tight truncate">
+                                    {t('harvestClubTitle')}
+                                </h3>
+                                <p className="text-[11px] text-[#5C6B61] truncate">
+                                    {t('harvestClubSubtitle')}
+                                </p>
+                            </div>
+                        </div>
 
+                        <button
+                            type="button"
+                            onClick={() => setShowCycleEditor((v) => !v)}
+                            className="p-2 rounded-xl bg-white hover:bg-[#F2EFE9] border border-[#E6E2D8] text-[#5C6B61] hover:text-[#1B4332] transition-colors shrink-0"
+                            title={t('setCycleStart')}
+                        >
+                            <Calendar className="w-3.5 h-3.5" />
+                        </button>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <div className="flex items-baseline justify-between text-xs gap-2">
+                            <span className={`font-semibold ${daysRemaining <= 3 ? 'text-[#B45309]' : 'text-[#1A241E]'}`}>
+                                {daysRemaining === 0
+                                    ? t('refillDueNow')
+                                    : `${daysRemaining} ${t('daysUntilRefill')}`}
+                            </span>
+                            <span className="text-[11px] text-[#5C6B61] tabular-nums shrink-0">
+                                {t('dayOfCycle')} {elapsedDays}/{REFILL_CYCLE_DAYS}
+                            </span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-[#ECEAE4] overflow-hidden">
+                            <div
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                    daysRemaining <= 3 ? 'bg-[#B45309]' : 'bg-[#2D6A4F]'
+                                }`}
+                                style={{ width: `${Math.max(4, cycleProgressPct)}%` }}
+                            />
+                        </div>
+                    </div>
+
+                    {showCycleEditor && (
+                        <div className="p-3 rounded-xl bg-white border border-[#E6E2D8] flex flex-wrap items-center gap-2">
+                            <label className="text-[11px] font-medium text-[#5C6B61] w-full">{t('setCycleStart')}</label>
+                            <input
+                                type="date"
+                                value={cycleStartDate}
+                                max={getTodayIsoDate()}
+                                onChange={(e) => handleCycleDateChange(e.target.value)}
+                                className="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg bg-[#F6F4EF] border border-[#E6E2D8] text-xs text-[#1A241E] focus:border-[#1B4332] outline-none"
+                            />
                             <button
                                 type="button"
-                                onClick={() => setShowCycleEditor((v) => !v)}
-                                className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-slate-400 hover:text-emerald-300 transition-colors"
-                                title={t('setCycleStart')}
+                                onClick={() => handleCycleDateChange(getTodayIsoDate())}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#EAF3ED] hover:bg-[#DCECE1] border border-[#2D6A4F]/20 text-xs font-semibold text-[#1B4332] transition-colors"
                             >
-                                <Calendar className="w-4 h-4" />
+                                {t('resetCycleBtn')}
                             </button>
                         </div>
-
-                        <div className="max-w-md space-y-1.5">
-                            <div className="flex items-baseline justify-between text-xs">
-                                <span className={`font-semibold ${daysRemaining <= 3 ? 'text-amber-300' : 'text-emerald-100'}`}>
-                                    {daysRemaining === 0
-                                        ? t('refillDueNow')
-                                        : `${daysRemaining} ${t('daysUntilRefill')}`}
-                                </span>
-                                <span className="text-[11px] text-slate-400 tabular-nums">
-                                    {t('dayOfCycle')} {elapsedDays}/{REFILL_CYCLE_DAYS}
-                                </span>
-                            </div>
-                            <div className="w-full h-1.5 rounded-full bg-[#060B08] border border-white/[0.06] overflow-hidden">
-                                <div
-                                    className={`h-full rounded-full transition-all duration-500 ${
-                                        daysRemaining <= 3 ? 'bg-amber-400' : 'bg-gradient-to-r from-emerald-500 to-emerald-300'
-                                    }`}
-                                    style={{ width: `${cycleProgressPct}%` }}
-                                />
-                            </div>
-                        </div>
-
-                        {showCycleEditor && (
-                            <div className="max-w-md p-3 rounded-xl bg-[#060B08]/80 border border-white/[0.08] flex flex-wrap items-center gap-2.5">
-                                <label className="text-[11px] text-slate-400 w-full">{t('setCycleStart')}</label>
-                                <input
-                                    type="date"
-                                    value={cycleStartDate}
-                                    max={getTodayIsoDate()}
-                                    onChange={(e) => handleCycleDateChange(e.target.value)}
-                                    className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg bg-[#0D1712] border border-white/10 text-xs text-emerald-50 focus:border-emerald-500 outline-none"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => handleCycleDateChange(getTodayIsoDate())}
-                                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300 transition-colors"
-                                >
-                                    {t('resetCycleBtn')}
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    )}
 
                     <a
                         href={supportUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#060B08] font-bold text-sm transition-all shadow-lg shadow-emerald-950/60 shrink-0"
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#2D6A4F] text-white font-bold text-xs sm:text-sm transition-colors shadow-sm"
                     >
-                        <MessageCircle className="w-4 h-4" />
+                        <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>{t('orderRefillCta')}</span>
                     </a>
-                </div>
-            </section>
+                </section>
+            </div>
+
+            {/* RIGHT COLUMN: CHEMISTRY GAUGES + ENVIRONMENT & HARDWARE BENTO */}
+            <div className="lg:col-span-8 flex flex-col gap-4">
+                {/* pH & EC Chemistry Gauge Row */}
+                <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ChemistryGaugeCard
+                        label={t('phLevel')}
+                        value={phVal}
+                        unit="pH"
+                        target={phTarget}
+                        tolerance={phTol}
+                        minScale={4.0}
+                        maxScale={8.0}
+                        accentColor="violet"
+                        icon={Activity}
+                        probeOk={phOk}
+                        autoEnabled={phAuto}
+                        decimals={2}
+                        t={t}
+                    />
+                    <ChemistryGaugeCard
+                        label={t('plantFoodNutrients')}
+                        value={ecVal}
+                        unit="mS/cm"
+                        target={ecTarget}
+                        tolerance={ecTol}
+                        minScale={0.0}
+                        maxScale={3.5}
+                        accentColor="cyan"
+                        icon={Zap}
+                        probeOk={ecOk}
+                        autoEnabled={ecAuto}
+                        decimals={2}
+                        t={t}
+                    />
+                </section>
+
+                {/* Environment & Hardware Bento Row (4 Compact Cards) */}
+                <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {/* Water Temp */}
+                    <div className="kalaa-card p-3.5 sm:p-4 text-start flex flex-col justify-between gap-2.5">
+                        <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold text-[#5C6B61] flex items-center gap-1.5 truncate">
+                                <Thermometer className="w-3.5 h-3.5 text-[#2D6A4F] shrink-0" />
+                                <span className="truncate">{t('waterTempLabel')}</span>
+                            </span>
+                            <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                    tempOk === true ? 'bg-[#15803D]' : tempOk === false ? 'bg-[#BE123C]' : 'bg-[#A8B0AA]'
+                                }`}
+                                title={tempOk === true ? t('probeOk') : t('probeCheck')}
+                            />
+                        </div>
+                        <div className="flex items-baseline gap-1" dir="ltr">
+                            <span className="text-2xl font-bold text-[#1A241E] tabular-nums">
+                                {waterTemp != null ? Number(waterTemp).toFixed(1) : '--'}
+                            </span>
+                            <span className="text-xs font-semibold text-[#5C6B61]">°C</span>
+                        </div>
+                        <div className="text-[11px] text-[#5C6B61] truncate">
+                            {t('target')} <span className="text-[#1A241E] font-semibold">{plant.idealTemp}</span>
+                        </div>
+                    </div>
+
+                    {/* Air Climate */}
+                    <div className="kalaa-card p-3.5 sm:p-4 text-start flex flex-col justify-between gap-2.5">
+                        <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold text-[#5C6B61] flex items-center gap-1.5 truncate">
+                                <Wind className="w-3.5 h-3.5 text-[#0E7490] shrink-0" />
+                                <span className="truncate">{t('airClimate')}</span>
+                            </span>
+                        </div>
+                        <div className="flex items-baseline gap-2 flex-wrap" dir="ltr">
+                            <span className="text-2xl font-bold text-[#1A241E] tabular-nums">
+                                {airTemp != null ? `${Number(airTemp).toFixed(1)}°` : '--'}
+                            </span>
+                            <span className="text-xs font-bold text-[#0E7490] bg-cyan-50 px-1.5 py-0.5 rounded-md tabular-nums">
+                                {humidity != null ? `${Math.round(Number(humidity))}%` : '--%'}
+                            </span>
+                        </div>
+                        <div className="text-[11px] text-[#5C6B61] tabular-nums truncate" dir="ltr">
+                            {t('vpd')}: <span className="text-[#1A241E] font-semibold">{vpd != null ? `${Number(vpd).toFixed(2)} kPa` : '--'}</span>
+                        </div>
+                    </div>
+
+                    {/* Water Reservoir */}
+                    <div className="kalaa-card p-3.5 sm:p-4 text-start flex flex-col justify-between gap-2">
+                        <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold text-[#5C6B61] flex items-center gap-1.5 truncate">
+                                <Droplets className="w-3.5 h-3.5 text-[#0E7490] shrink-0" />
+                                <span className="truncate">{t('waterReservoir')}</span>
+                            </span>
+                            <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                                    waterOk
+                                        ? 'bg-[#EAF3ED] text-[#15803D]'
+                                        : 'bg-[#FFE4E6] text-[#BE123C]'
+                                }`}
+                            >
+                                {waterOk ? t('resOk') : t('resLow')}
+                            </span>
+                        </div>
+                        <div className="flex items-baseline gap-1" dir="ltr">
+                            <span className="text-2xl font-bold text-[#1A241E] tabular-nums">
+                                {waterLevel != null ? Math.round(Number(waterLevel)) : '--'}
+                            </span>
+                            <span className="text-xs font-semibold text-[#5C6B61]">%</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#ECEAE4] overflow-hidden">
+                            <div
+                                className={`h-full rounded-full transition-all duration-700 ${
+                                    waterOk ? 'bg-gradient-to-r from-[#0E7490] to-[#2D6A4F]' : 'bg-[#BE123C]'
+                                }`}
+                                style={{ width: `${waterLevel != null ? Math.max(4, Math.min(100, Number(waterLevel))) : 0}%` }}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Main Circulation Pump */}
+                    <div className="kalaa-card p-3.5 sm:p-4 text-start flex flex-col justify-between gap-2.5">
+                        <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold text-[#5C6B61] flex items-center gap-1.5 truncate">
+                                <Power className={`w-3.5 h-3.5 shrink-0 ${mainPumpOn ? 'text-[#15803D]' : 'text-[#8C968E]'}`} />
+                                <span className="truncate">{t('mainPump')}</span>
+                            </span>
+                        </div>
+                        <div>
+                            <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
+                                    mainPumpOn
+                                        ? 'bg-[#EAF3ED] border-[#2D6A4F]/25 text-[#1B4332]'
+                                        : 'bg-[#F2EFE9] border-[#E6E2D8] text-[#5C6B61]'
+                                }`}
+                            >
+                                <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                        mainPumpOn ? 'bg-[#15803D] animate-pulse' : 'bg-[#A8B0AA]'
+                                    }`}
+                                />
+                                {mainPumpOn ? t('pumpRunning') : t('pumpStandby')}
+                            </span>
+                        </div>
+                        <div className="text-[11px] text-[#5C6B61] truncate">
+                            {t('autonomousControl')}
+                        </div>
+                    </div>
+                </section>
+            </div>
 
             {/* CROP PICKER MODAL */}
             <PlantSelector

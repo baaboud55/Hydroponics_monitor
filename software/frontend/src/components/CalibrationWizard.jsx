@@ -121,9 +121,9 @@ export default function CalibrationWizard({ systemData }) {
     };
 
     const PUMP_OPTIONS = [
-        { idx: 0, label: t('pumpALabel'), color: 'text-emerald-300', activeBg: 'bg-emerald-500/15 border-emerald-400/50' },
-        { idx: 1, label: t('pumpBLabel'), color: 'text-cyan-300', activeBg: 'bg-cyan-500/15 border-cyan-400/50' },
-        { idx: 2, label: t('phDownLabel'), color: 'text-violet-300', activeBg: 'bg-violet-500/15 border-violet-400/50' }
+        { idx: 0, label: t('pumpALabel'), color: 'text-[#1B4332]', activeBg: 'bg-[#EAF3ED] border-[#2D6A4F]' },
+        { idx: 1, label: t('pumpBLabel'), color: 'text-[#0E7490]', activeBg: 'bg-cyan-50 border-[#0E7490]' },
+        { idx: 2, label: t('phDownLabel'), color: 'text-[#6D28D9]', activeBg: 'bg-violet-50 border-[#6D28D9]' }
     ];
 
     const handleCalibrateStep = async (sensorId, command) => {
@@ -188,20 +188,20 @@ export default function CalibrationWizard({ systemData }) {
     const HealthBadge = ({ label, ok }) => {
         const style =
             ok === true
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                ? 'bg-[#EAF3ED] text-[#15803D] border-[#2D6A4F]/20'
                 : ok === false
-                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                    : 'bg-white/[0.04] text-slate-400 border-white/[0.08]';
+                    ? 'bg-[#FFE4E6] text-[#BE123C] border-[#BE123C]/25'
+                    : 'bg-[#F2EFE9] text-[#5C6B61] border-[#E6E2D8]';
         const labelText = ok === true ? t('probeOk') : ok === false ? t('probeCheck') : t('probeNa');
 
         return (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${style}`}>
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${style}`}>
                 {ok === true ? (
                     <CheckCircle2 className="w-3 h-3" />
                 ) : ok === false ? (
                     <AlertTriangle className="w-3 h-3" />
                 ) : (
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#A8B0AA]" />
                 )}
                 <span>{label}: {labelText}</span>
             </span>
@@ -209,12 +209,12 @@ export default function CalibrationWizard({ systemData }) {
     };
 
     return (
-        <div className="space-y-5 animate-kalaa-in text-start">
+        <div className="space-y-4 animate-kalaa-in text-start">
             {/* LIVE PROBE TELEMETRY STRIP (PINNED AT TOP) */}
-            <section className="kalaa-card p-4 sm:p-5 space-y-3.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-white/[0.06]">
-                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-50">
-                        <Activity className="w-4 h-4 text-emerald-400" />
+            <section className="kalaa-card p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#E6E2D8]">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#1A241E]">
+                        <Activity className="w-4 h-4 text-[#1B4332]" />
                         <span>{t('probeDiagnostics')}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -225,34 +225,34 @@ export default function CalibrationWizard({ systemData }) {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="kalaa-well px-3.5 py-3 flex items-center justify-between">
-                        <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                            <Droplets className="w-3.5 h-3.5 text-violet-400" />
+                    <div className="kalaa-well px-3.5 py-2.5 flex items-center justify-between">
+                        <span className="text-xs font-medium text-[#5C6B61] flex items-center gap-1.5">
+                            <Droplets className="w-3.5 h-3.5 text-[#6D28D9]" />
                             {t('phVoltage')}
                         </span>
-                        <span className="font-mono font-bold text-sm text-violet-300 tabular-nums" dir="ltr">
+                        <span className="font-mono font-bold text-sm text-[#6D28D9] tabular-nums" dir="ltr">
                             {phMv != null ? `${Number(phMv).toFixed(1)} mV` : '--'}
                         </span>
                     </div>
 
-                    <div className="kalaa-well px-3.5 py-3 flex items-center justify-between">
-                        <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                            <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                    <div className="kalaa-well px-3.5 py-2.5 flex items-center justify-between">
+                        <span className="text-xs font-medium text-[#5C6B61] flex items-center gap-1.5">
+                            <Zap className="w-3.5 h-3.5 text-[#0E7490]" />
                             {t('ecVoltage')}
                         </span>
-                        <span className="font-mono font-bold text-sm text-cyan-300 tabular-nums" dir="ltr">
+                        <span className="font-mono font-bold text-sm text-[#0E7490] tabular-nums" dir="ltr">
                             {ec0Mv != null || ec1Mv != null
                                 ? `${ec0Mv != null ? Number(ec0Mv).toFixed(0) : '--'} / ${ec1Mv != null ? Number(ec1Mv).toFixed(0) : '--'} mV`
                                 : '--'}
                         </span>
                     </div>
 
-                    <div className="kalaa-well px-3.5 py-3 flex items-center justify-between">
-                        <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                            <Thermometer className="w-3.5 h-3.5 text-emerald-400" />
+                    <div className="kalaa-well px-3.5 py-2.5 flex items-center justify-between">
+                        <span className="text-xs font-medium text-[#5C6B61] flex items-center gap-1.5">
+                            <Thermometer className="w-3.5 h-3.5 text-[#2D6A4F]" />
                             {t('waterTempLabel')}
                         </span>
-                        <span className="font-mono font-bold text-sm text-emerald-300 tabular-nums" dir="ltr">
+                        <span className="font-mono font-bold text-sm text-[#1B4332] tabular-nums" dir="ltr">
                             {waterTemp != null ? `${Number(waterTemp).toFixed(1)} °C` : '--'}
                         </span>
                     </div>
@@ -260,7 +260,7 @@ export default function CalibrationWizard({ systemData }) {
             </section>
 
             {/* 3-TAB SUB-SWITCHER */}
-            <div className="inline-flex w-full sm:w-auto p-1 rounded-2xl bg-[#0D1712] border border-emerald-500/15">
+            <div className="inline-flex w-full sm:w-auto p-1 rounded-xl bg-[#F2EFE9] border border-[#E6E2D8]">
                 {[
                     { id: 'probes', label: t('labProbeTab'), icon: Sliders },
                     { id: 'pumps', label: t('labPumpTab'), icon: Gauge },
@@ -270,13 +270,13 @@ export default function CalibrationWizard({ systemData }) {
                         key={tab.id}
                         type="button"
                         onClick={() => setActiveSubTab(tab.id)}
-                        className={`flex-1 sm:flex-initial px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
+                        className={`flex-1 sm:flex-initial px-3.5 sm:px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
                             activeSubTab === tab.id
-                                ? 'bg-emerald-500 text-[#060B08] shadow'
-                                : 'text-slate-400 hover:text-emerald-100'
+                                ? 'bg-[#1B4332] text-white shadow-sm'
+                                : 'text-[#5C6B61] hover:text-[#1A241E]'
                         }`}
                     >
-                        <tab.icon className="w-4 h-4 shrink-0" />
+                        <tab.icon className="w-3.5 h-3.5 shrink-0" />
                         <span>{tab.label}</span>
                     </button>
                 ))}
@@ -284,17 +284,17 @@ export default function CalibrationWizard({ systemData }) {
 
             {/* SUB-TAB 1: PROBE CALIBRATION */}
             {activeSubTab === 'probes' && (
-                <section className="kalaa-card p-5 sm:p-6 space-y-5 animate-kalaa-in">
+                <section className="kalaa-card p-4 sm:p-5 space-y-4 animate-kalaa-in">
                     {/* Sensor Selector + Live Reading */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
-                        <div className="inline-flex p-1 rounded-xl bg-[#09110D] border border-white/[0.06] self-start">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E6E2D8]">
+                        <div className="inline-flex p-1 rounded-xl bg-[#F2EFE9] border border-[#E6E2D8] self-start">
                             <button
                                 type="button"
                                 onClick={() => setActiveProbe('ph')}
-                                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                                     activeProbe === 'ph'
-                                        ? 'bg-violet-500/20 text-violet-200 border border-violet-400/40'
-                                        : 'text-slate-400 hover:text-emerald-100'
+                                        ? 'bg-white text-[#6D28D9] shadow-sm border border-violet-200/80'
+                                        : 'text-[#5C6B61] hover:text-[#1A241E]'
                                 }`}
                             >
                                 <Droplets className="w-3.5 h-3.5" />
@@ -303,10 +303,10 @@ export default function CalibrationWizard({ systemData }) {
                             <button
                                 type="button"
                                 onClick={() => setActiveProbe('ec')}
-                                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                                     activeProbe === 'ec'
-                                        ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
-                                        : 'text-slate-400 hover:text-emerald-100'
+                                        ? 'bg-white text-[#0E7490] shadow-sm border border-cyan-200/80'
+                                        : 'text-[#5C6B61] hover:text-[#1A241E]'
                                 }`}
                             >
                                 <Zap className="w-3.5 h-3.5" />
@@ -314,11 +314,11 @@ export default function CalibrationWizard({ systemData }) {
                             </button>
                         </div>
 
-                        <div className="kalaa-well px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
-                            <span className="text-xs text-slate-400">{t('liveReading')}</span>
+                        <div className="kalaa-well px-3.5 py-2 flex items-center gap-3 self-start sm:self-auto">
+                            <span className="text-xs font-medium text-[#5C6B61]">{t('liveReading')}</span>
                             <span
-                                className={`text-xl font-extrabold font-mono tabular-nums ${
-                                    activeProbe === 'ph' ? 'text-violet-300' : 'text-cyan-300'
+                                className={`text-lg font-extrabold font-mono tabular-nums ${
+                                    activeProbe === 'ph' ? 'text-[#6D28D9]' : 'text-[#0E7490]'
                                 }`}
                                 dir="ltr"
                             >
@@ -330,52 +330,52 @@ export default function CalibrationWizard({ systemData }) {
                     </div>
 
                     {/* Stability Advice */}
-                    <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2.5 text-xs text-emerald-200">
-                        <Info className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <div className="p-3 rounded-xl bg-[#EAF3ED] border border-[#2D6A4F]/20 flex items-center gap-2 text-xs font-medium text-[#1B4332]">
+                        <Info className="w-4 h-4 text-[#2D6A4F] shrink-0" />
                         <span>{t('stabilityTip')}</span>
                     </div>
 
                     {probeToast && (
                         <div
-                            className={`p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2 ${
+                            className={`p-3 rounded-xl text-xs font-semibold border flex items-center gap-2 ${
                                 probeToast.type === 'success'
-                                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200'
-                                    : 'bg-rose-500/15 border-rose-500/30 text-rose-200'
+                                    ? 'bg-[#EAF3ED] border-[#2D6A4F]/25 text-[#1B4332]'
+                                    : 'bg-[#FFE4E6] border-[#BE123C]/25 text-[#BE123C]'
                             }`}
                         >
                             {probeToast.type === 'success' ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
                             ) : (
-                                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                                <AlertTriangle className="w-4 h-4 text-[#BE123C] shrink-0" />
                             )}
                             <span>{probeToast.text}</span>
                         </div>
                     )}
 
                     {/* Guided Calibration Step Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                         {PROBE_STEPS[activeProbe].map((step) => {
                             const isBusy = busyCmd === step.command;
                             return (
-                                <div key={step.id} className="kalaa-well p-4 flex flex-col justify-between gap-4">
+                                <div key={step.id} className="kalaa-well p-4 flex flex-col justify-between gap-3.5">
                                     <div>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-white/[0.06] text-emerald-300">
+                                        <div className="flex items-center gap-2 mb-1.5">
+                                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-white border border-[#E6E2D8] text-[#1B4332]">
                                                 {step.badge}
                                             </span>
-                                            <h3 className="text-sm font-bold text-emerald-50">{step.title}</h3>
+                                            <h3 className="text-xs sm:text-sm font-bold text-[#1A241E]">{step.title}</h3>
                                         </div>
-                                        <p className="text-xs text-slate-400 leading-relaxed">{step.description}</p>
+                                        <p className="text-xs text-[#5C6B61] leading-relaxed">{step.description}</p>
                                     </div>
 
                                     <button
                                         type="button"
                                         disabled={Boolean(busyCmd)}
                                         onClick={() => handleCalibrateStep(activeProbe, step.command)}
-                                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all disabled:opacity-45 ${
+                                        className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all disabled:opacity-45 ${
                                             step.variant === 'primary'
-                                                ? 'bg-emerald-500 hover:bg-emerald-400 text-[#060B08]'
-                                                : 'bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-emerald-100'
+                                                ? 'bg-[#1B4332] hover:bg-[#2D6A4F] text-white shadow-sm'
+                                                : 'bg-white hover:bg-[#EAF3ED] border border-[#E6E2D8] text-[#1A241E]'
                                         }`}
                                     >
                                         {isBusy ? t('processing') : step.actionLabel}
@@ -389,13 +389,13 @@ export default function CalibrationWizard({ systemData }) {
 
             {/* SUB-TAB 2: PUMP FLOW CALIBRATION */}
             {activeSubTab === 'pumps' && (
-                <section className="kalaa-card p-5 sm:p-6 space-y-5 animate-kalaa-in">
+                <section className="kalaa-card p-4 sm:p-5 space-y-4 animate-kalaa-in">
                     <div>
-                        <h2 className="text-base sm:text-lg font-bold text-emerald-50 flex items-center gap-2">
-                            <Gauge className="w-5 h-5 text-emerald-400" />
+                        <h2 className="text-base font-bold text-[#1A241E] flex items-center gap-2">
+                            <Gauge className="w-4 h-4 text-[#1B4332]" />
                             <span>{t('pumpFlowTab')}</span>
                         </h2>
-                        <p className="text-xs text-slate-400 mt-1 leading-relaxed">{t('pumpCalInstructions')}</p>
+                        <p className="text-xs text-[#5C6B61] mt-1 leading-relaxed">{t('pumpCalInstructions')}</p>
                     </div>
 
                     {/* Pump Selector */}
@@ -415,12 +415,12 @@ export default function CalibrationWizard({ systemData }) {
                                     }}
                                     className={`p-3.5 rounded-xl border text-start transition-all disabled:opacity-50 ${
                                         active
-                                            ? `${pump.activeBg} text-emerald-50`
-                                            : 'bg-[#09110D] border-white/[0.07] text-slate-400 hover:border-white/15 hover:text-emerald-100'
+                                            ? `${pump.activeBg} shadow-sm`
+                                            : 'bg-[#F2EFE9] border-[#E6E2D8] text-[#5C6B61] hover:bg-white hover:text-[#1A241E]'
                                     }`}
                                 >
-                                    <div className={`text-sm font-bold ${active ? pump.color : ''}`}>{pump.label}</div>
-                                    <div className="text-xs font-mono text-slate-400 mt-1 tabular-nums" dir="ltr">
+                                    <div className={`text-sm font-bold ${active ? pump.color : 'text-[#1A241E]'}`}>{pump.label}</div>
+                                    <div className="text-xs font-mono text-[#5C6B61] mt-1 tabular-nums" dir="ltr">
                                         {rate != null ? `${Number(rate).toFixed(2)} mL/s` : '1.00 mL/s'}
                                     </div>
                                 </button>
@@ -428,20 +428,20 @@ export default function CalibrationWizard({ systemData }) {
                         })}
                     </div>
 
-                    <div className="kalaa-well px-4 py-3 flex items-center justify-between text-xs">
-                        <span className="text-slate-400">{t('currentFlowRate')}</span>
-                        <span className="font-mono font-bold text-emerald-300 tabular-nums" dir="ltr">
+                    <div className="kalaa-well px-4 py-2.5 flex items-center justify-between text-xs">
+                        <span className="text-[#5C6B61] font-medium">{t('currentFlowRate')}</span>
+                        <span className="font-mono font-bold text-[#1B4332] tabular-nums" dir="ltr">
                             {savedPumpFlow != null ? `${Number(savedPumpFlow).toFixed(2)} mL/s` : '-- mL/s'}
                         </span>
                     </div>
 
                     {/* 10s Test Burst */}
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                         <button
                             type="button"
                             onClick={handleRunPumpBurst}
                             disabled={burstSecondsLeft > 0}
-                            className="w-full py-3 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-900/60 disabled:text-emerald-300 text-[#060B08] font-bold text-sm transition-all flex items-center justify-center gap-2"
+                            className="w-full py-2.5 px-5 rounded-xl bg-[#1B4332] hover:bg-[#2D6A4F] disabled:bg-[#9DB5A7] text-white font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm"
                         >
                             <Play className="w-4 h-4" />
                             <span>
@@ -449,9 +449,9 @@ export default function CalibrationWizard({ systemData }) {
                             </span>
                         </button>
                         {burstSecondsLeft > 0 && (
-                            <div className="w-full h-2 rounded-full bg-[#09110D] border border-white/[0.06] overflow-hidden">
+                            <div className="w-full h-2 rounded-full bg-[#ECEAE4] overflow-hidden">
                                 <div
-                                    className="h-full bg-emerald-400 transition-all duration-1000 ease-linear"
+                                    className="h-full bg-[#2D6A4F] transition-all duration-1000 ease-linear"
                                     style={{ width: `${((10 - burstSecondsLeft) / 10) * 100}%` }}
                                 />
                             </div>
@@ -459,9 +459,9 @@ export default function CalibrationWizard({ systemData }) {
                     </div>
 
                     {/* Measured Volume -> Computed mL/s */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                         <div>
-                            <label htmlFor="kalaa-measured-ml" className="block text-xs font-medium text-slate-300 mb-1.5">
+                            <label htmlFor="kalaa-measured-ml" className="block text-xs font-semibold text-[#5C6B61] mb-1.5">
                                 {t('measuredVolumeLabel')}
                             </label>
                             <input
@@ -474,13 +474,13 @@ export default function CalibrationWizard({ systemData }) {
                                 onChange={(e) => setMeasuredMl(e.target.value)}
                                 placeholder="12.5"
                                 dir="ltr"
-                                className="w-full px-4 py-3 rounded-xl bg-[#09110D] border border-white/10 focus:border-emerald-500/60 outline-none text-emerald-50 font-mono text-lg tabular-nums"
+                                className="w-full px-4 py-2.5 rounded-xl bg-[#F2EFE9] focus:bg-white border border-[#E6E2D8] focus:border-[#1B4332] outline-none text-[#1A241E] font-mono text-base tabular-nums"
                             />
                         </div>
 
-                        <div className="kalaa-well px-4 py-3 flex flex-col justify-center">
-                            <span className="text-[11px] text-slate-400">{t('computedFlowRate')}</span>
-                            <span className="text-xl font-extrabold font-mono text-cyan-300 tabular-nums mt-0.5" dir="ltr">
+                        <div className="kalaa-well px-4 py-2.5 flex flex-col justify-center">
+                            <span className="text-[11px] text-[#5C6B61]">{t('computedFlowRate')}</span>
+                            <span className="text-lg font-extrabold font-mono text-[#0E7490] tabular-nums mt-0.5" dir="ltr">
                                 {computedFlowRate ? `${computedFlowRate.toFixed(2)} mL/s` : '-- mL/s'}
                             </span>
                         </div>
@@ -490,7 +490,7 @@ export default function CalibrationWizard({ systemData }) {
                         type="button"
                         onClick={handleSaveFlowRate}
                         disabled={!computedFlowRate || isSavingFlow}
-                        className="w-full py-3 px-5 rounded-xl bg-white/[0.08] hover:bg-emerald-500 hover:text-[#060B08] disabled:opacity-40 disabled:cursor-not-allowed text-emerald-50 font-bold text-sm transition-all flex items-center justify-center gap-2 border border-white/10"
+                        className="w-full py-2.5 px-5 rounded-xl bg-[#EAF3ED] hover:bg-[#1B4332] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed text-[#1B4332] font-bold text-sm transition-all flex items-center justify-center gap-2 border border-[#2D6A4F]/25"
                     >
                         <Save className="w-4 h-4" />
                         <span>{isSavingFlow ? t('saving') : t('saveFlowRate')}</span>
@@ -498,16 +498,16 @@ export default function CalibrationWizard({ systemData }) {
 
                     {pumpStatus && (
                         <div
-                            className={`p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2 ${
+                            className={`p-3 rounded-xl text-xs font-semibold border flex items-center gap-2 ${
                                 pumpStatus.type === 'success'
-                                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200'
-                                    : 'bg-rose-500/15 border-rose-500/30 text-rose-200'
+                                    ? 'bg-[#EAF3ED] border-[#2D6A4F]/25 text-[#1B4332]'
+                                    : 'bg-[#FFE4E6] border-[#BE123C]/25 text-[#BE123C]'
                             }`}
                         >
                             {pumpStatus.type === 'success' ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
                             ) : (
-                                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                                <AlertTriangle className="w-4 h-4 text-[#BE123C] shrink-0" />
                             )}
                             <span>{pumpStatus.text}</span>
                         </div>

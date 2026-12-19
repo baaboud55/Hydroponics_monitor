@@ -34,23 +34,23 @@ export default function HardwareGuide() {
     ];
 
     return (
-        <div className="space-y-5 text-start animate-kalaa-in">
+        <div className="space-y-4 text-start animate-kalaa-in">
             {/* Offline Port Map SVG Diagram */}
-            <div className="kalaa-card p-5 sm:p-6 space-y-5">
+            <div className="kalaa-card p-4 sm:p-5 space-y-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+                    <div className="w-8 h-8 rounded-xl bg-[#EAF3ED] border border-[#2D6A4F]/20 flex items-center justify-center text-[#1B4332]">
                         <Cpu className="w-4 h-4" />
                     </div>
                     <div>
-                        <h2 className="text-base sm:text-lg font-bold text-emerald-50">
+                        <h2 className="text-sm sm:text-base font-bold text-[#1A241E]">
                             {t('wiringTitle')}
                         </h2>
-                        <p className="text-xs text-slate-400">{t('wiringSub')}</p>
+                        <p className="text-xs text-[#5C6B61]">{t('wiringSub')}</p>
                     </div>
                 </div>
 
-                {/* Pure SVG Offline Controller Schematic */}
-                <div className="kalaa-well p-4 sm:p-5 overflow-x-auto" dir="ltr">
+                {/* Pure SVG Offline Controller Schematic (Warm Daylight Light Theme) */}
+                <div className="kalaa-well p-3.5 sm:p-4 overflow-x-auto" dir="ltr">
                     <svg
                         viewBox="0 0 720 265"
                         className="w-full min-w-[540px] h-auto"
@@ -63,30 +63,31 @@ export default function HardwareGuide() {
                             y="14"
                             width="692"
                             height="237"
-                            rx="20"
-                            fill="#060B08"
-                            stroke="rgba(16,185,129,0.35)"
+                            rx="18"
+                            fill="#FAF8F4"
+                            stroke="#2D6A4F"
+                            strokeOpacity="0.4"
                             strokeWidth="1.5"
                         />
 
                         {/* Title Strip */}
-                        <text x="36" y="42" fill="#ECFDF5" fontSize="13" fontWeight="700" fontFamily="sans-serif">
+                        <text x="36" y="42" fill="#1A241E" fontSize="13" fontWeight="700" fontFamily="sans-serif">
                             KALAA CONTROLLER HUB · REV 2.0
                         </text>
-                        <text x="580" y="42" fill="#34D399" fontSize="11" fontWeight="600" fontFamily="monospace">
+                        <text x="580" y="42" fill="#1B4332" fontSize="11" fontWeight="700" fontFamily="monospace">
                             12V DC INPUT
                         </text>
-                        <line x1="32" y1="54" x2="688" y2="54" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+                        <line x1="32" y1="54" x2="688" y2="54" stroke="#E6E2D8" strokeWidth="1" />
 
                         {/* Left Block: Sensor Inputs */}
-                        <text x="36" y="76" fill="#94A3B8" fontSize="10" fontWeight="700" fontFamily="sans-serif">
+                        <text x="36" y="76" fill="#5C6B61" fontSize="10" fontWeight="700" fontFamily="sans-serif">
                             SENSOR INPUTS (ISOLATED)
                         </text>
                         {[
-                            { y: 88, name: 'pH Probe', sub: 'BNC · Analog', color: '#A78BFA' },
-                            { y: 126, name: 'EC Probe', sub: 'BNC · 2-Ch', color: '#22D3EE' },
-                            { y: 164, name: 'Water Temp', sub: 'DS18B20 · 1-Wire', color: '#34D399' },
-                            { y: 202, name: 'Air / Level', sub: 'DHT + Float', color: '#94A3B8' }
+                            { y: 88, name: 'pH Probe', sub: 'BNC · Analog', color: '#6D28D9' },
+                            { y: 126, name: 'EC Probe', sub: 'BNC · 2-Ch', color: '#0E7490' },
+                            { y: 164, name: 'Water Temp', sub: 'DS18B20 · 1-Wire', color: '#2D6A4F' },
+                            { y: 202, name: 'Air / Level', sub: 'DHT + Float', color: '#64748B' }
                         ].map((s, i) => (
                             <g key={i}>
                                 <rect
@@ -95,28 +96,28 @@ export default function HardwareGuide() {
                                     width="185"
                                     height="30"
                                     rx="8"
-                                    fill="#0D1712"
-                                    stroke="rgba(255,255,255,0.1)"
+                                    fill="#FFFFFF"
+                                    stroke="#E6E2D8"
                                 />
                                 <circle cx="52" cy={s.y + 15} r="4.5" fill={s.color} />
-                                <text x="66" y={s.y + 14} fill="#ECFDF5" fontSize="11" fontWeight="600" fontFamily="sans-serif">
+                                <text x="66" y={s.y + 14} fill="#1A241E" fontSize="11" fontWeight="700" fontFamily="sans-serif">
                                     {s.name}
                                 </text>
-                                <text x="66" y={s.y + 25} fill="#64748B" fontSize="9" fontFamily="monospace">
+                                <text x="66" y={s.y + 25} fill="#5C6B61" fontSize="9" fontFamily="monospace">
                                     {s.sub}
                                 </text>
                             </g>
                         ))}
 
                         {/* Middle Block: Dedicated Dosing Pump Screw Terminals */}
-                        <text x="250" y="76" fill="#94A3B8" fontSize="10" fontWeight="700" fontFamily="sans-serif">
+                        <text x="250" y="76" fill="#5C6B61" fontSize="10" fontWeight="700" fontFamily="sans-serif">
                             DEDICATED 2-PIN PUMP TERMINALS
                         </text>
                         {[
-                            { x: 250, y: 88, id: 'P0', name: 'Nutrient A', color: '#34D399' },
-                            { x: 368, y: 88, id: 'P1', name: 'Nutrient B', color: '#22D3EE' },
-                            { x: 250, y: 164, id: 'P2', name: 'pH Down', color: '#A78BFA' },
-                            { x: 368, y: 164, id: 'P3', name: 'Aux Pump', color: '#94A3B8' }
+                            { x: 250, y: 88, id: 'P0', name: 'Nutrient A', color: '#1B4332' },
+                            { x: 368, y: 88, id: 'P1', name: 'Nutrient B', color: '#0E7490' },
+                            { x: 250, y: 164, id: 'P2', name: 'pH Down', color: '#6D28D9' },
+                            { x: 368, y: 164, id: 'P3', name: 'Aux Pump', color: '#5C6B61' }
                         ].map((p, i) => (
                             <g key={i}>
                                 <rect
@@ -125,22 +126,22 @@ export default function HardwareGuide() {
                                     width="106"
                                     height="64"
                                     rx="10"
-                                    fill="#0D1712"
-                                    stroke="rgba(16,185,129,0.28)"
+                                    fill="#FFFFFF"
+                                    stroke="#D7D2C6"
                                 />
-                                <text x={p.x + 12} y={p.y + 20} fill={p.color} fontSize="11" fontWeight="700" fontFamily="monospace">
+                                <text x={p.x + 10} y={p.y + 20} fill={p.color} fontSize="10.5" fontWeight="700" fontFamily="monospace">
                                     {p.id} · {p.name}
                                 </text>
                                 {/* Isolated 2-pin screw terminals (+ / -) */}
-                                <circle cx={p.x + 34} cy={p.y + 44} r="8" fill="#060B08" stroke={p.color} strokeWidth="1.5" />
+                                <circle cx={p.x + 34} cy={p.y + 44} r="8" fill="#F2EFE9" stroke={p.color} strokeWidth="1.5" />
                                 <text x={p.x + 31} y={p.y + 47.5} fill={p.color} fontSize="10" fontWeight="700" fontFamily="monospace">+</text>
-                                <circle cx={p.x + 70} cy={p.y + 44} r="8" fill="#060B08" stroke="#64748B" strokeWidth="1.5" />
-                                <text x={p.x + 67} y={p.y + 47.5} fill="#94A3B8" fontSize="10" fontWeight="700" fontFamily="monospace">-</text>
+                                <circle cx={p.x + 70} cy={p.y + 44} r="8" fill="#F2EFE9" stroke="#94A3B8" strokeWidth="1.5" />
+                                <text x={p.x + 67} y={p.y + 47.5} fill="#5C6B61" fontSize="10" fontWeight="700" fontFamily="monospace">-</text>
                             </g>
                         ))}
 
                         {/* Right Block: Main Pump 0.5A Limit + Power */}
-                        <text x="502" y="76" fill="#F59E0B" fontSize="10" fontWeight="700" fontFamily="sans-serif">
+                        <text x="502" y="76" fill="#B45309" fontSize="10" fontWeight="700" fontFamily="sans-serif">
                             MAIN PUMP PORT (≤ 0.5A)
                         </text>
                         <rect
@@ -149,17 +150,18 @@ export default function HardwareGuide() {
                             width="186"
                             height="76"
                             rx="12"
-                            fill="rgba(245,158,11,0.08)"
-                            stroke="rgba(245,158,11,0.45)"
+                            fill="#FEF3C7"
+                            stroke="#D97706"
+                            strokeOpacity="0.55"
                             strokeWidth="1.5"
                         />
-                        <text x="516" y="110" fill="#FCD34D" fontSize="12" fontWeight="700" fontFamily="sans-serif">
+                        <text x="516" y="110" fill="#92400E" fontSize="12" fontWeight="700" fontFamily="sans-serif">
                             Main Circulation
                         </text>
-                        <text x="516" y="128" fill="#FDE68A" fontSize="10" fontFamily="monospace">
+                        <text x="516" y="128" fill="#B45309" fontSize="10" fontWeight="700" fontFamily="monospace">
                             MAX LOAD: 12V DC · 0.5A
                         </text>
-                        <text x="516" y="146" fill="#94A3B8" fontSize="9.5" fontFamily="sans-serif">
+                        <text x="516" y="146" fill="#78350F" fontSize="9.5" fontFamily="sans-serif">
                             Use ext. relay for AC pumps
                         </text>
 
@@ -170,39 +172,39 @@ export default function HardwareGuide() {
                             width="186"
                             height="56"
                             rx="12"
-                            fill="#0D1712"
-                            stroke="rgba(255,255,255,0.1)"
+                            fill="#FFFFFF"
+                            stroke="#E6E2D8"
                         />
-                        <text x="516" y="198" fill="#ECFDF5" fontSize="11" fontWeight="700" fontFamily="sans-serif">
+                        <text x="516" y="198" fill="#1A241E" fontSize="11" fontWeight="700" fontFamily="sans-serif">
                             Expansion Bus
                         </text>
-                        <text x="516" y="216" fill="#64748B" fontSize="9.5" fontFamily="monospace">
+                        <text x="516" y="216" fill="#5C6B61" fontSize="9.5" fontFamily="monospace">
                             S0–S7 Valves · P0–P5 Aux
                         </text>
                     </svg>
                 </div>
 
                 {/* Critical Safety Rules */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
-                        <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-xl bg-[#FEF3C7]/75 border border-[#D97706]/30 flex items-start gap-2.5">
+                        <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
                         <div>
-                            <h3 className="text-sm font-bold text-amber-200">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#92400E]">
                                 {t('mainPumpRuleTitle')}
                             </h3>
-                            <p className="text-xs text-amber-100/80 mt-1 leading-relaxed">
+                            <p className="text-xs text-[#78350F] mt-1 leading-relaxed">
                                 {t('mainPumpRuleDesc')}
                             </p>
                         </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-3">
-                        <ShieldAlert className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="p-3.5 rounded-xl bg-[#EAF3ED] border border-[#2D6A4F]/25 flex items-start gap-2.5">
+                        <ShieldAlert className="w-4 h-4 text-[#1B4332] shrink-0 mt-0.5" />
                         <div>
-                            <h3 className="text-sm font-bold text-emerald-200">
+                            <h3 className="text-xs sm:text-sm font-bold text-[#1B4332]">
                                 {t('dedicatedTerminalsTitle')}
                             </h3>
-                            <p className="text-xs text-emerald-100/80 mt-1 leading-relaxed">
+                            <p className="text-xs text-[#2D503E] mt-1 leading-relaxed">
                                 {t('dedicatedTerminalsDesc')}
                             </p>
                         </div>
@@ -211,27 +213,27 @@ export default function HardwareGuide() {
             </div>
 
             {/* 3-Step Quick Installation Checklist */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 {checklist.map((item, idx) => (
-                    <div key={idx} className="kalaa-card p-5 space-y-3">
+                    <div key={idx} className="kalaa-card p-4 space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-[#EAF3ED] text-[#1B4332] border border-[#2D6A4F]/20">
                                 {item.num}
                             </span>
                             {idx === 0 ? (
-                                <Droplets className="w-4 h-4 text-violet-400" />
+                                <Droplets className="w-4 h-4 text-[#6D28D9]" />
                             ) : idx === 1 ? (
-                                <Zap className="w-4 h-4 text-cyan-400" />
+                                <Zap className="w-4 h-4 text-[#0E7490]" />
                             ) : (
-                                <Cpu className="w-4 h-4 text-emerald-400" />
+                                <Cpu className="w-4 h-4 text-[#1B4332]" />
                             )}
                         </div>
-                        <h3 className="text-sm font-bold text-emerald-50">{item.title}</h3>
-                        <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
-                        <ul className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+                        <h3 className="text-sm font-bold text-[#1A241E]">{item.title}</h3>
+                        <p className="text-xs text-[#5C6B61] leading-relaxed">{item.desc}</p>
+                        <ul className="space-y-1.5 pt-2 border-t border-[#E6E2D8]">
                             {item.tips.map((tip, tidx) => (
-                                <li key={tidx} className="flex items-start gap-2 text-[11px] text-slate-300">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                <li key={tidx} className="flex items-start gap-1.5 text-[11px] text-[#3E4C43]">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] shrink-0 mt-0.5" />
                                     <span>{tip}</span>
                                 </li>
                             ))}
