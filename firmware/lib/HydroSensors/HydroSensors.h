@@ -33,6 +33,10 @@ public:
     float getDcr0Ohm() { return _dcr0Ohm; }
     float getDcr1Ohm() { return _dcr1Ohm; }
     float getPhMv() { return _lastPhVoltage * 1000.0f; }
+    float getPhIntercept() { return _phIntercept; }
+    float getPhSlope() { return _phSlope; }
+    float getEcIntercept() { return _ecIntercept; }
+    float getEcSlope() { return _ecSlope; }
     bool isPhOk();
     bool isEcOk();
     bool isTempOk();

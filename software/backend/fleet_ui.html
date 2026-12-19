@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalaa (كلأ) — Fleet Operations Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-linen: #F6F4EF;
+      --bg-linen-deep: #EFECE4;
+      --surface: #FFFFFF;
+      --surface-subtle: #FAF9F6;
+      --border-stone: #E6E2D8;
+      --border-strong: #D5CFC2;
+      --forest: #1B4332;
+      --forest-hover: #143326;
+      --leaf: #2D6A4F;
+      --leaf-soft: #E8F3EE;
+      --oak: #B86B35;
+      --oak-soft: #FDF3EB;
+      --oak-border: #EAC9AD;
+      --danger: #B42318;
+      --danger-soft: #FEF3F2;
+      --danger-border: #FECDCA;
+      --ink: #1A241E;
+      --ink-secondary: #526158;
+      --ink-muted: #7A887F;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(26, 36, 30, 0.04);
+      --shadow-card: 0 1px 2px rgba(26, 36, 30, 0.04), 0 8px 24px rgba(26, 36, 30, 0.04);
+      --shadow-modal: 0 24px 64px rgba(26, 36, 30, 0.18);
+      --font-en: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-ar: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-linen);
+      color: var(--ink);
+      font-family: var(--font-en);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    html[dir="rtl"] body {
+      font-family: var(--font-ar);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      direction: ltr;
+      unicode-bidi: embed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- Shared Controls --- */
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--forest);
+      color: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(27, 67, 50, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--forest-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-stone);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-linen-deep);
+      color: var(--ink);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12.5px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .spin {
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* --- Language Switcher --- */
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-linen);
+      border: 1px solid var(--border-stone);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--forest);
+      color: #FFFFFF;
+    }
+
+    /* --- Auth Gate --- */
+    .gate-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(45, 106, 79, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(184, 107, 53, 0.09), transparent 40%),
+        var(--bg-linen);
+    }
+
+    .gate-topbar {
+      position: fixed;
+      top: 20px;
+      inset-inline-end: 24px;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border-stone);
+      border-radius: 22px;
+      padding: 36px 34px 32px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--forest);
+      color: #F6F4EF;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.18);
+    }
+
+    .brand-name {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+
+    .brand-arabic {
+      font-family: var(--font-ar);
+      color: var(--leaf);
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .gate-divider {
+      height: 1px;
+      background: var(--border-stone);
+      margin: 22px 0;
+    }
+
+    .gate-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+
+    .gate-desc {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      margin-bottom: 20px;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .field-input, .field-select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-stone);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .field-input:focus, .field-select:focus {
+      border-color: var(--leaf);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.12);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .field-input {
+      padding-inline-end: 44px;
+    }
+
+    .input-eye {
+      position: absolute;
+      inset-inline-end: 10px;
+      background: none;
+      border: none;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 4px;
+      display: grid;
+      place-items: center;
+    }
+
+    .input-eye:hover {
+      color: var(--ink);
+    }
+
+    .alert-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .alert-box.error {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+
+    .alert-box.warn {
+      background: var(--oak-soft);
+      border: 1px solid var(--oak-border);
+      color: #8A4B1E;
+    }
+
+    .gate-footnote {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* --- Main App Shell --- */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(246, 244, 239, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-stone);
+    }
+
+    .topbar-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-stone);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--leaf);
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.18);
+    }
+
+    .live-dot.error {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.18);
+    }
+
+    .main-container {
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 26px 24px 48px;
+      flex: 1;
+    }
+
+    /* --- Executive KPI Row --- */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      inset-inline-start: 0;
+      inset-inline-end: 0;
+      height: 3px;
+      background: var(--forest);
+      opacity: 0.85;
+    }
+
+    .kpi-card.kpi-oak::before {
+      background: var(--oak);
+    }
+
+    .kpi-card.kpi-leaf::before {
+      background: var(--leaf);
+    }
+
+    .kpi-card.kpi-danger::before {
+      background: var(--danger);
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-icon-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--leaf-soft);
+      color: var(--forest);
+      flex-shrink: 0;
+    }
+
+    .kpi-card.kpi-oak .kpi-icon-badge {
+      background: var(--oak-soft);
+      color: var(--oak);
+    }
+
+    .kpi-card.kpi-danger .kpi-icon-badge {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .kpi-value {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.15;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-unit {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--oak);
+      letter-spacing: 0;
+    }
+
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-sub strong {
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    /* --- Fleet Table Section --- */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-stone);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .count-chip {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bg-linen);
+      border: 1px solid var(--border-stone);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 220px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      top: 50%;
+      inset-inline-start: 11px;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-stone);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+    }
+
+    html[dir="rtl"] .search-input {
+      padding: 8px 34px 8px 12px;
+    }
+
+    .search-input:focus {
+      border-color: var(--leaf);
+      background: var(--surface);
+    }
+
+    .filter-select {
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-stone);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .filter-select:focus {
+      border-color: var(--leaf);
+      background: var(--surface);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: start;
+      min-width: 1060px;
+    }
+
+    thead th {
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border-stone);
+      padding: 12px 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      text-align: start;
+    }
+
+    html[dir="rtl"] thead th {
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12.5px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-stone);
+      transition: background 0.12s ease;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #FCFBF8;
+    }
+
+    tbody tr.row-alert {
+      background: rgba(254, 243, 242, 0.35);
+    }
+
+    tbody tr.row-alert:hover {
+      background: rgba(254, 243, 242, 0.6);
+    }
+
+    td {
+      padding: 14px 16px;
+      vertical-align: middle;
+      font-size: 13.5px;
+    }
+
+    /* Cell Styling */
+    .unit-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .unit-customer {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .unit-id {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .alert-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .alert-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    /* Badges & Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .status-online {
+      background: var(--leaf-soft);
+      color: var(--forest);
+    }
+    .status-online .pill-dot { background: var(--leaf); }
+
+    .status-offline {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .status-offline .pill-dot { background: var(--danger); }
+
+    .status-never {
+      background: var(--bg-linen-deep);
+      color: var(--ink-secondary);
+    }
+    .status-never .pill-dot { background: var(--ink-muted); }
+
+    .tier-home {
+      background: var(--leaf-soft);
+      color: var(--forest);
+      border: 1px solid #C8E2D5;
+    }
+
+    .tier-business {
+      background: var(--oak-soft);
+      color: #935022;
+      border: 1px solid var(--oak-border);
+    }
+
+    .tier-pilot {
+      background: #F1EFEA;
+      color: #4A554E;
+      border: 1px solid var(--border-strong);
+    }
+
+    .last-seen {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* Live Readings */
+    .readings-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(56px, auto));
+      gap: 8px 12px;
+      align-items: center;
+    }
+
+    .metric-mini {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .metric-k {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-v {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .metric-v.val-warn {
+      color: var(--danger);
+    }
+
+    .metric-v.val-ok {
+      color: var(--forest);
+    }
+
+    /* Probe Health */
+    .probe-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .probe-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .probe-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .probe-ok {
+      background: var(--leaf);
+      box-shadow: 0 0 0 2px rgba(45, 106, 79, 0.2);
+    }
+
+    .probe-bad {
+      background: var(--danger);
+      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.2);
+    }
+
+    .probe-unknown {
+      background: #C4C9C5;
+    }
+
+    /* Firmware & Refill */
+    .fw-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12.5px;
+    }
+
+    .fw-line {
+      color: var(--ink-secondary);
+    }
+
+    .fw-line span {
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      margin-inline-end: 4px;
+    }
+
+    .refill-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: flex-start;
+    }
+
+    .refill-due {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--oak-soft);
+      border: 1px solid var(--oak-border);
+      color: #934C1A;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .refill-normal {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .refill-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Empty / Loading state */
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--ink-muted);
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--bg-linen);
+      color: var(--leaf);
+      display: inline-grid;
+      place-items: center;
+      margin-bottom: 12px;
+    }
+
+    .empty-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .empty-sub {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      margin-bottom: 18px;
+    }
+
+    /* --- Modal --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 36, 30, 0.48);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 580px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-stone);
+      border-radius: 20px;
+      box-shadow: var(--shadow-modal);
+    }
+
+    .modal-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border-stone);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-linen);
+      color: var(--ink);
+    }
+
+    .modal-body {
+      padding: 22px 24px;
+    }
+
+    .modal-footer {
+      padding: 14px 24px 20px;
+      border-top: 1px solid var(--border-stone);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    /* Provision Success Key & Command Box */
+    .key-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--leaf-soft);
+      border: 1px solid #C4DFD1;
+      margin-bottom: 18px;
+    }
+
+    .key-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--forest);
+      word-break: break-all;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .cmd-tabs {
+      display: inline-flex;
+      background: var(--bg-linen);
+      border: 1px solid var(--border-stone);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+      margin-bottom: 10px;
+    }
+
+    .cmd-tab {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .cmd-tab.active {
+      background: var(--surface);
+      color: var(--forest);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .code-block {
+      position: relative;
+      background: #17231C;
+      color: #E7EFEA;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      bottom: 22px;
+      inset-inline-end: 22px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--forest);
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(26, 36, 30, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastIn 0.2s ease;
+    }
+
+    .toast.toast-error {
+      background: var(--danger);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-grid-2, .form-grid-4 {
+        grid-template-columns: 1fr;
+      }
+      .topbar-inner, .main-container {
+        padding-inline: 16px;
+      }
+      .gate-card {
+        padding: 28px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= AUTH GATE ================= -->
+  <div id="authGate" class="gate-screen">
+    <div class="gate-topbar">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="ar">العربية</button>
+      </div>
+    </div>
+
+    <div class="gate-card">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">
+            <span>Kalaa</span>
+            <span class="brand-arabic">كلأ</span>
+          </div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Fleet Operations Hub</div>
+        </div>
+      </div>
+
+      <div class="gate-divider"></div>
+
+      <h1 class="gate-title" data-i18n="gateTitle">Operator Authentication</h1>
+      <p class="gate-desc" data-i18n="gateDesc">
+        Enter your server ADMIN_API_KEY to access live fleet telemetry, CSV exports, and unit provisioning.
+      </p>
+
+      <div id="gateError" class="alert-box error hidden" role="alert"></div>
+
+      <form id="authForm" autocomplete="off">
+        <div class="field-group">
+          <label class="field-label" for="adminKeyInput" data-i18n="gateKeyLabel">Admin API Key (X-Admin-Key)</label>
+          <div class="input-wrap">
+            <input
+              id="adminKeyInput"
+              class="field-input mono"
+              type="password"
+              required
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="••••••••••••••••••••••••"
+            />
+            <button type="button" id="toggleKeyVis" class="input-eye" aria-label="Toggle visibility">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button id="gateSubmitBtn" type="submit" class="btn btn-primary" style="width: 100%; padding: 12px 16px;">
+          <span data-i18n="gateUnlock">Unlock Fleet Console</span>
+        </button>
+      </form>
+
+      <div class="gate-footnote">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <span data-i18n="gateSecurityNote">Key is kept strictly in browser sessionStorage and cleared on logout or tab close.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN DASHBOARD ================= -->
+  <div id="dashboardApp" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">
+              <span>Kalaa</span>
+              <span class="brand-arabic">كلأ</span>
+            </div>
+            <div class="brand-sub" data-i18n="brandSubtitle">Fleet Operations Hub</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="sync-pill" id="syncPill">
+            <span class="live-dot" id="syncDot"></span>
+            <span id="syncStatusText">--</span>
+          </div>
+
+          <button type="button" id="refreshBtn" class="btn btn-secondary btn-sm">
+            <svg id="refreshIcon" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+              <path d="M21 3v5h-5"/>
+            </svg>
+            <span data-i18n="refresh">Refresh</span>
+          </button>
+
+          <button type="button" id="openProvisionBtn" class="btn btn-primary btn-sm">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14"/><path d="M5 12h14"/>
+            </svg>
+            <span data-i18n="provisionNew">Provision New Unit</span>
+          </button>
+
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="ar">العربية</button>
+          </div>
+
+          <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span data-i18n="logout">Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Executive KPI Row -->
+      <section class="kpi-grid" aria-label="Fleet KPIs">
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label" data-i18n="kpiTotalUnits">Total Units</span>
+            <span class="kpi-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular" id="kpiTotal">0</div>
+          <div class="kpi-sub tabular" id="kpiTierBreakdown">--</div>
+        </article>
+
+        <article class="kpi-card kpi-leaf">
+          <div class="kpi-head">
+            <span class="kpi-label" data-i18n="kpiOnlineOffline">Online / Offline</span>
+            <span class="kpi-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                <line x1="12" y1="20" x2="12.01" y2="20"/>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular">
+            <span id="kpiOnline">0</span>
+            <span style="color: var(--ink-muted); font-weight: 500; font-size: 20px;">/</span>
+            <span id="kpiOffline" style="color: var(--ink-secondary); font-size: 24px;">0</span>
+          </div>
+          <div class="kpi-sub tabular" id="kpiOnlineSub">--</div>
+        </article>
+
+        <article class="kpi-card" id="kpiAlertsCard">
+          <div class="kpi-head">
+            <span class="kpi-label" data-i18n="kpiActiveAlerts">Active Alerts</span>
+            <span class="kpi-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular" id="kpiAlerts">0</div>
+          <div class="kpi-sub" id="kpiAlertsSub">--</div>
+        </article>
+
+        <article class="kpi-card kpi-oak">
+          <div class="kpi-head">
+            <span class="kpi-label" data-i18n="kpiMrr">Est. Monthly Recurring Revenue</span>
+            <span class="kpi-icon-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="2" x2="12" y2="22"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular">
+            <span id="kpiMrrValue">0</span>
+            <span class="kpi-unit" data-i18n="sarPerMo">SAR / mo</span>
+          </div>
+          <div class="kpi-sub" data-i18n="mrrFormulaNote">Home &amp; Pilot 169 · Business 450 SAR</div>
+        </article>
+      </section>
+
+      <!-- Live Customer Fleet Table -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title" data-i18n="fleetTableTitle">Live Customer Fleet</h2>
+            <span class="count-chip tabular" id="filteredCount">0</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="searchInput" type="search" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search unit ID or customer..." />
+            </div>
+
+            <select id="statusFilter" class="filter-select" aria-label="Filter by status">
+              <option value="all" data-i18n="filterAllStatus">All Statuses</option>
+              <option value="online" data-i18n="statusOnline">Online</option>
+              <option value="offline" data-i18n="statusOffline">Offline</option>
+              <option value="never_seen" data-i18n="statusNeverSeen">Never Seen</option>
+              <option value="alerts" data-i18n="filterHasAlerts">With Alerts</option>
+            </select>
+
+            <select id="tierFilter" class="filter-select" aria-label="Filter by tier">
+              <option value="all" data-i18n="filterAllTiers">All Tiers</option>
+              <option value="home" data-i18n="tierHome">Home</option>
+              <option value="business" data-i18n="tierBusiness">Business</option>
+              <option value="pilot" data-i18n="tierPilot">Pilot</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="colUnitCustomer">Unit &amp; Customer</th>
+                <th data-i18n="colTier">Tier</th>
+                <th data-i18n="colStatus">Status &amp; Last Seen</th>
+                <th data-i18n="colReadings">Live Telemetry</th>
+                <th data-i18n="colProbes">Probes</th>
+                <th data-i18n="colFirmware">FW / UI</th>
+                <th data-i18n="colRefill">Next Refill</th>
+                <th data-i18n="colActions">Export</th>
+              </tr>
+            </thead>
+            <tbody id="fleetTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="fleetEmptyState" class="empty-state hidden">
+          <div class="empty-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </div>
+          <div class="empty-title" id="emptyTitle" data-i18n="emptyFleetTitle">No customer units registered yet</div>
+          <div class="empty-sub" id="emptySub" data-i18n="emptyFleetSub">Provision your first Kalaa unit to generate its one-time ESP32 API key.</div>
+          <button type="button" id="emptyProvisionBtn" class="btn btn-primary btn-sm" data-i18n="provisionNew">+ Provision New Unit</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= PROVISION NEW UNIT MODAL ================= -->
+  <div id="provisionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="provisionModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="provisionModalTitle" class="modal-title" data-i18n="modalProvisionTitle">Provision New Kalaa Unit</h3>
+        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Step 1: Registration Form -->
+      <form id="provisionForm">
+        <div class="modal-body">
+          <div id="provisionError" class="alert-box error hidden" role="alert"></div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="provDeviceId" data-i18n="fieldDeviceId">Device ID *</label>
+              <input id="provDeviceId" class="field-input mono" type="text" required pattern="[A-Za-z0-9][A-Za-z0-9._-]{1,63}" placeholder="kalaa-riyadh-01" />
+              <div class="field-hint" data-i18n="hintDeviceId">2–64 chars: letters, digits, . _ -</div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="provCustomer" data-i18n="fieldCustomerName">Customer Name *</label>
+              <input id="provCustomer" class="field-input" type="text" required maxlength="120" placeholder="Al-Noor Hydroponics" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="provTier" data-i18n="fieldTier">Subscription Tier *</label>
+              <select id="provTier" class="field-select">
+                <option value="home" data-i18n="optTierHome">Home — 169 SAR/mo</option>
+                <option value="business" data-i18n="optTierBusiness">Business — 450 SAR/mo</option>
+                <option value="pilot" data-i18n="optTierPilot">Pilot — 169 SAR/mo</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="provRefill" data-i18n="fieldRefillDate">Next Refill Date</label>
+              <input id="provRefill" class="field-input" type="date" />
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-bottom: 0;">
+            <label class="field-label" data-i18n="fieldThresholds">Alert Thresholds (Optional Defaults)</label>
+            <div class="form-grid-4">
+              <div>
+                <div class="field-hint" style="margin-bottom: 4px;">pH Min</div>
+                <input id="provPhMin" class="field-input tabular" type="number" step="0.1" value="5.2" />
+              </div>
+              <div>
+                <div class="field-hint" style="margin-bottom: 4px;">pH Max</div>
+                <input id="provPhMax" class="field-input tabular" type="number" step="0.1" value="6.8" />
+              </div>
+              <div>
+                <div class="field-hint" style="margin-bottom: 4px;">EC Min</div>
+                <input id="provEcMin" class="field-input tabular" type="number" step="0.1" value="0.6" />
+              </div>
+              <div>
+                <div class="field-hint" style="margin-bottom: 4px;">EC Max</div>
+                <input id="provEcMax" class="field-input tabular" type="number" step="0.1" value="3.2" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelProvisionBtn" class="btn btn-secondary" data-i18n="cancel">Cancel</button>
+          <button type="submit" id="submitProvisionBtn" class="btn btn-primary" data-i18n="createUnitBtn">Register &amp; Generate Key</button>
+        </div>
+      </form>
+
+      <!-- Step 2: One-Time Key & ESP32 Provisioning Command -->
+      <div id="provisionResult" class="hidden">
+        <div class="modal-body">
+          <div class="alert-box warn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span data-i18n="oneTimeKeyWarning">Save this device_api_key now. For security, only its SHA-256 hash is stored and it cannot be viewed again.</span>
+          </div>
+
+          <div class="field-label" data-i18n="generatedKeyLabel">One-Time Device API Key</div>
+          <div class="key-box">
+            <span id="resultApiKey" class="key-value"></span>
+            <button type="button" id="copyKeyBtn" class="btn btn-primary btn-sm" data-i18n="copyKey">Copy Key</button>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="cloudUrlInput" data-i18n="cloudUrlLabel">Cloud Hub URL for ESP32</label>
+            <input id="cloudUrlInput" class="field-input mono" type="url" />
+            <div class="field-hint" data-i18n="cloudUrlHint">Defaults to this server origin. Update if provisioning for a public HTTPS domain.</div>
+          </div>
+
+          <div class="code-header">
+            <div>
+              <div class="field-label" style="margin-bottom: 4px;" data-i18n="espProvisionCmdLabel">Provision ESP32 over Local Wi-Fi</div>
+              <div class="cmd-tabs" role="tablist">
+                <button type="button" class="cmd-tab active" data-cmd-tab="powershell">PowerShell</button>
+                <button type="button" class="cmd-tab" data-cmd-tab="curl">curl</button>
+              </div>
+            </div>
+            <button type="button" id="copyCmdBtn" class="btn btn-secondary btn-sm" data-i18n="copyCommand">Copy Command</button>
+          </div>
+
+          <pre id="provisionCmdBox" class="code-block"></pre>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="provisionAnotherBtn" class="btn btn-secondary" data-i18n="provisionAnother">Provision Another</button>
+          <button type="button" id="doneProvisionBtn" class="btn btn-primary" data-i18n="done">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SESSION_STORAGE_KEY = 'kalaa_admin_api_key';
+      const LANG_STORAGE_KEY = 'kalaa_admin_lang';
+      const AUTO_REFRESH_MS = 30000;
+      const REFILL_WARN_DAYS = 5;
+
+      const TIER_MRR_SAR = {
+        home: 169,
+        business: 450,
+        pilot: 169,
+      };
+
+      const I18N = {
+        en: {
+          brandSubtitle: 'Fleet Operations Hub',
+          gateTitle: 'Operator Authentication',
+          gateDesc: 'Enter your server ADMIN_API_KEY to access live fleet telemetry, CSV exports, and unit provisioning.',
+          gateKeyLabel: 'Admin API Key (X-Admin-Key)',
+          gateUnlock: 'Unlock Fleet Console',
+          gateVerifying: 'Verifying key...',
+          gateSecurityNote: 'Key is kept strictly in browser sessionStorage and cleared on logout or tab close.',
+          errUnauthorized: 'Invalid Admin API Key (401). Please check ADMIN_API_KEY and try again.',
+          errNotConfigured: 'Server ADMIN_API_KEY is not configured (503). Set it in backend environment.',
+          errNetwork: 'Could not reach Kalaa Cloud Hub. Check connection and try again.',
+          refresh: 'Refresh',
+          provisionNew: 'Provision New Unit',
+          logout: 'Logout',
+          kpiTotalUnits: 'Total Units',
+          kpiOnlineOffline: 'Online / Offline',
+          kpiActiveAlerts: 'Active Alerts',
+          kpiMrr: 'Est. Monthly Recurring Revenue',
+          sarPerMo: 'SAR / mo',
+          mrrFormulaNote: 'Home & Pilot 169 · Business 450 SAR',
+          fleetTableTitle: 'Live Customer Fleet',
+          searchPlaceholder: 'Search unit ID or customer...',
+          filterAllStatus: 'All Statuses',
+          filterHasAlerts: 'With Alerts',
+          filterAllTiers: 'All Tiers',
+          statusOnline: 'Online',
+          statusOffline: 'Offline',
+          statusNeverSeen: 'Never Seen',
+          tierHome: 'Home',
+          tierBusiness: 'Business',
+          tierPilot: 'Pilot',
+          colUnitCustomer: 'Unit & Customer',
+          colTier: 'Tier',
+          colStatus: 'Status & Last Seen',
+          colReadings: 'Live Telemetry',
+          colProbes: 'Probes',
+          colFirmware: 'FW / UI',
+          colRefill: 'Next Refill',
+          colActions: 'Export',
+          emptyFleetTitle: 'No customer units registered yet',
+          emptyFleetSub: 'Provision your first Kalaa unit to generate its one-time ESP32 API key.',
+          emptyFilterTitle: 'No matching units',
+          emptyFilterSub: 'Try clearing your search or changing status/tier filters.',
+          exportCsv: 'Export CSV',
+          exporting: 'Exporting...',
+          modalProvisionTitle: 'Provision New Kalaa Unit',
+          modalProvisionSuccessTitle: 'Unit Registered — Provision ESP32',
+          fieldDeviceId: 'Device ID *',
+          hintDeviceId: '2–64 chars: letters, digits, . _ -',
+          fieldCustomerName: 'Customer Name *',
+          fieldTier: 'Subscription Tier *',
+          optTierHome: 'Home — 169 SAR/mo',
+          optTierBusiness: 'Business — 450 SAR/mo',
+          optTierPilot: 'Pilot — 169 SAR/mo',
+          fieldRefillDate: 'Next Refill Date',
+          fieldThresholds: 'Alert Thresholds (Optional Defaults)',
+          cancel: 'Cancel',
+          createUnitBtn: 'Register & Generate Key',
+          creatingUnit: 'Registering...',
+          oneTimeKeyWarning: 'Save this device_api_key now. For security, only its SHA-256 hash is stored and it cannot be viewed again.',
+          generatedKeyLabel: 'One-Time Device API Key',
+          copyKey: 'Copy Key',
+          cloudUrlLabel: 'Cloud Hub URL for ESP32',
+          cloudUrlHint: 'Defaults to this server origin. Update if provisioning for a public HTTPS domain.',
+          espProvisionCmdLabel: 'Provision ESP32 over Local Wi-Fi',
+          copyCommand: 'Copy Command',
+          provisionAnother: 'Provision Another',
+          done: 'Done',
+          syncLive: 'Auto-sync 30s · Updated {time}',
+          syncError: 'Sync error — retrying',
+          neverSeenSub: 'Awaiting first heartbeat',
+          justNow: 'Just now',
+          minAgo: '{n}m ago',
+          hrAgo: '{n}h ago',
+          dayAgo: '{n}d ago',
+          allClear: 'All fleet parameters nominal',
+          unitsAlerting: '{n} unit(s) need attention',
+          neverSeenCount: '{n} never seen',
+          refillNotSet: 'Not scheduled',
+          refillDueToday: 'Due today',
+          refillOverdue: 'Overdue {n}d',
+          refillDueIn: 'Due in {n}d',
+          refillInDays: 'In {n}d',
+          toastCopied: 'Copied to clipboard',
+          toastCsvDone: 'CSV downloaded for {id}',
+          toastCsvErr: 'Failed to export CSV for {id}',
+          toastProvisioned: 'Unit {id} registered successfully',
+          toastLoggedOut: 'Session cleared',
+          metricPh: 'pH',
+          metricEc: 'EC',
+          metricTemp: 'Temp',
+          metricWater: 'Water',
+          alertLabels: {
+            WATER_LOW: 'Water Low',
+            PH_OUT_OF_RANGE: 'pH Out of Range',
+            EC_OUT_OF_RANGE: 'EC Out of Range',
+            PROBE_FAULT: 'Probe Fault',
+            DEVICE_OFFLINE: 'Offline',
+          },
+        },
+        ar: {
+          brandSubtitle: 'مركز عمليات أسطول كلأ',
+          gateTitle: 'تسجيل دخول المشغّل',
+          gateDesc: 'أدخل مفتاح المشرف ADMIN_API_KEY لعرض القياسات المباشرة، تصدير CSV، وتهيئة وحدات العملاء.',
+          gateKeyLabel: 'مفتاح المشرف (X-Admin-Key)',
+          gateUnlock: 'فتح لوحة الأسطول',
+          gateVerifying: 'جاري التحقق...',
+          gateSecurityNote: 'يُحفظ المفتاح في sessionStorage فقط ويُمسح تلقائياً عند تسجيل الخروج أو إغلاق التبويب.',
+          errUnauthorized: 'مفتاح المشرف غير صحيح (401). تحقق من ADMIN_API_KEY وحاول مجدداً.',
+          errNotConfigured: 'مفتاح ADMIN_API_KEY غير مضبوط على الخادم (503).',
+          errNetwork: 'تعذر الاتصال بخادم كلأ السحابي. تحقق من الشبكة وحاول مجدداً.',
+          refresh: 'تحديث',
+          provisionNew: 'تهيئة وحدة جديدة',
+          logout: 'تسجيل الخروج',
+          kpiTotalUnits: 'إجمالي الوحدات',
+          kpiOnlineOffline: 'متصل / غير متصل',
+          kpiActiveAlerts: 'التنبيهات النشطة',
+          kpiMrr: 'الإيراد الشهري المتكرر التقديري',
+          sarPerMo: 'ر.س / شهر',
+          mrrFormulaNote: 'منزلي وتجريبي 169 · أعمال 450 ر.س',
+          fleetTableTitle: 'أسطول العملاء المباشر',
+          searchPlaceholder: 'ابحث بمعرّف الوحدة أو اسم العميل...',
+          filterAllStatus: 'كل الحالات',
+          filterHasAlerts: 'بها تنبيهات',
+          filterAllTiers: 'كل الباقات',
+          statusOnline: 'متصل',
+          statusOffline: 'غير متصل',
+          statusNeverSeen: 'لم يتصل بعد',
+          tierHome: 'منزلي',
+          tierBusiness: 'أعمال',
+          tierPilot: 'تجريبي',
+          colUnitCustomer: 'الوحدة والعميل',
+          colTier: 'الباقة',
+          colStatus: 'الحالة وآخر اتصال',
+          colReadings: 'القياسات المباشرة',
+          colProbes: 'الحساسات',
+          colFirmware: 'البرنامج / الواجهة',
+          colRefill: 'التعبئة القادمة',
+          colActions: 'تصدير',
+          emptyFleetTitle: 'لا توجد وحدات مسجّلة بعد',
+          emptyFleetSub: 'قم بتهيئة أول وحدة كلأ للحصول على مفتاح ESP32 لمرة واحدة.',
+          emptyFilterTitle: 'لا توجد وحدات مطابقة',
+          emptyFilterSub: 'جرّب مسح البحث أو تغيير عوامل التصفية.',
+          exportCsv: 'تصدير CSV',
+          exporting: 'جاري التصدير...',
+          modalProvisionTitle: 'تهيئة وحدة كلأ جديدة',
+          modalProvisionSuccessTitle: 'تم تسجيل الوحدة — تهيئة ESP32',
+          fieldDeviceId: 'معرّف الوحدة (Device ID) *',
+          hintDeviceId: '2–64 حرفاً: أحرف إنجليزية وأرقام و . _ -',
+          fieldCustomerName: 'اسم العميل *',
+          fieldTier: 'باقة الاشتراك *',
+          optTierHome: 'منزلي — 169 ر.س / شهر',
+          optTierBusiness: 'أعمال — 450 ر.س / شهر',
+          optTierPilot: 'تجريبي — 169 ر.س / شهر',
+          fieldRefillDate: 'تاريخ التعبئة القادمة',
+          fieldThresholds: 'حدود التنبيه (افتراضيات اختيارية)',
+          cancel: 'إلغاء',
+          createUnitBtn: 'تسجيل وإصدار المفتاح',
+          creatingUnit: 'جاري التسجيل...',
+          oneTimeKeyWarning: 'احفظ مفتاح device_api_key الآن. لأسباب أمنية يُحفظ التجزئة المشفرة فقط ولا يمكن عرضه مجدداً.',
+          generatedKeyLabel: 'مفتاح الوحدة لمرة واحدة',
+          copyKey: 'نسخ المفتاح',
+          cloudUrlLabel: 'رابط السحابة لجهاز ESP32',
+          cloudUrlHint: 'يُضبط تلقائياً على رابط هذا الخادم. عدّله إذا كنت تهيئ لنطاق HTTPS عام.',
+          espProvisionCmdLabel: 'أمر تهيئة ESP32 عبر الشبكة المحلية',
+          copyCommand: 'نسخ الأمر',
+          provisionAnother: 'تهيئة وحدة أخرى',
+          done: 'تم',
+          syncLive: 'تحديث كل 30ث · آخر تحديث {time}',
+          syncError: 'خطأ في المزامنة — إعادة المحاولة',
+          neverSeenSub: 'بانتظار أول اتصال',
+          justNow: 'الآن',
+          minAgo: 'منذ {n} د',
+          hrAgo: 'منذ {n} س',
+          dayAgo: 'منذ {n} ي',
+          allClear: 'جميع الوحدات ضمن النطاق الآمن',
+          unitsAlerting: '{n} وحدة تتطلب انتباهاً',
+          neverSeenCount: '{n} لم يتصل بعد',
+          refillNotSet: 'غير مجدول',
+          refillDueToday: 'مستحق اليوم',
+          refillOverdue: 'متأخر {n} ي',
+          refillDueIn: 'خلال {n} ي',
+          refillInDays: 'بعد {n} ي',
+          toastCopied: 'تم النسخ إلى الحافظة',
+          toastCsvDone: 'تم تنزيل ملف CSV للوحدة {id}',
+          toastCsvErr: 'فشل تصدير CSV للوحدة {id}',
+          toastProvisioned: 'تم تسجيل الوحدة {id} بنجاح',
+          toastLoggedOut: 'تم إنهاء الجلسة ومسح المفتاح',
+          metricPh: 'pH',
+          metricEc: 'EC',
+          metricTemp: 'الحرارة',
+          metricWater: 'الماء',
+          alertLabels: {
+            WATER_LOW: 'انخفاض الماء',
+            PH_OUT_OF_RANGE: 'pH خارج النطاق',
+            EC_OUT_OF_RANGE: 'EC خارج النطاق',
+            PROBE_FAULT: 'عطل حساس',
+            DEVICE_OFFLINE: 'غير متصل',
+          },
+        },
+      };
+
+      const state = {
+        lang: localStorage.getItem(LANG_STORAGE_KEY) === 'ar' ? 'ar' : 'en',
+        fleetData: null,
+        refreshTimer: null,
+        isFetching: false,
+        lastUpdated: null,
+        provisioned: null,
+        cmdTab: 'powershell',
+      };
+
+      // DOM refs
+      const els = {
+        authGate: document.getElementById('authGate'),
+        dashboardApp: document.getElementById('dashboardApp'),
+        authForm: document.getElementById('authForm'),
+        adminKeyInput: document.getElementById('adminKeyInput'),
+        toggleKeyVis: document.getElementById('toggleKeyVis'),
+        gateError: document.getElementById('gateError'),
+        gateSubmitBtn: document.getElementById('gateSubmitBtn'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        refreshIcon: document.getElementById('refreshIcon'),
+        syncDot: document.getElementById('syncDot'),
+        syncStatusText: document.getElementById('syncStatusText'),
+        kpiTotal: document.getElementById('kpiTotal'),
+        kpiTierBreakdown: document.getElementById('kpiTierBreakdown'),
+        kpiOnline: document.getElementById('kpiOnline'),
+        kpiOffline: document.getElementById('kpiOffline'),
+        kpiOnlineSub: document.getElementById('kpiOnlineSub'),
+        kpiAlertsCard: document.getElementById('kpiAlertsCard'),
+        kpiAlerts: document.getElementById('kpiAlerts'),
+        kpiAlertsSub: document.getElementById('kpiAlertsSub'),
+        kpiMrrValue: document.getElementById('kpiMrrValue'),
+        filteredCount: document.getElementById('filteredCount'),
+        searchInput: document.getElementById('searchInput'),
+        statusFilter: document.getElementById('statusFilter'),
+        tierFilter: document.getElementById('tierFilter'),
+        fleetTableBody: document.getElementById('fleetTableBody'),
+        fleetEmptyState: document.getElementById('fleetEmptyState'),
+        emptyTitle: document.getElementById('emptyTitle'),
+        emptySub: document.getElementById('emptySub'),
+        emptyProvisionBtn: document.getElementById('emptyProvisionBtn'),
+        openProvisionBtn: document.getElementById('openProvisionBtn'),
+        provisionModal: document.getElementById('provisionModal'),
+        provisionModalTitle: document.getElementById('provisionModalTitle'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+        cancelProvisionBtn: document.getElementById('cancelProvisionBtn'),
+        provisionForm: document.getElementById('provisionForm'),
+        provisionError: document.getElementById('provisionError'),
+        submitProvisionBtn: document.getElementById('submitProvisionBtn'),
+        provDeviceId: document.getElementById('provDeviceId'),
+        provCustomer: document.getElementById('provCustomer'),
+        provTier: document.getElementById('provTier'),
+        provRefill: document.getElementById('provRefill'),
+        provPhMin: document.getElementById('provPhMin'),
+        provPhMax: document.getElementById('provPhMax'),
+        provEcMin: document.getElementById('provEcMin'),
+        provEcMax: document.getElementById('provEcMax'),
+        provisionResult: document.getElementById('provisionResult'),
+        resultApiKey: document.getElementById('resultApiKey'),
+        copyKeyBtn: document.getElementById('copyKeyBtn'),
+        cloudUrlInput: document.getElementById('cloudUrlInput'),
+        provisionCmdBox: document.getElementById('provisionCmdBox'),
+        copyCmdBtn: document.getElementById('copyCmdBtn'),
+        provisionAnotherBtn: document.getElementById('provisionAnotherBtn'),
+        doneProvisionBtn: document.getElementById('doneProvisionBtn'),
+        toastStack: document.getElementById('toastStack'),
+      };
+
+      function t(key, vars = {}) {
+        const dict = I18N[state.lang] || I18N.en;
+        let str = dict[key] ?? I18N.en[key] ?? key;
+        Object.entries(vars).forEach(([k, v]) => {
+          str = str.replaceAll(`{${k}}`, String(v));
+        });
+        return str;
+      }
+
+      function escapeHtml(val) {
+        return String(val ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function getAdminKey() {
+        return sessionStorage.getItem(SESSION_STORAGE_KEY) || '';
+      }
+
+      function setAdminKey(key) {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, key);
+      }
+
+      function clearAdminKey() {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+
+      function showToast(message, isError = false) {
+        const el = document.createElement('div');
+        el.className = `toast${isError ? ' toast-error' : ''}`;
+        el.textContent = message;
+        els.toastStack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 3000);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(t('toastCopied'));
+        } catch {
+          showToast('Copy failed', true);
+        }
+      }
+
+      /* ================= LANGUAGE / RTL ================= */
+      function applyLanguage(lang) {
+        state.lang = lang === 'ar' ? 'ar' : 'en';
+        localStorage.setItem(LANG_STORAGE_KEY, state.lang);
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.lang === state.lang);
+        });
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = t(key);
+        });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (key) el.setAttribute('placeholder', t(key));
+        });
+
+        if (state.fleetData) {
+          renderFleet(state.fleetData);
+        }
+        updateSyncLabel();
+      }
+
+      /* ================= AUTH FLOW ================= */
+      function showGate(errorMsg = '') {
+        stopAutoRefresh();
+        state.fleetData = null;
+        els.dashboardApp.classList.add('hidden');
+        els.authGate.classList.remove('hidden');
+        els.adminKeyInput.value = '';
+        if (errorMsg) {
+          els.gateError.textContent = errorMsg;
+          els.gateError.classList.remove('hidden');
+        } else {
+          els.gateError.classList.add('hidden');
+        }
+        setTimeout(() => els.adminKeyInput.focus(), 50);
+      }
+
+      function showDashboard() {
+        els.authGate.classList.add('hidden');
+        els.dashboardApp.classList.remove('hidden');
+        startAutoRefresh();
+      }
+
+      async function fetchFleet(keyOverride = null) {
+        const key = keyOverride ?? getAdminKey();
+        if (!key) {
+          showGate();
+          return { ok: false, status: 401 };
+        }
+
+        if (state.isFetching && !keyOverride) return { ok: false, status: 0 };
+        state.isFetching = true;
+        els.refreshIcon.classList.add('spin');
+
+        try {
+          const res = await fetch('/api/v1/admin/fleet', {
+            method: 'GET',
+            headers: {
+              'X-Admin-Key': key,
+              'Accept': 'application/json',
+            },
+          });
+
+          if (res.status === 401) {
+            clearAdminKey();
+            showGate(t('errUnauthorized'));
+            return { ok: false, status: 401 };
+          }
+          if (res.status === 503) {
+            clearAdminKey();
+            showGate(t('errNotConfigured'));
+            return { ok: false, status: 503 };
+          }
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          state.fleetData = data;
+          state.lastUpdated = new Date();
+          els.syncDot.classList.remove('error');
+          updateSyncLabel();
+          renderFleet(data);
+          return { ok: true, status: 200, data };
+        } catch (err) {
+          els.syncDot.classList.add('error');
+          els.syncStatusText.textContent = t('syncError');
+          if (keyOverride) {
+            els.gateError.textContent = t('errNetwork');
+            els.gateError.classList.remove('hidden');
+          }
+          return { ok: false, status: 0, error: err };
+        } finally {
+          state.isFetching = false;
+          els.refreshIcon.classList.remove('spin');
+        }
+      }
+
+      function startAutoRefresh() {
+        stopAutoRefresh();
+        state.refreshTimer = setInterval(() => {
+          if (document.visibilityState === 'visible' && getAdminKey()) {
+            fetchFleet();
+          }
+        }, AUTO_REFRESH_MS);
+      }
+
+      function stopAutoRefresh() {
+        if (state.refreshTimer) {
+          clearInterval(state.refreshTimer);
+          state.refreshTimer = null;
+        }
+      }
+
+      function updateSyncLabel() {
+        if (!state.lastUpdated) {
+          els.syncStatusText.textContent = '—';
+          return;
+        }
+        const timeStr = state.lastUpdated.toLocaleTimeString(
+          state.lang === 'ar' ? 'ar-SA' : 'en-GB',
+          { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+        );
+        els.syncStatusText.textContent = t('syncLive', { time: timeStr });
+      }
+
+      /* ================= FORMATTERS ================= */
+      function formatLastSeen(dev) {
+        if (!dev.last_seen_at || dev.minutes_since_seen == null) {
+          return t('neverSeenSub');
+        }
+        const mins = Number(dev.minutes_since_seen);
+        if (mins < 1) return t('justNow');
+        if (mins < 60) return t('minAgo', { n: Math.round(mins) });
+        if (mins < 1440) return t('hrAgo', { n: Math.round(mins / 60) });
+        return t('dayAgo', { n: Math.round(mins / 1440) });
+      }
+
+      function parseRefillStatus(dateStr) {
+        if (!dateStr) return null;
+        const parts = String(dateStr).split('T')[0].split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+          return { raw: dateStr, days: null, isDueSoon: false };
+        }
+        const target = new Date(parts[0], parts[1] - 1, parts[2]);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
+        return {
+          raw: `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`,
+          days: diffDays,
+          isDueSoon: diffDays <= REFILL_WARN_DAYS,
+        };
+      }
+
+      function formatWaterLevel(val) {
+        if (val === null || val === undefined) {
+          return { text: '—', warn: false, ok: false, title: '' };
+        }
+        const num = Number(val);
+        if (Number.isNaN(num)) {
+          return { text: '—', warn: false, ok: false, title: '' };
+        }
+        if (num === 0) {
+          return { text: '0%', warn: true, ok: false, title: 'LOW (0)' };
+        }
+        if (num === 1) {
+          return { text: '100%', warn: false, ok: true, title: 'Float OK (1)' };
+        }
+        return { text: `${Math.round(num)}%`, warn: num <= 15, ok: num > 15, title: `${num}%` };
+      }
+
+      /* ================= RENDER KPI & TABLE ================= */
+      function renderFleet(data) {
+        const devices = Array.isArray(data?.devices) ? data.devices : [];
+        const summary = data?.summary || {
+          total: devices.length,
+          online: devices.filter((d) => d.status === 'online').length,
+          offline: devices.filter((d) => d.status === 'offline').length,
+          never_seen: devices.filter((d) => d.status === 'never_seen').length,
+          with_alerts: devices.filter((d) => (d.active_alerts || []).length > 0).length,
+        };
+
+        // Tier counts & MRR calculation
+        const tierCounts = { home: 0, business: 0, pilot: 0 };
+        let mrrSar = 0;
+        let totalActiveAlerts = 0;
+
+        devices.forEach((d) => {
+          const tier = (d.tier || 'home').toLowerCase();
+          if (tier in tierCounts) tierCounts[tier] += 1;
+          mrrSar += TIER_MRR_SAR[tier] ?? TIER_MRR_SAR.home;
+          totalActiveAlerts += Array.isArray(d.active_alerts) ? d.active_alerts.length : 0;
+        });
+
+        // KPI 1: Total Units
+        els.kpiTotal.textContent = summary.total.toLocaleString();
+        els.kpiTierBreakdown.innerHTML =
+          `<span><strong>${tierCounts.home}</strong> ${escapeHtml(t('tierHome'))}</span>` +
+          `<span>·</span>` +
+          `<span><strong>${tierCounts.business}</strong> ${escapeHtml(t('tierBusiness'))}</span>` +
+          `<span>·</span>` +
+          `<span><strong>${tierCounts.pilot}</strong> ${escapeHtml(t('tierPilot'))}</span>`;
+
+        // KPI 2: Online / Offline
+        const offlineTotal = (summary.offline || 0) + (summary.never_seen || 0);
+        els.kpiOnline.textContent = (summary.online || 0).toLocaleString();
+        els.kpiOffline.textContent = offlineTotal.toLocaleString();
+        els.kpiOnlineSub.textContent = `${summary.offline || 0} ${t('statusOffline')} · ${t('neverSeenCount', { n: summary.never_seen || 0 })}`;
+
+        // KPI 3: Active Alerts
+        els.kpiAlerts.textContent = totalActiveAlerts.toLocaleString();
+        const hasAlerts = totalActiveAlerts > 0;
+        els.kpiAlertsCard.classList.toggle('kpi-danger', hasAlerts);
+        els.kpiAlertsCard.classList.toggle('kpi-leaf', !hasAlerts);
+        els.kpiAlertsSub.textContent = hasAlerts
+          ? t('unitsAlerting', { n: summary.with_alerts || 0 })
+          : t('allClear');
+
+        // KPI 4: MRR (SAR)
+        els.kpiMrrValue.textContent = mrrSar.toLocaleString('en-US');
+
+        // Filter devices
+        const q = (els.searchInput.value || '').trim().toLowerCase();
+        const statusVal = els.statusFilter.value;
+        const tierVal = els.tierFilter.value;
+
+        const filtered = devices.filter((dev) => {
+          if (q) {
+            const hay = `${dev.device_id || ''} ${dev.customer_name || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (statusVal === 'alerts') {
+            if (!dev.active_alerts || dev.active_alerts.length === 0) return false;
+          } else if (statusVal !== 'all' && dev.status !== statusVal) {
+            return false;
+          }
+          if (tierVal !== 'all' && (dev.tier || '').toLowerCase() !== tierVal) {
+            return false;
+          }
+          return true;
+        });
+
+        els.filteredCount.textContent = filtered.length.toLocaleString();
+
+        if (filtered.length === 0) {
+          els.fleetTableBody.innerHTML = '';
+          els.fleetEmptyState.classList.remove('hidden');
+          const hasAnyUnits = devices.length > 0;
+          els.emptyTitle.textContent = hasAnyUnits ? t('emptyFilterTitle') : t('emptyFleetTitle');
+          els.emptySub.textContent = hasAnyUnits ? t('emptyFilterSub') : t('emptyFleetSub');
+          els.emptyProvisionBtn.classList.toggle('hidden', hasAnyUnits);
+          return;
+        }
+
+        els.fleetEmptyState.classList.add('hidden');
+        els.fleetTableBody.innerHTML = filtered.map(renderDeviceRow).join('');
+      }
+
+      function renderDeviceRow(dev) {
+        const latest = dev.latest || {};
+        const probes = dev.probe_health || {};
+        const thresholds = dev.thresholds || {};
+        const alerts = Array.isArray(dev.active_alerts) ? dev.active_alerts : [];
+        const hasAlerts = alerts.length > 0;
+
+        // Tier badge
+        const tier = (dev.tier || 'home').toLowerCase();
+        const tierClass = tier === 'business' ? 'tier-business' : tier === 'pilot' ? 'tier-pilot' : 'tier-home';
+        const tierLabel = tier === 'business' ? t('tierBusiness') : tier === 'pilot' ? t('tierPilot') : t('tierHome');
+
+        // Status pill
+        let statusClass = 'status-never';
+        let statusLabel = t('statusNeverSeen');
+        if (dev.status === 'online') {
+          statusClass = 'status-online';
+          statusLabel = t('statusOnline');
+        } else if (dev.status === 'offline') {
+          statusClass = 'status-offline';
+          statusLabel = t('statusOffline');
+        }
+
+        // Alert pills
+        const alertDict = (I18N[state.lang] || I18N.en).alertLabels || {};
+        const alertTagsHtml = hasAlerts
+          ? `<div class="alert-tags">${alerts
+              .map((a) => {
+                const label = alertDict[a.alert_type] || a.alert_type || 'ALERT';
+                return `<span class="alert-tag" title="${escapeHtml(a.message || '')}">${escapeHtml(label)}</span>`;
+              })
+              .join('')}</div>`
+          : '';
+
+        // Readings
+        const phNum = latest.ph !== null && latest.ph !== undefined ? Number(latest.ph) : null;
+        const phOut = phNum !== null && ((thresholds.ph_min != null && phNum < thresholds.ph_min) || (thresholds.ph_max != null && phNum > thresholds.ph_max));
+        const phText = phNum !== null && !Number.isNaN(phNum) ? phNum.toFixed(2) : '—';
+
+        const ecNum = latest.ec !== null && latest.ec !== undefined ? Number(latest.ec) : null;
+        const ecOut = ecNum !== null && ((thresholds.ec_min != null && ecNum < thresholds.ec_min) || (thresholds.ec_max != null && ecNum > thresholds.ec_max));
+        const ecText = ecNum !== null && !Number.isNaN(ecNum) ? ecNum.toFixed(2) : '—';
+
+        const wtNum = latest.water_temp !== null && latest.water_temp !== undefined ? Number(latest.water_temp) : null;
+        const wtText = wtNum !== null && !Number.isNaN(wtNum) ? `${wtNum.toFixed(1)}°C` : '—';
+
+        const wl = formatWaterLevel(latest.water_level);
+
+        // Probe dots
+        const probeDot = (val) => (val === true ? 'probe-ok' : val === false ? 'probe-bad' : 'probe-unknown');
+        const probeTitle = (name, val) => `${name}: ${val === true ? 'OK' : val === false ? 'FAULT' : 'N/A'}`;
+
+        // Refill highlight (amber when <= 5 days)
+        const refill = parseRefillStatus(dev.next_refill_date);
+        let refillHtml = `<span class="refill-sub">${escapeHtml(t('refillNotSet'))}</span>`;
+        if (refill) {
+          if (refill.isDueSoon) {
+            let badgeText = refill.raw;
+            if (refill.days === 0) badgeText = t('refillDueToday');
+            else if (refill.days < 0) badgeText = t('refillOverdue', { n: Math.abs(refill.days) });
+            else badgeText = t('refillDueIn', { n: refill.days });
+
+            refillHtml = `
+              <div class="refill-cell">
+                <span class="refill-due tabular">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  ${escapeHtml(badgeText)}
+                </span>
+                <span class="refill-sub mono">${escapeHtml(refill.raw)}</span>
+              </div>`;
+          } else {
+            const sub = refill.days !== null ? t('refillInDays', { n: refill.days }) : '';
+            refillHtml = `
+              <div class="refill-cell">
+                <span class="refill-normal mono">${escapeHtml(refill.raw)}</span>
+                ${sub ? `<span class="refill-sub tabular">${escapeHtml(sub)}</span>` : ''}
+              </div>`;
+          }
+        }
+
+        const fwVer = dev.firmware_version ? `v${escapeHtml(dev.firmware_version)}` : '—';
+        const fsVer = dev.fs_version ? `v${escapeHtml(dev.fs_version)}` : '—';
+        const lastSeenTitle = dev.last_seen_at ? escapeHtml(dev.last_seen_at) : '';
+
+        return `
+          <tr class="${hasAlerts ? 'row-alert' : ''}">
+            <td>
+              <div class="unit-cell">
+                <span class="unit-customer">${escapeHtml(dev.customer_name || dev.device_id)}</span>
+                <span class="unit-id mono">${escapeHtml(dev.device_id)}</span>
+                ${alertTagsHtml}
+              </div>
+            </td>
+            <td>
+              <span class="pill ${tierClass}">${escapeHtml(tierLabel)}</span>
+            </td>
+            <td>
+              <span class="pill ${statusClass}">
+                <span class="pill-dot"></span>
+                ${escapeHtml(statusLabel)}
+              </span>
+              <span class="last-seen tabular" title="${lastSeenTitle}">${escapeHtml(formatLastSeen(dev))}</span>
+            </td>
+            <td>
+              <div class="readings-grid tabular">
+                <div class="metric-mini">
+                  <span class="metric-k">${escapeHtml(t('metricPh'))}</span>
+                  <span class="metric-v ${phOut ? 'val-warn' : ''}">${escapeHtml(phText)}</span>
+                </div>
+                <div class="metric-mini">
+                  <span class="metric-k">${escapeHtml(t('metricEc'))}</span>
+                  <span class="metric-v ${ecOut ? 'val-warn' : ''}">${escapeHtml(ecText)}</span>
+                </div>
+                <div class="metric-mini">
+                  <span class="metric-k">${escapeHtml(t('metricTemp'))}</span>
+                  <span class="metric-v">${escapeHtml(wtText)}</span>
+                </div>
+                <div class="metric-mini">
+                  <span class="metric-k">${escapeHtml(t('metricWater'))}</span>
+                  <span class="metric-v ${wl.warn ? 'val-warn' : wl.ok ? 'val-ok' : ''}" title="${escapeHtml(wl.title)}">${escapeHtml(wl.text)}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="probe-group">
+                <span class="probe-row" title="${escapeHtml(probeTitle('pH', probes.ph_ok))}">
+                  <span class="probe-dot ${probeDot(probes.ph_ok)}"></span>
+                  <span>pH</span>
+                </span>
+                <span class="probe-row" title="${escapeHtml(probeTitle('EC', probes.ec_ok))}">
+                  <span class="probe-dot ${probeDot(probes.ec_ok)}"></span>
+                  <span>EC</span>
+                </span>
+              </div>
+            </td>
+            <td>
+              <div class="fw-stack mono">
+                <div class="fw-line"><span>FW</span>${fwVer}</div>
+                <div class="fw-line"><span>UI</span>${fsVer}</div>
+              </div>
+            </td>
+            <td>${refillHtml}</td>
+            <td>
+              <button type="button" class="btn btn-secondary btn-sm export-csv-btn" data-device-id="${escapeHtml(dev.device_id)}">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>${escapeHtml(t('exportCsv'))}</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }
+
+      /* ================= CSV EXPORT ================= */
+      async function exportDeviceCsv(deviceId, buttonEl) {
+        const key = getAdminKey();
+        if (!key) {
+          showGate();
+          return;
+        }
+        const origHtml = buttonEl.innerHTML;
+        buttonEl.disabled = true;
+        buttonEl.textContent = t('exporting');
+
+        try {
+          const url = `/api/v1/devices/${encodeURIComponent(deviceId)}/history?format=csv`;
+          const res = await fetch(url, {
+            method: 'GET',
+            headers: {
+              'X-Admin-Key': key,
+            },
+          });
+
+          if (res.status === 401) {
+            clearAdminKey();
+            showGate(t('errUnauthorized'));
+            return;
+          }
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
+          const blob = await res.blob();
+          const dlUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = dlUrl;
+          a.download = `${deviceId}_history.csv`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+          showToast(t('toastCsvDone', { id: deviceId }));
+        } catch {
+          showToast(t('toastCsvErr', { id: deviceId }), true);
+        } finally {
+          buttonEl.disabled = false;
+          buttonEl.innerHTML = origHtml;
+        }
+      }
+
+      /* ================= PROVISION MODAL ================= */
+      function openProvisionModal() {
+        resetProvisionForm();
+        els.provisionModal.classList.remove('hidden');
+        setTimeout(() => els.provDeviceId.focus(), 50);
+      }
+
+      function closeProvisionModal() {
+        els.provisionModal.classList.add('hidden');
+        state.provisioned = null;
+      }
+
+      function resetProvisionForm() {
+        state.provisioned = null;
+        els.provisionForm.reset();
+        els.provPhMin.value = '5.2';
+        els.provPhMax.value = '6.8';
+        els.provEcMin.value = '0.6';
+        els.provEcMax.value = '3.2';
+        els.provisionError.classList.add('hidden');
+        els.provisionForm.classList.remove('hidden');
+        els.provisionResult.classList.add('hidden');
+        els.provisionModalTitle.textContent = t('modalProvisionTitle');
+      }
+
+      function buildProvisionCommand() {
+        if (!state.provisioned) return '';
+        const cloudUrl = (els.cloudUrlInput.value || window.location.origin).trim().replace(/\/+$/, '');
+        const deviceId = state.provisioned.device_id;
+        const deviceKey = state.provisioned.device_api_key;
+        const payloadObj = {
+          cloud_url: cloudUrl,
+          device_id: deviceId,
+          device_key: deviceKey,
+        };
+
+        if (state.cmdTab === 'curl') {
+          const singleQuoted = JSON.stringify(payloadObj).replaceAll("'", "'\\''");
+          return `curl -X POST http://hydromonitor.local/api/cloud/config \\\n  -H "Content-Type: application/json" \\\n  -d '${singleQuoted}'`;
+        }
+
+        // PowerShell command (single-quoted strings avoid accidental $ expansion)
+        const psEsc = (s) => String(s).replaceAll("'", "''");
+        return `$body = @{\n  cloud_url  = '${psEsc(cloudUrl)}'\n  device_id  = '${psEsc(deviceId)}'\n  device_key = '${psEsc(deviceKey)}'\n} | ConvertTo-Json\n\nInvoke-RestMethod -Method Post \`\n  -Uri 'http://hydromonitor.local/api/cloud/config' \`\n  -ContentType 'application/json' \`\n  -Body $body`;
+      }
+
+      function renderProvisionCommand() {
+        els.provisionCmdBox.textContent = buildProvisionCommand();
+      }
+
+      async function handleProvisionSubmit(e) {
+        e.preventDefault();
+        const key = getAdminKey();
+        if (!key) {
+          closeProvisionModal();
+          showGate();
+          return;
+        }
+
+        els.provisionError.classList.add('hidden');
+        els.submitProvisionBtn.disabled = true;
+        els.submitProvisionBtn.textContent = t('creatingUnit');
+
+        const body = {
+          device_id: els.provDeviceId.value.trim(),
+          customer_name: els.provCustomer.value.trim(),
+          tier: els.provTier.value,
+          next_refill_date: els.provRefill.value || null,
+          ph_min: parseFloat(els.provPhMin.value) || 5.2,
+          ph_max: parseFloat(els.provPhMax.value) || 6.8,
+          ec_min: parseFloat(els.provEcMin.value) || 0.6,
+          ec_max: parseFloat(els.provEcMax.value) || 3.2,
+        };
+
+        try {
+          const res = await fetch('/api/v1/admin/devices', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Admin-Key': key,
+            },
+            body: JSON.stringify(body),
+          });
+
+          if (res.status === 401) {
+            closeProvisionModal();
+            clearAdminKey();
+            showGate(t('errUnauthorized'));
+            return;
+          }
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const detail = typeof data.detail === 'string'
+              ? data.detail
+              : Array.isArray(data.detail)
+                ? data.detail.map((d) => d.msg).join('; ')
+                : `HTTP ${res.status}`;
+            els.provisionError.textContent = detail;
+            els.provisionError.classList.remove('hidden');
+            return;
+          }
+
+          state.provisioned = data;
+          els.resultApiKey.textContent = data.device_api_key;
+          els.cloudUrlInput.value = window.location.origin;
+          els.provisionForm.classList.add('hidden');
+          els.provisionResult.classList.remove('hidden');
+          els.provisionModalTitle.textContent = t('modalProvisionSuccessTitle');
+          renderProvisionCommand();
+          showToast(t('toastProvisioned', { id: data.device_id }));
+          fetchFleet();
+        } catch {
+          els.provisionError.textContent = t('errNetwork');
+          els.provisionError.classList.remove('hidden');
+        } finally {
+          els.submitProvisionBtn.disabled = false;
+          els.submitProvisionBtn.textContent = t('createUnitBtn');
+        }
+      }
+
+      /* ================= EVENT LISTENERS ================= */
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+      });
+
+      els.toggleKeyVis.addEventListener('click', () => {
+        const isPwd = els.adminKeyInput.type === 'password';
+        els.adminKeyInput.type = isPwd ? 'text' : 'password';
+      });
+
+      els.authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const key = els.adminKeyInput.value.trim();
+        if (!key) return;
+
+        els.gateError.classList.add('hidden');
+        els.gateSubmitBtn.disabled = true;
+        els.gateSubmitBtn.textContent = t('gateVerifying');
+
+        const result = await fetchFleet(key);
+        els.gateSubmitBtn.disabled = false;
+        els.gateSubmitBtn.textContent = t('gateUnlock');
+
+        if (result.ok) {
+          setAdminKey(key);
+          els.adminKeyInput.value = '';
+          showDashboard();
+        }
+      });
+
+      els.logoutBtn.addEventListener('click', () => {
+        clearAdminKey();
+        showGate();
+        showToast(t('toastLoggedOut'));
+      });
+
+      els.refreshBtn.addEventListener('click', () => fetchFleet());
+
+      els.searchInput.addEventListener('input', () => {
+        if (state.fleetData) renderFleet(state.fleetData);
+      });
+      els.statusFilter.addEventListener('change', () => {
+        if (state.fleetData) renderFleet(state.fleetData);
+      });
+      els.tierFilter.addEventListener('change', () => {
+        if (state.fleetData) renderFleet(state.fleetData);
+      });
+
+      // Delegated CSV export button
+      els.fleetTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('.export-csv-btn');
+        if (!btn) return;
+        const deviceId = btn.getAttribute('data-device-id');
+        if (deviceId) exportDeviceCsv(deviceId, btn);
+      });
+
+      // Modal events
+      els.openProvisionBtn.addEventListener('click', openProvisionModal);
+      els.emptyProvisionBtn.addEventListener('click', openProvisionModal);
+      els.closeModalBtn.addEventListener('click', closeProvisionModal);
+      els.cancelProvisionBtn.addEventListener('click', closeProvisionModal);
+      els.doneProvisionBtn.addEventListener('click', closeProvisionModal);
+      els.provisionAnotherBtn.addEventListener('click', resetProvisionForm);
+      els.provisionForm.addEventListener('submit', handleProvisionSubmit);
+
+      els.provisionModal.addEventListener('click', (e) => {
+        if (e.target === els.provisionModal) closeProvisionModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.provisionModal.classList.contains('hidden')) {
+          closeProvisionModal();
+        }
+      });
+
+      document.querySelectorAll('.cmd-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.cmdTab = tab.dataset.cmdTab;
+          document.querySelectorAll('.cmd-tab').forEach((tEl) => {
+            tEl.classList.toggle('active', tEl === tab);
+          });
+          renderProvisionCommand();
+        });
+      });
+
+      els.cloudUrlInput.addEventListener('input', renderProvisionCommand);
+      els.copyKeyBtn.addEventListener('click', () => {
+        if (state.provisioned?.device_api_key) copyText(state.provisioned.device_api_key);
+      });
+      els.copyCmdBtn.addEventListener('click', () => copyText(buildProvisionCommand()));
+
+      /* ================= BOOTSTRAP ================= */
+      applyLanguage(state.lang);
+
+      const savedKey = getAdminKey();
+      if (savedKey) {
+        showDashboard();
+        fetchFleet();
+      } else {
+        showGate();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,17 +1,32 @@
 <div align="center">
 
-# 🌿 HydroMisc — Autonomous Hydroponics Monitor
+# 🌿 Kalaa (كلأ) — Autonomous Smart Hydroponics System
 
-**An open-source, full-stack precision hydroponics controller.**  
-Custom PCB · ESP32 Firmware · Python Backend · React Dashboard
+**Precision Automated Hydroponics · Built for Modern Homes & Commercial Spaces in Saudi Arabia & GCC**  
+ESP32 Autonomous Controller (`v2.0.12`) · Warm Daylight Botanical PWA (EN/AR) · Multi-Device Fleet Cloud Hub · Complete Manufacturing & GTM Kit
 
-[![GitHub Pages Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-emerald?style=for-the-badge&logo=github)](https://baaboud55.github.io/Hydroponics_monitor/app/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
+[![Kalaa Website](https://img.shields.io/badge/Website-Kalaa%20%D9%83%D9%84%D8%A3-1B4332?style=for-the-badge&logo=github)](https://baaboud55.github.io/Hydroponics_monitor/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Interactive%20App-2D6A4F?style=for-the-badge&logo=react)](https://baaboud55.github.io/Hydroponics_monitor/app/)
+[![Brochure](https://img.shields.io/badge/Executive%20Brochure-A4%20PDF-B86B35?style=for-the-badge)](https://baaboud55.github.io/Hydroponics_monitor/kalaa_brochure.html)
 [![Platform: ESP32](https://img.shields.io/badge/Platform-ESP32-blue?style=for-the-badge&logo=espressif)](https://www.espressif.com/)
-[![Backend: FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Frontend: React](https://img.shields.io/badge/Frontend-React-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
+[![Backend: FastAPI](https://img.shields.io/badge/Fleet%20Hub-FastAPI-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 
 </div>
+
+---
+
+## 📚 Kalaa Company Playbooks & Manufacturing Assets
+
+| Department | Deliverable | Purpose |
+| :--- | :--- | :--- |
+| **Commercial Website** | [`docs/index.html`](docs/index.html) · [`docs/kalaa_brochure.html`](docs/kalaa_brochure.html) | Bilingual AR/EN landing page & 1-page printable A4 brochure (WhatsApp `+966 50 778 9789`) |
+| **Sales & GTM** | [`docs/kalaa_sales_and_gtm_kit.md`](docs/kalaa_sales_and_gtm_kit.md) | Saudi AR/EN WhatsApp outreach scripts, top 8 objection replies, 15s viral script, 12-month SAR P&L |
+| **Pilot Legal & Ops** | [`docs/kalaa_pilot_agreement.md`](docs/kalaa_pilot_agreement.md) · [`docs/kalaa_quickstart_and_refill_bom.md`](docs/kalaa_quickstart_and_refill_bom.md) | Founding customer agreement (12m hardware / 3m probe warranty), setup guide & refill box BOM |
+| **QA & Calibration** | [`docs/kalaa_qa_protocol.md`](docs/kalaa_qa_protocol.md) | Printable AR/EN 48-hour wet-bench & ground-loop certification checklist for Units #1–#5 |
+| **Agronomy & Chemistry** | [`docs/kalaa_agronomy_and_nutrients.md`](docs/kalaa_agronomy_and_nutrients.md) | In-house 100× 2-part A+B nutrient formulas (`7.22 SAR/pair`), safe `12.5%` pH Down, Top 8 Saudi crops |
+| **Industrial Design & CAD** | [`docs/kalaa_industrial_design_spec.md`](docs/kalaa_industrial_design_spec.md) · [`kalaa_sled_v1.stl`](hardware/enclosure/kalaa_sled_v1.stl) · [`kalaa_faceplate_v1.svg`](hardware/enclosure/kalaa_faceplate_v1.svg) | Batch 1 IP65 sled STL, 1:1 mm laser faceplate SVG, Kalaa Counter & Batch 2 Kalaa Studio specs |
+| **Supply Chain & Rev 2** | [`docs/kalaa_supply_chain_and_sourcing.md`](docs/kalaa_supply_chain_and_sourcing.md) · [`docs/kalaa_rev2_hardware_spec.md`](docs/kalaa_rev2_hardware_spec.md) | KSA/Global supplier directory, ZATCA/SABER/CST guide, and `<110 SAR` Rev 2 PCB spec |
+| **Fleet Cloud Hub** | [`software/backend/main.py`](software/backend/main.py) · [`software/backend/fleet_ui.html`](software/backend/fleet_ui.html) | Multi-device FastAPI hub (`GET /admin`), per-device keys, Telegram/WhatsApp alerts, Fly.io deploy |
 
 ---
 

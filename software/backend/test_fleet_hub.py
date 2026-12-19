@@ -296,6 +296,13 @@ class TestKalaaFleetHub(unittest.TestCase):
         self.assertEqual(r_leg_hist.status_code, 200)
         self.assertIn("history", r_leg_hist.json())
 
+    def test_fleet_admin_ui_route(self) -> None:
+        resp = self.client.get("/admin")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/html", resp.headers["content-type"])
+        self.assertIn("Kalaa", resp.text)
+        self.assertIn("X-Admin-Key", resp.text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

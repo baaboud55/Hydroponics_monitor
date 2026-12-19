@@ -71,6 +71,7 @@ OFFLINE_CHECK_INTERVAL_SEC: int = max(
 )
 
 FIRMWARE_DIR = os.path.join(os.path.dirname(__file__), "firmware_files")
+FLEET_UI_PATH = os.path.join(os.path.dirname(__file__), "fleet_ui.html")
 DEVICE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$")
 
 # --- Legacy Local Dashboard State (backwards-compatible dev mode) ---
@@ -529,6 +530,14 @@ def read_root():
         "system": "Kalaa Cloud Fleet Hub",
         "version": "3.0.0",
     }
+
+
+@app.get("/admin")
+def serve_fleet_admin_ui():
+    """Serve the Kalaa Fleet Operations Admin Dashboard (single-file HTML)."""
+    if not os.path.exists(FLEET_UI_PATH):
+        raise HTTPException(status_code=404, detail="Fleet Admin UI not found.")
+    return FileResponse(FLEET_UI_PATH, media_type="text/html")
 
 
 # =====================================================================

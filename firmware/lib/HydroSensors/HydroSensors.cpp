@@ -73,6 +73,23 @@ void HydroSensors::begin() {
     _ecIntercept = _preferences.getFloat("ec_intercept", 0.0f);
     _ecSlope = _preferences.getFloat("ec_slope", HYDROMISC_EC_DEFAULT_K);
 
+    // Auto-heal legacy inverted negative pH slopes (e.g. -5.7 from old pre-v2.0.10 firmware)
+    // Hydromisc Rev A/C hardware op-amp always has a positive pH/V slope (~+5.12 pH/V).
+    if (_phSlope <= 0.0f || _phSlope > 15.0f || _phIntercept < 0.3f || _phIntercept > 2.5f) {
+        Serial.printf("Auto-healing invalid legacy pH calibration (Vref=%.3f, slope=%.2f) -> Hydromisc defaults.\n",
+                      _phIntercept, _phSlope);
+        _phIntercept = HYDROMISC_PH_DEFAULT_VREF;
+        _phSlope = HYDROMISC_PH_DEFAULT_SLOPE;
+        _preferences.putFloat("ph_intercept", _phIntercept);
+        _preferences.putFloat("ph_slope", _phSlope);
+    }
+    if (_ecSlope <= 0.05f || _ecSlope > 10.0f) {
+        _ecIntercept = 0.0f;
+        _ecSlope = HYDROMISC_EC_DEFAULT_K;
+        _preferences.putFloat("ec_intercept", _ecIntercept);
+        _preferences.putFloat("ec_slope", _ecSlope);
+    }
+
     // Auto-migrate legacy generic defaults (1.65V / -5.7) to exact Hydromisc hardware math
     if (fabs(_phIntercept - 1.65f) < 0.01f && fabs(_phSlope - (-5.7f)) < 0.05f) {
         _phIntercept = HYDROMISC_PH_DEFAULT_VREF;

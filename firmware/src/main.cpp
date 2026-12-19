@@ -28,7 +28,7 @@
 #define DEVICE_ID "trial-unit-01"
 #endif
 
-#define FIRMWARE_VERSION "2.0.11"
+#define FIRMWARE_VERSION "2.0.12"
 #define WDT_TIMEOUT_SEC 30
 #define GITHUB_MANIFEST_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/manifest.json"
 #define GITHUB_ISSUES_API_URL "https://api.github.com/repos/baaboud55/Hydroponics_monitor/issues"
@@ -73,7 +73,7 @@ HydroSensors sensors(PIN_SENSOR_DS18B20, PIN_SENSOR_DHT, PIN_SENSOR_LEVEL, PIN_S
 HydroControl hydroControl(sensors, dosingPumps);
 WebServer server(80);
 Preferences cloudPrefs;
-String currentFsVersion = "2.0.8";
+String currentFsVersion = "2.0.12";
 int lastHarvestId = 0;
 bool wdtEnabled = false;
 
@@ -139,6 +139,11 @@ String getApiStateJson() {
     JsonObject daily_dose = doc.createNestedObject("daily_dose_ml");
     daily_dose["ph"] = hydroControl.getDailyPhDoseMl();
     daily_dose["ec"] = hydroControl.getDailyEcDoseMl();
+
+    JsonObject cal_debug = doc.createNestedObject("cal_debug");
+    cal_debug["ph_vref"] = sensors.getPhIntercept();
+    cal_debug["ph_slope"] = sensors.getPhSlope();
+    cal_debug["ec_k"] = sensors.getEcSlope();
     
     // Pump statuses
     JsonArray pumps = doc.createNestedArray("pumps");

@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  ==============================================================================
+  KALAA (كلأ) — BATCH 1 CONTROLLER FACEPLATE (KALAA-FACEPLATE-V1)
+  Target Enclosure : 200 x 120 x 75 mm IP65 ABS Electrical Box (Front Lid)
+  Scale            : Exact 1:1 Millimeters (200mm x 120mm, viewBox 0 0 200 120)
+  Material         : 3.0 mm Matte Warm-White Cast Acrylic (RAL 9010 / Satin)
+  Mounting         : 3M VHB 4910 perimeter tape + 4x corner M4 lid screws
+  ==============================================================================
+  RIYADH LASER / CNC SHOP LAYER LEGEND:
+    - RED    (#FF0000, 0.15mm stroke) : CUT THROUGH 3mm Matte White Acrylic
+                                        (Outer 190x110mm R8 contour, 4x Ø4.2mm M4
+                                        corner holes, 1x Ø5.0mm status light pipe)
+    - GREEN  (#1B4332)                : SURFACE ENGRAVE & FOREST GREEN INFILL
+                                        (Kalaa leaf-drop emblem, brand lockup,
+                                        status bezel ring, hairline rules)
+    - BLUE   (#0000FF)                : SURFACE ENGRAVE / FINE VECTOR SCORE
+                                        (Bottom port legend: pH · EC · TEMP ·
+                                        12V DC · PUMPS + gland alignment ticks)
+  NOTE: Do NOT cut the 200x120mm artboard boundary. Only cut RED (#FF0000) paths.
+  ==============================================================================
+-->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="200mm"
+  height="120mm"
+  viewBox="0 0 200 120"
+  version="1.1">
+
+  <!-- LAYER 1: CUT THROUGH (#FF0000, 0.15mm stroke, no fill) -->
+  <g id="CUT_THROUGH" stroke="#FF0000" stroke-width="0.15" fill="none">
+    <!-- Outer 190 x 110 mm faceplate centered at (100, 60) with R8 corners -->
+    <rect id="faceplate-outer-cut" x="5" y="5" width="190" height="110" rx="8" ry="8" />
+
+    <!-- 4x Corner M4 mounting holes (Ø4.2 mm at 174 x 94 mm pitch) -->
+    <circle id="mount-hole-tl" cx="13" cy="13" r="2.1" />
+    <circle id="mount-hole-tr" cx="187" cy="13" r="2.1" />
+    <circle id="mount-hole-bl" cx="13" cy="107" r="2.1" />
+    <circle id="mount-hole-br" cx="187" cy="107" r="2.1" />
+
+    <!-- Status RGB light-pipe aperture (Ø5.0 mm at 170, 26) -->
+    <circle id="status-lightpipe-cut" cx="170" cy="26" r="2.5" />
+  </g>
+
+  <!-- LAYER 2A: SURFACE ENGRAVE & FOREST GREEN INFILL (#1B4332) -->
+  <g id="ENGRAVE_BRAND_GREEN" stroke="#1B4332" fill="none">
+    <!-- Status LED bezel ring -->
+    <circle cx="170" cy="26" r="4.0" stroke-width="0.25" />
+
+    <!-- Kalaa Leaf-Drop Emblem centered at (100, 40.2) -->
+    <g id="kalaa-leaf-drop-emblem" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Outer water-drop silhouette -->
+      <path
+        d="M 100 30.0
+           C 104.0 35.5, 107.2 39.2, 107.2 43.2
+           C 107.2 47.2, 104.0 50.4, 100.0 50.4
+           C 96.0 50.4, 92.8 47.2, 92.8 43.2
+           C 92.8 39.2, 96.0 35.5, 100.0 30.0 Z"
+        stroke-width="0.75" />
+      <!-- Botanical midrib stem -->
+      <path d="M 100.0 50.4 L 100.0 36.2" stroke-width="0.55" />
+      <!-- Leaf veins -->
+      <path d="M 100.0 42.0 Q 103.0 40.6, 104.3 37.8" stroke-width="0.45" />
+      <path d="M 100.0 44.6 Q 97.0 43.2, 95.7 40.4" stroke-width="0.45" />
+      <path d="M 100.0 47.4 Q 102.6 46.4, 103.8 44.2" stroke-width="0.45" />
+    </g>
+
+    <!-- Bilingual Brand Lockup: KALAA  |  كلأ -->
+    <text
+      x="95.5"
+      y="61.5"
+      text-anchor="end"
+      font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+      font-size="7.2"
+      font-weight="600"
+      letter-spacing="1.6"
+      fill="#1B4332"
+      stroke="#1B4332"
+      stroke-width="0.12">KALAA</text>
+
+    <line x1="100" y1="55.2" x2="100" y2="62.4" stroke-width="0.35" />
+
+    <text
+      x="104.5"
+      y="61.8"
+      text-anchor="start"
+      direction="rtl"
+      font-family="'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif"
+      font-size="8.4"
+      font-weight="600"
+      fill="#1B4332"
+      stroke="#1B4332"
+      stroke-width="0.12">كلأ</text>
+
+    <!-- Architectural divider & subtitle -->
+    <line x1="68" y1="66.0" x2="132" y2="66.0" stroke-width="0.25" />
+    <text
+      x="100"
+      y="70.5"
+      text-anchor="middle"
+      font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+      font-size="2.2"
+      font-weight="500"
+      letter-spacing="1.1"
+      fill="#1B4332"
+      stroke="#1B4332"
+      stroke-width="0.06">CORE CONTROLLER</text>
+
+    <!-- Bottom port legend upper hairline -->
+    <line x1="28" y1="96.5" x2="172" y2="96.5" stroke-width="0.2" />
+  </g>
+
+  <!-- LAYER 2B: TECHNICAL ENGRAVE (#0000FF) — STATUS & BOTTOM GLAND LEGEND -->
+  <g id="ENGRAVE_TECH_BLUE" stroke="#0000FF" fill="#0000FF">
+    <!-- Status label beneath light-pipe -->
+    <text
+      x="170"
+      y="33.5"
+      text-anchor="middle"
+      font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+      font-size="1.9"
+      font-weight="500"
+      letter-spacing="0.5"
+      stroke-width="0.05">STATUS</text>
+
+    <!-- Bottom Cable Gland Port Legend: pH · EC · TEMP · 12V DC · PUMPS -->
+    <g
+      font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+      font-size="2.7"
+      font-weight="600"
+      letter-spacing="0.4"
+      text-anchor="middle"
+      stroke-width="0.06">
+      <text x="38" y="103.5">pH</text>
+      <text x="52" y="103.5">·</text>
+      <text x="66" y="103.5">EC</text>
+      <text x="81" y="103.5">·</text>
+      <text x="96" y="103.5">TEMP</text>
+      <text x="112" y="103.5">·</text>
+      <text x="128" y="103.5">12V DC</text>
+      <text x="145" y="103.5">·</text>
+      <text x="162" y="103.5">PUMPS</text>
+    </g>
+
+    <!-- Downward gland alignment ticks pointing toward bottom enclosure glands -->
+    <g fill="none" stroke="#0000FF" stroke-width="0.22" stroke-linecap="round">
+      <path d="M 38 106.2 L 38 110.2 M 37.0 109.2 L 38 110.2 L 39.0 109.2" />
+      <path d="M 66 106.2 L 66 110.2 M 65.0 109.2 L 66 110.2 L 67.0 109.2" />
+      <path d="M 96 106.2 L 96 110.2 M 95.0 109.2 L 96 110.2 L 97.0 109.2" />
+      <path d="M 128 106.2 L 128 110.2 M 127.0 109.2 L 128 110.2 L 129.0 109.2" />
+      <path d="M 162 106.2 L 162 110.2 M 161.0 109.2 L 162 110.2 L 163.0 109.2" />
+    </g>
+  </g>
+</svg>
