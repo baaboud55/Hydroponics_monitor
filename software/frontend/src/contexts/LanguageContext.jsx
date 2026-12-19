@@ -49,6 +49,7 @@ const translations = {
         // Insights & Safety Telemetry
         liveTrends: "Live Telemetry Trends",
         liveSessionBuffer: "Live Session Stream",
+        exportCsv: "Export CSV",
         range1h: "1H",
         range6h: "6H",
         range24h: "24H",
@@ -400,6 +401,7 @@ const translations = {
         // Insights & Safety Telemetry
         liveTrends: "اتجاهات القياسات المباشرة",
         liveSessionBuffer: "بث الجلسة المباشر",
+        exportCsv: "تصدير CSV",
         range1h: "1 ساعة",
         range6h: "6 ساعات",
         range24h: "24 ساعة",

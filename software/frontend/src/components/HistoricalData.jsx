@@ -8,7 +8,7 @@ import {
     Tooltip,
     ResponsiveContainer
 } from 'recharts';
-import { Activity, Radio, Thermometer } from 'lucide-react';
+import { Activity, Radio, Thermometer, Download } from 'lucide-react';
 import { api } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -65,6 +65,28 @@ export default function HistoricalData({ sessionHistory = [] }) {
         return sessionHistory;
     }, [backendData, sessionHistory]);
 
+    const handleExportCsv = () => {
+        if (!chartData || chartData.length === 0) return;
+        const header = 'Time,pH,EC_mS_cm,WaterTemp_C,AirTemp_C';
+        const rows = chartData.map((r) => [
+            `"${r.timeLabel ?? ''}"`,
+            r.ph != null ? Number(r.ph).toFixed(2) : '',
+            r.ec != null ? Number(r.ec).toFixed(2) : '',
+            r.water_temp != null ? Number(r.water_temp).toFixed(1) : '',
+            r.air_temp != null ? Number(r.air_temp).toFixed(1) : ''
+        ].join(','));
+        const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        link.href = url;
+        link.download = `kalaa-telemetry-${dateTag}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
+
     const CustomTooltip = ({ active, payload, label }) => {
         if (!active || !payload || payload.length === 0) return null;
         return (
@@ -107,21 +129,34 @@ export default function HistoricalData({ sessionHistory = [] }) {
                     <p className="text-xs text-[#5C6B61] mt-0.5">{t('historyDesc')}</p>
                 </div>
 
-                <div className="inline-flex p-1 rounded-xl bg-[#F2EFE9] border border-[#E6E2D8] self-start sm:self-auto">
-                    {TIME_RANGES.map((r) => (
-                        <button
-                            key={r.id}
-                            type="button"
-                            onClick={() => setTimeRange(r.id)}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                                timeRange === r.id
-                                    ? 'bg-[#1B4332] text-white shadow-sm'
-                                    : 'text-[#5C6B61] hover:text-[#1A241E]'
-                            }`}
-                        >
-                            {t(r.labelKey)}
-                        </button>
-                    ))}
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <div className="inline-flex p-1 rounded-xl bg-[#F2EFE9] border border-[#E6E2D8]">
+                        {TIME_RANGES.map((r) => (
+                            <button
+                                key={r.id}
+                                type="button"
+                                onClick={() => setTimeRange(r.id)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                    timeRange === r.id
+                                        ? 'bg-[#1B4332] text-white shadow-sm'
+                                        : 'text-[#5C6B61] hover:text-[#1A241E]'
+                                }`}
+                            >
+                                {t(r.labelKey)}
+                            </button>
+                        ))}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={handleExportCsv}
+                        disabled={chartData.length === 0}
+                        title={t('exportCsv')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E6E2D8] bg-white hover:bg-[#F2EFE9] text-[#1B4332] transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                    >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{t('exportCsv')}</span>
+                    </button>
                 </div>
             </div>
 
