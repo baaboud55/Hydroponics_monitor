@@ -6,30 +6,39 @@ const icons = {
     ec: Zap,
     temp: Thermometer,
     water: Droplets,
-    humidity: Droplets, // Using Droplets for humidity as cloud-rain might not be imported yet
+    humidity: Droplets,
     air_temp: Thermometer,
-    vpd: Activity, // Using Activity for VPD
+    vpd: Activity,
     power: Zap
 };
 
 export default function SensorCard({ type, label, value, unit, status = 'normal' }) {
     const Icon = icons[type] || Activity;
 
-    const statusColors = {
-        normal: 'bg-green-100 text-green-800 border-green-200',
-        warning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        critical: 'bg-red-100 text-red-800 border-red-200',
+    const statusStyles = {
+        normal: 'border-emerald-500/20 text-emerald-50',
+        warning: 'border-amber-500/35 text-amber-100',
+        critical: 'border-rose-500/40 text-rose-100'
+    };
+
+    const dotStyles = {
+        normal: 'bg-emerald-400',
+        warning: 'bg-amber-400',
+        critical: 'bg-rose-400'
     };
 
     return (
-        <div className={`p-6 rounded-xl border-2 ${statusColors[status]} transition-all duration-300 hover:shadow-lg`}>
-            <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-lg opacity-80">{label}</h3>
-                <Icon className="w-6 h-6 opacity-70" />
+        <div className={`kalaa-card p-5 border ${statusStyles[status] || statusStyles.normal} transition-all`}>
+            <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${dotStyles[status] || dotStyles.normal}`} />
+                    {label}
+                </span>
+                <Icon className="w-4 h-4 text-emerald-400/80" />
             </div>
-            <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-bold">{value}</span>
-                <span className="text-sm font-medium opacity-60">{unit}</span>
+            <div className="flex items-baseline gap-1.5" dir="ltr">
+                <span className="text-3xl font-extrabold tabular-nums">{value}</span>
+                <span className="text-xs font-medium text-slate-400">{unit}</span>
             </div>
         </div>
     );

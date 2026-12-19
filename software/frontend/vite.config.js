@@ -21,7 +21,7 @@ export default defineConfig({
     },
     plugins: [
         react(),
-        viteCompression({ algorithm: 'gzip', deleteOriginFile: true }), // Compress and remove original to save ESP32 space
+        viteCompression({ algorithm: 'gzip', deleteOriginFile: true, filter: /\.(js|mjs|json|css)$/i }), // Keep index.html uncompressed for ESP32 WebServer & Auto-Recovery
         VitePWA({
             registerType: 'autoUpdate',
             includeAssets: [],
@@ -29,7 +29,7 @@ export default defineConfig({
                 name: 'Kalaa Smart Hydroponics',
                 short_name: 'Kalaa',
                 description: 'Kalaa (كلأ) — Automated smart home hydroponics system',
-                theme_color: '#0f172a',
+                theme_color: '#060B08',
                 icons: []
             }
         })

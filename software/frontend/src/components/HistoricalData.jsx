@@ -1,234 +1,220 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+    AreaChart,
+    Area,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer
+} from 'recharts';
+import { Activity, Radio, Thermometer } from 'lucide-react';
 import { api } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Scatter, ComposedChart } from 'recharts';
 
-export default function HistoricalData({ theme = 'light' }) {
+const TIME_RANGES = [
+    { id: '1h', labelKey: 'range1h', hours: 1 },
+    { id: '6h', labelKey: 'range6h', hours: 6 },
+    { id: '24h', labelKey: 'range24h', hours: 24 },
+    { id: '7d', labelKey: 'range7d', hours: 168 }
+];
+
+export default function HistoricalData({ sessionHistory = [] }) {
     const { t } = useLanguage();
-    const [data, setData] = useState([]);
+    const [backendData, setBackendData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [timeRange, setTimeRange] = useState('24h');
-    const [customStart, setCustomStart] = useState('');
-    const [customEnd, setCustomEnd] = useState('');
-    const [error, setError] = useState(null);
-
-    const isDark = theme === 'dark';
-    const textColor = isDark ? 'text-slate-200' : 'text-gray-900';
-    const subTextColor = isDark ? 'text-slate-400' : 'text-gray-500';
-    const bgColor = isDark ? 'bg-slate-900/50 backdrop-blur-md border-slate-800' : 'bg-white border-gray-100';
-    const cardBg = isDark ? 'bg-slate-800/40 border-slate-700/50' : 'bg-gray-50 border-gray-200';
-    const gridColor = isDark ? '#334155' : '#f0f0f0';
-    const tooltipBg = isDark ? '#1e293b' : '#ffffff';
-    const tooltipBorder = isDark ? '#334155' : '#e5e7eb';
-
-    const loadData = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            let start = null;
-            let end = null;
-            const now = new Date();
-
-            if (timeRange === '24h') {
-                start = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-            } else if (timeRange === '7d') {
-                start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-            } else if (timeRange === '30d') {
-                start = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-            } else if (timeRange === 'custom') {
-                start = customStart ? new Date(customStart).toISOString() : null;
-                end = customEnd ? new Date(customEnd).toISOString() : null;
-            }
-
-            // Fetch telemetry and dosing history concurrently
-            const [historyResponse, dosingResponse] = await Promise.all([
-                api.getHistory(start, end).catch(() => ({ history: [] })),
-                api.getDosingHistory(200).catch(() => ({ history: [] }))
-            ]);
-            
-            const rawData = historyResponse.history || historyResponse || [];
-            const dosingData = dosingResponse.history || dosingResponse || [];
-            
-            // Format data for recharts
-            const formattedData = rawData.map(item => {
-                const ts = new Date(item.timestamp).getTime();
-                // Find dosing events near this timestamp (+/- 3 minutes, typical logging interval is 5m)
-                const nearDoses = dosingData.filter(d => Math.abs(new Date(d.timestamp).getTime() - ts) < 180000);
-                
-                const phDoses = nearDoses.filter(d => d.parameter === 'ph');
-                const ecDoses = nearDoses.filter(d => d.parameter === 'ec');
-
-                return {
-                    ...item,
-                    timeLabel: new Date(item.timestamp).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                    // Use the existing pH/EC values but add a marker property if a dose occurred
-                    phDoseAmount: phDoses.length > 0 ? phDoses.reduce((sum, d) => sum + d.amount_ml, 0) : null,
-                    ecDoseAmount: ecDoses.length > 0 ? ecDoses.reduce((sum, d) => sum + d.amount_ml, 0) : null,
-                    // To show a dot ON the line chart exactly where the dose happened, we map the dose to the Y value
-                    phDoseMarker: phDoses.length > 0 ? item.ph : null,
-                    ecDoseMarker: ecDoses.length > 0 ? item.ec : null,
-                };
-            });
-            
-            setData(formattedData);
-        } catch (err) {
-            console.error(err);
-            setError('Failed to load historical data');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     useEffect(() => {
-        if (timeRange !== 'custom') {
-            loadData();
-        }
+        let cancelled = false;
+        const loadHistory = async () => {
+            setLoading(true);
+            try {
+                const cfg = TIME_RANGES.find((r) => r.id === timeRange) || TIME_RANGES[2];
+                const start = new Date(Date.now() - cfg.hours * 3600 * 1000).toISOString();
+                const res = await api.getHistory(start, null).catch(() => []);
+                const raw = Array.isArray(res) ? res : (res?.history || []);
+                if (!cancelled) {
+                    const formatted = raw.map((item) => ({
+                        timeLabel: new Date(item.timestamp).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }),
+                        ph: item.ph != null ? Number(item.ph) : null,
+                        ec: item.ec != null ? Number(item.ec) : null,
+                        water_temp: (item.water_temp ?? item.waterTemp) != null ? Number(item.water_temp ?? item.waterTemp) : null,
+                        air_temp: (item.air_temp ?? item.airTemp) != null ? Number(item.air_temp ?? item.airTemp) : null
+                    }));
+                    setBackendData(formatted);
+                }
+            } catch {
+                if (!cancelled) setBackendData([]);
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+        loadHistory();
+        return () => {
+            cancelled = true;
+        };
     }, [timeRange]);
 
+    const usingLiveBuffer = backendData.length === 0;
+    const chartData = useMemo(() => {
+        if (backendData.length > 0) return backendData;
+        return sessionHistory;
+    }, [backendData, sessionHistory]);
+
     const CustomTooltip = ({ active, payload, label }) => {
-        if (active && payload && payload.length) {
-            return (
-                <div style={{ backgroundColor: tooltipBg, borderColor: tooltipBorder }} className="p-3 border rounded-lg shadow-xl text-sm">
-                    <p className={`font-semibold mb-2 ${textColor}`}>{label}</p>
-                    {payload.map((entry, index) => {
-                        // Skip rendering marker scatter points in tooltip as primary data lines are already there
-                        if (entry.dataKey === 'phDoseMarker' || entry.dataKey === 'ecDoseMarker') return null;
-                        
-                        return (
-                            <div key={index} className="flex items-center gap-2 mb-1">
-                                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }}></span>
-                                <span className={subTextColor}>{entry.name}:</span>
-                                <span className={`font-medium ${textColor}`}>
-                                    {entry.value !== null ? entry.value.toFixed(2) : 'N/A'}
-                                </span>
-                            </div>
-                        );
-                    })}
-                    
-                    {/* Add Dose info if present on this point */}
-                    {payload[0] && payload[0].payload.phDoseAmount && (
-                         <div className="mt-2 pt-2 border-t border-dashed border-gray-400 text-rose-500 font-medium">
-                             pH Dose: {payload[0].payload.phDoseAmount.toFixed(1)} ml
-                         </div>
-                    )}
-                    {payload[0] && payload[0].payload.ecDoseAmount && (
-                         <div className="mt-1 text-cyan-500 font-medium">
-                             Nutrient Dose: {payload[0].payload.ecDoseAmount.toFixed(1)} ml
-                         </div>
-                    )}
+        if (!active || !payload || payload.length === 0) return null;
+        return (
+            <div className="bg-[#09110D]/95 border border-emerald-500/25 rounded-xl px-3.5 py-2.5 shadow-2xl backdrop-blur-xl text-xs">
+                <div className="text-slate-400 font-medium mb-1.5 tabular-nums">{label}</div>
+                <div className="space-y-1">
+                    {payload.map((entry, idx) => (
+                        <div key={idx} className="flex items-center justify-between gap-4">
+                            <span className="flex items-center gap-1.5 text-slate-300">
+                                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
+                                {entry.name}
+                            </span>
+                            <span className="font-bold text-emerald-50 tabular-nums" dir="ltr">
+                                {entry.value != null ? Number(entry.value).toFixed(2) : '--'}
+                            </span>
+                        </div>
+                    ))}
                 </div>
-            );
-        }
-        return null;
+            </div>
+        );
     };
 
     return (
-        <div className={`rounded-xl shadow-sm border p-6 ${bgColor}`}>
-            <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-                <div>
-                    <h2 className={`text-lg font-bold ${textColor}`}>{t('historyTitle')}</h2>
-                    <p className={`text-sm ${subTextColor}`}>{t('historyDesc')}</p>
+        <div className="kalaa-card p-5 sm:p-6 space-y-6">
+            {/* Header & Time Range Pills */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="text-start">
+                    <div className="flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-emerald-400" />
+                        <h2 className="text-base sm:text-lg font-bold text-emerald-50 tracking-tight">
+                            {t('liveTrends')}
+                        </h2>
+                        {usingLiveBuffer && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                                <Radio className="w-2.5 h-2.5 animate-pulse" />
+                                {t('liveSessionBuffer')}
+                            </span>
+                        )}
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1">{t('historyDesc')}</p>
                 </div>
-                
-                <div className="flex flex-wrap items-center gap-3">
-                    <select 
-                        value={timeRange} 
-                        onChange={(e) => setTimeRange(e.target.value)}
-                        className={`p-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none ${cardBg} ${textColor} border-gray-200 dark:border-slate-600`}
-                    >
-                        <option value="24h">{t('last24h')}</option>
-                        <option value="7d">{t('last7d')}</option>
-                        <option value="30d">{t('last30d')}</option>
-                        <option value="custom">{t('customRange')}</option>
-                    </select>
 
-                    {timeRange === 'custom' && (
-                        <div className="flex items-center gap-2">
-                            <input 
-                                type="datetime-local" 
-                                value={customStart}
-                                onChange={(e) => setCustomStart(e.target.value)}
-                                className={`p-2 border rounded-lg text-sm ${cardBg} ${textColor} border-gray-200 dark:border-slate-600`}
-                            />
-                            <span className={subTextColor}>to</span>
-                            <input 
-                                type="datetime-local" 
-                                value={customEnd}
-                                onChange={(e) => setCustomEnd(e.target.value)}
-                                className={`p-2 border rounded-lg text-sm ${cardBg} ${textColor} border-gray-200 dark:border-slate-600`}
-                            />
-                            <button 
-                                onClick={loadData}
-                                className="px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                            >
-                                {t('loadHistory')}
-                            </button>
-                        </div>
-                    )}
+                <div className="inline-flex p-1 rounded-xl bg-[#09110D] border border-white/[0.06] self-start sm:self-auto">
+                    {TIME_RANGES.map((r) => (
+                        <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => setTimeRange(r.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                                timeRange === r.id
+                                    ? 'bg-emerald-500 text-[#060B08] shadow'
+                                    : 'text-slate-400 hover:text-emerald-100'
+                            }`}
+                        >
+                            {t(r.labelKey)}
+                        </button>
+                    ))}
                 </div>
             </div>
 
-            {error && (
-                <div className="p-4 mb-6 bg-red-500/10 text-red-500 border border-red-500/20 rounded-lg text-sm">
-                    {error}
+            {loading && chartData.length === 0 ? (
+                <div className="h-64 flex items-center justify-center text-slate-400 text-sm gap-2.5">
+                    <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                    <span>{t('loading')}</span>
                 </div>
-            )}
-
-            {loading ? (
-                <div className={`h-80 flex items-center justify-center ${subTextColor}`}>
-                    <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mr-3"></div>
-                    {t('loading')}
-                </div>
-            ) : data.length === 0 ? (
-                <div className={`h-80 flex items-center justify-center ${subTextColor} ${cardBg} rounded-lg border border-dashed`}>
-                    {t('noData')}
+            ) : chartData.length < 2 ? (
+                <div className="h-60 kalaa-well flex flex-col items-center justify-center text-center px-6 text-slate-400 gap-2">
+                    <Radio className="w-6 h-6 text-emerald-400 animate-pulse" />
+                    <p className="text-sm font-medium text-emerald-100">{t('collectingTelemetry')}</p>
                 </div>
             ) : (
-                <div className="space-y-8">
-                    {/* pH & EC Chart */}
-                    <div className="h-80">
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className={`text-sm font-semibold ${textColor}`}>{t('nutrientSolution')}</h3>
-                            <div className="flex gap-4 text-xs font-medium">
-                                <span className="flex items-center gap-1 text-rose-500"><span className="w-2 h-2 rounded-full bg-rose-500"></span> pH Dose Event</span>
-                                <span className="flex items-center gap-1 text-cyan-500"><span className="w-2 h-2 rounded-full bg-cyan-500"></span> EC Dose Event</span>
+                <div className="space-y-6">
+                    {/* Water Chemistry AreaChart (pH & EC) */}
+                    <div>
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                {t('nutrientSolution')}
+                            </h3>
+                            <div className="flex items-center gap-3 text-[11px] font-medium">
+                                <span className="flex items-center gap-1.5 text-violet-300">
+                                    <span className="w-2 h-2 rounded-full bg-violet-400" /> pH
+                                </span>
+                                <span className="flex items-center gap-1.5 text-cyan-300">
+                                    <span className="w-2 h-2 rounded-full bg-cyan-400" /> EC (mS/cm)
+                                </span>
                             </div>
                         </div>
-                        <ResponsiveContainer width="100%" height="100%">
-                            <ComposedChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
-                                <XAxis dataKey="timeLabel" tick={{fontSize: 12, fill: isDark ? '#94a3b8' : '#6b7280'}} minTickGap={30} />
-                                <YAxis yAxisId="left" domain={['auto', 'auto']} tick={{fontSize: 12, fill: isDark ? '#94a3b8' : '#6b7280'}} />
-                                <YAxis yAxisId="right" orientation="right" domain={['auto', 'auto']} tick={{fontSize: 12, fill: isDark ? '#94a3b8' : '#6b7280'}} />
-                                <Tooltip content={<CustomTooltip />} />
-                                <Legend wrapperStyle={{ paddingTop: '10px' }} />
-                                
-                                <Line yAxisId="left" type="monotone" dataKey="ph" name={t('phLevel')} stroke="#10b981" strokeWidth={3} dot={false} activeDot={{r: 6}} />
-                                <Line yAxisId="right" type="monotone" dataKey="ec" name={t('plantFoodNutrients')} stroke="#3b82f6" strokeWidth={3} dot={false} activeDot={{r: 6}} />
-                                
-                                {/* Overlay markers for dosing events */}
-                                <Scatter yAxisId="left" dataKey="phDoseMarker" name="pH Dose" fill="#f43f5e" shape="circle" stroke="#fff" strokeWidth={isDark?0:1} />
-                                <Scatter yAxisId="right" dataKey="ecDoseMarker" name="EC Dose" fill="#06b6d4" shape="triangle" stroke="#fff" strokeWidth={isDark?0:1} />
-                            </ComposedChart>
-                        </ResponsiveContainer>
+                        <div className="h-64 w-full" dir="ltr">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+                                    <defs>
+                                        <linearGradient id="kalaaPhGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#A78BFA" stopOpacity={0.35} />
+                                            <stop offset="95%" stopColor="#A78BFA" stopOpacity={0} />
+                                        </linearGradient>
+                                        <linearGradient id="kalaaEcGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#22D3EE" stopOpacity={0.35} />
+                                            <stop offset="95%" stopColor="#22D3EE" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.06)" />
+                                    <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} minTickGap={28} />
+                                    <YAxis yAxisId="left" domain={['auto', 'auto']} tick={{ fontSize: 11, fill: '#A78BFA' }} axisLine={false} tickLine={false} />
+                                    <YAxis yAxisId="right" orientation="right" domain={['auto', 'auto']} tick={{ fontSize: 11, fill: '#22D3EE' }} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<CustomTooltip />} />
+                                    <Area yAxisId="left" type="monotone" dataKey="ph" name={t('phLevel')} stroke="#A78BFA" strokeWidth={2.5} fill="url(#kalaaPhGrad)" dot={false} isAnimationActive={false} />
+                                    <Area yAxisId="right" type="monotone" dataKey="ec" name={t('plantFoodNutrients')} stroke="#22D3EE" strokeWidth={2.5} fill="url(#kalaaEcGrad)" dot={false} isAnimationActive={false} />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
                     </div>
 
-                    {/* Environment Chart */}
-                    <div className="h-80">
-                        <h3 className={`text-sm font-semibold ${textColor} mb-4`}>{t('environmentAir')}</h3>
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
-                                <XAxis dataKey="timeLabel" tick={{fontSize: 12, fill: isDark ? '#94a3b8' : '#6b7280'}} minTickGap={30} />
-                                <YAxis yAxisId="left" domain={['auto', 'auto']} tick={{fontSize: 12, fill: isDark ? '#94a3b8' : '#6b7280'}} />
-                                <YAxis yAxisId="right" orientation="right" domain={['auto', 'auto']} tick={{fontSize: 12, fill: isDark ? '#94a3b8' : '#6b7280'}} />
-                                <Tooltip content={<CustomTooltip />} />
-                                <Legend wrapperStyle={{ paddingTop: '10px' }} />
-                                <Line yAxisId="left" type="monotone" dataKey="water_temp" name={t('waterTempLabel')} stroke="#ef4444" strokeWidth={2} dot={false} />
-                                <Line yAxisId="left" type="monotone" dataKey="air_temp" name={t('airTemp')} stroke="#f59e0b" strokeWidth={2} dot={false} />
-                                <Line yAxisId="right" type="monotone" dataKey="humidity" name={t('humidity')} stroke="#6366f1" strokeWidth={2} dot={false} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                    {/* Climate & Water Temp AreaChart */}
+                    <div className="pt-4 border-t border-white/[0.06]">
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <Thermometer className="w-3.5 h-3.5 text-emerald-400" />
+                                {t('environmentAir')}
+                            </h3>
+                            <div className="flex items-center gap-3 text-[11px] font-medium">
+                                <span className="flex items-center gap-1.5 text-emerald-300">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400" /> {t('waterTempLabel')}
+                                </span>
+                                <span className="flex items-center gap-1.5 text-amber-300">
+                                    <span className="w-2 h-2 rounded-full bg-amber-400" /> {t('airTemp')}
+                                </span>
+                            </div>
+                        </div>
+                        <div className="h-52 w-full" dir="ltr">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+                                    <defs>
+                                        <linearGradient id="kalaaWaterGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#10B981" stopOpacity={0.35} />
+                                            <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                                        </linearGradient>
+                                        <linearGradient id="kalaaAirGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.25} />
+                                            <stop offset="95%" stopColor="#F59E0B" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.06)" />
+                                    <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} minTickGap={28} />
+                                    <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<CustomTooltip />} />
+                                    <Area type="monotone" dataKey="water_temp" name={t('waterTempLabel')} stroke="#10B981" strokeWidth={2.2} fill="url(#kalaaWaterGrad)" dot={false} isAnimationActive={false} />
+                                    <Area type="monotone" dataKey="air_temp" name={t('airTemp')} stroke="#F59E0B" strokeWidth={2} fill="url(#kalaaAirGrad)" dot={false} isAnimationActive={false} />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
                     </div>
                 </div>
             )}

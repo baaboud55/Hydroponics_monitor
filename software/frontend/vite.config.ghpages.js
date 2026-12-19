@@ -17,7 +17,7 @@ export default defineConfig({
                 name: 'Kalaa Smart Hydroponics',
                 short_name: 'Kalaa',
                 description: 'Kalaa (كلأ) — Automated smart home hydroponics system',
-                theme_color: '#0f172a',
+                theme_color: '#060B08',
                 icons: []
             }
         })

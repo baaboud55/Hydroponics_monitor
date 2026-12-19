@@ -52,21 +52,21 @@ export function normalizeState(raw = {}) {
 function getDemoState() {
     const jitter = (base, span) => Number((base + (Math.random() - 0.5) * span).toFixed(2));
     return normalizeState({
-        firmware_version: '2.0.10-demo',
-        ph: jitter(6.0, 0.08),
-        ec: jitter(1.25, 0.06),
-        water_temp: jitter(21.4, 0.3),
-        air_temp: jitter(23.8, 0.4),
+        firmware_version: '2.0.11-demo',
+        ph: jitter(6.02, 0.08),
+        ec: jitter(1.38, 0.06),
+        water_temp: jitter(21.2, 0.3),
+        air_temp: jitter(23.6, 0.4),
         humidity: Math.round(jitter(58, 3)),
-        water_level: 85,
-        do: jitter(7.8, 0.2),
-        vpd: jitter(1.15, 0.05),
+        water_level: 88,
+        do: jitter(7.9, 0.2),
+        vpd: jitter(1.14, 0.05),
         main_pump: true,
-        ph_mv: jitter(1542.0, 6.0),
-        ec0_mv: jitter(812.0, 5.0),
-        ec1_mv: jitter(808.0, 5.0),
+        ph_mv: jitter(1542.0, 5.0),
+        ec0_mv: jitter(812.0, 4.0),
+        ec1_mv: jitter(808.0, 4.0),
         sensor_health: { ph_ok: true, ec_ok: true, temp_ok: true },
-        daily_dose_ml: { ph: 4.2, ec: 18.5 },
+        daily_dose_ml: { ph: 4.5, ec: 22.0 },
         pumps: [
             { id: 0, speed: 0, is_dosing: false, flow_rate_ml_s: 1.2 },
             { id: 1, speed: 0, is_dosing: false, flow_rate_ml_s: 1.2 },
@@ -74,10 +74,10 @@ function getDemoState() {
             { id: 3, speed: 0, is_dosing: false, flow_rate_ml_s: 1.0 }
         ],
         automation_config: {
-            targets: { ph: 6.0, ec: 1.2 },
-            tolerances: { ph: 0.2, ec: 0.1 },
+            targets: { ph: 6.0, ec: 1.4 },
+            tolerances: { ph: 0.2, ec: 0.15 },
             enabled: { ph: true, ec: true },
-            active_crop: ''
+            active_crop: 'lettuce'
         }
     });
 }

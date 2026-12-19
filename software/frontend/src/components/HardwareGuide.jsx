@@ -1,190 +1,244 @@
-import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Droplets, Activity, Cpu } from 'lucide-react';
+import React from 'react';
+import {
+    ShieldAlert,
+    Cpu,
+    CheckCircle2,
+    Droplets,
+    Zap,
+    AlertTriangle
+} from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
-const GUIDE_STEPS = [
-    {
-        id: 'sensors',
-        title: 'Place the Sensors',
-        description: 'Put the two sensors (pH and Nutrients) directly into your water tank. Make sure they are in moving water, but not right where new liquids pour in, so they get accurate readings.',
-        image: `${import.meta.env.BASE_URL}hardware_sensors.jpg`,
-        icon: Droplets,
-        tips: ['Always keep the tips underwater.', 'Follow the calibration steps before using them for the first time.']
-    },
-    {
-        id: 'pumps',
-        title: 'Connect the Pumps',
-        description: 'Place the small pumps above your water tank. Hook the input tubes to your nutrient and pH bottles, and put the output tubes so they empty directly into the tank.',
-        image: `${import.meta.env.BASE_URL}hardware_pumps.jpg`,
-        icon: Activity,
-        tips: ['Use the little check valves so water doesn\'t flow backward.', 'Make sure all the tubes are pushed on tightly.']
-    },
-    {
-        id: 'hub',
-        title: 'Mount the Control Box',
-        description: 'Attach the main white smart box to a wall near your plants, high enough to stay completely dry. Plug in the sensors, the pumps, and the power cord.',
-        image: `${import.meta.env.BASE_URL}hardware_hub.jpg`,
-        icon: Cpu,
-        tips: ['The green ring means it is connected and ready.', 'Make sure your home Wi-Fi reaches the box.']
-    }
-];
+export default function HardwareGuide() {
+    const { t } = useLanguage();
 
-export default function HardwareGuide({ onNavigate }) {
-    const { t, lang } = useLanguage();
-    const [currentStep, setCurrentStep] = useState(0);
-    const [failedImages, setFailedImages] = useState({});
-
-    const translatedSteps = GUIDE_STEPS.map((step, idx) => ({
-        ...step,
-        title: t(`step${idx + 1}Title`),
-        description: t(`step${idx + 1}Desc`),
-    }));
-
-    const step = translatedSteps[currentStep];
-
-    const isFirstStep = currentStep === 0;
-    const isLastStep = currentStep === GUIDE_STEPS.length - 1;
-
-    const nextStep = () => {
-        if (!isLastStep) setCurrentStep(curr => curr + 1);
-    };
-
-    const prevStep = () => {
-        if (!isFirstStep) setCurrentStep(curr => curr - 1);
-    };
+    const checklist = [
+        {
+            num: '01',
+            title: t('step1Title'),
+            desc: t('step1Desc'),
+            tips: [t('tip1_1'), t('tip1_2')]
+        },
+        {
+            num: '02',
+            title: t('step2Title'),
+            desc: t('step2Desc'),
+            tips: [t('tip2_1'), t('tip2_2')]
+        },
+        {
+            num: '03',
+            title: t('step3Title'),
+            desc: t('step3Desc'),
+            tips: [t('tip3_1'), t('tip3_2')]
+        }
+    ];
 
     return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
-            {/* Header */}
-            <header className="p-6 border-b border-slate-800/50 flex items-center justify-between">
-                <button
-                    onClick={() => onNavigate('main-menu')}
-                    className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
-                >
-                    <ArrowLeft className="w-5 h-5 transform rtl:-scale-x-100" />
-                    <span>{t('backToMenu')}</span>
-                </button>
-                <div className="text-sm font-medium text-slate-500">
-                    {t('installationGuide')}
-                </div>
-            </header>
-
-            {/* Main Layout */}
-            <main className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto">
-
-                {/* Left: Illustration Area */}
-                <div className="flex-1 p-8 lg:p-12 flex items-center justify-center relative">
-                    {/* Ambient Glow behind image */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-blue-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-
-                    {/* 3D Illustration Container (with graceful on-device fallback) */}
-                    <div className="relative w-full max-w-2xl aspect-[4/3] rounded-3xl overflow-hidden border border-slate-800 shadow-2xl shadow-black/50 bg-slate-900 fade-in-image flex items-center justify-center" key={step.id}>
-                        {!failedImages[step.id] ? (
-                            <img
-                                src={step.image}
-                                alt={step.title}
-                                onError={() => setFailedImages(prev => ({ ...prev, [step.id]: true }))}
-                                className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-500"
-                            />
-                        ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800/80 to-emerald-950/50 flex flex-col items-center justify-center p-10 text-center gap-4">
-                                <div className="w-20 h-20 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                                    <step.icon className="w-10 h-10" />
-                                </div>
-                                <span className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
-                                    {t('brandName')} • {t('step')} {currentStep + 1}
-                                </span>
-                                <h3 className="text-2xl font-bold text-white">{step.title}</h3>
-                            </div>
-                        )}
+        <div className="space-y-5 text-start animate-kalaa-in">
+            {/* Offline Port Map SVG Diagram */}
+            <div className="kalaa-card p-5 sm:p-6 space-y-5">
+                <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+                        <Cpu className="w-4 h-4" />
+                    </div>
+                    <div>
+                        <h2 className="text-base sm:text-lg font-bold text-emerald-50">
+                            {t('wiringTitle')}
+                        </h2>
+                        <p className="text-xs text-slate-400">{t('wiringSub')}</p>
                     </div>
                 </div>
 
-                {/* Right: Text & Controls Area */}
-                <div className="w-full lg:w-[450px] p-8 lg:p-12 lg:border-s lg:border-slate-800/50 flex flex-col justify-center bg-slate-900/20 text-start">
+                {/* Pure SVG Offline Controller Schematic */}
+                <div className="kalaa-well p-4 sm:p-5 overflow-x-auto" dir="ltr">
+                    <svg
+                        viewBox="0 0 720 265"
+                        className="w-full min-w-[540px] h-auto"
+                        role="img"
+                        aria-label="Kalaa Controller Port Map"
+                    >
+                        {/* Controller PCB Outline */}
+                        <rect
+                            x="14"
+                            y="14"
+                            width="692"
+                            height="237"
+                            rx="20"
+                            fill="#060B08"
+                            stroke="rgba(16,185,129,0.35)"
+                            strokeWidth="1.5"
+                        />
 
-                    {/* Step Indicators */}
-                    <div className="flex items-center gap-3 mb-10">
-                        {GUIDE_STEPS.map((_, idx) => (
-                            <div key={idx} className={`h-1.5 rounded-full flex-1 transition-all duration-500 ${idx === currentStep ? 'bg-blue-500 w-8' : idx < currentStep ? 'bg-blue-500/40' : 'bg-slate-800'}`}></div>
+                        {/* Title Strip */}
+                        <text x="36" y="42" fill="#ECFDF5" fontSize="13" fontWeight="700" fontFamily="sans-serif">
+                            KALAA CONTROLLER HUB · REV 2.0
+                        </text>
+                        <text x="580" y="42" fill="#34D399" fontSize="11" fontWeight="600" fontFamily="monospace">
+                            12V DC INPUT
+                        </text>
+                        <line x1="32" y1="54" x2="688" y2="54" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+                        {/* Left Block: Sensor Inputs */}
+                        <text x="36" y="76" fill="#94A3B8" fontSize="10" fontWeight="700" fontFamily="sans-serif">
+                            SENSOR INPUTS (ISOLATED)
+                        </text>
+                        {[
+                            { y: 88, name: 'pH Probe', sub: 'BNC · Analog', color: '#A78BFA' },
+                            { y: 126, name: 'EC Probe', sub: 'BNC · 2-Ch', color: '#22D3EE' },
+                            { y: 164, name: 'Water Temp', sub: 'DS18B20 · 1-Wire', color: '#34D399' },
+                            { y: 202, name: 'Air / Level', sub: 'DHT + Float', color: '#94A3B8' }
+                        ].map((s, i) => (
+                            <g key={i}>
+                                <rect
+                                    x="36"
+                                    y={s.y}
+                                    width="185"
+                                    height="30"
+                                    rx="8"
+                                    fill="#0D1712"
+                                    stroke="rgba(255,255,255,0.1)"
+                                />
+                                <circle cx="52" cy={s.y + 15} r="4.5" fill={s.color} />
+                                <text x="66" y={s.y + 14} fill="#ECFDF5" fontSize="11" fontWeight="600" fontFamily="sans-serif">
+                                    {s.name}
+                                </text>
+                                <text x="66" y={s.y + 25} fill="#64748B" fontSize="9" fontFamily="monospace">
+                                    {s.sub}
+                                </text>
+                            </g>
                         ))}
+
+                        {/* Middle Block: Dedicated Dosing Pump Screw Terminals */}
+                        <text x="250" y="76" fill="#94A3B8" fontSize="10" fontWeight="700" fontFamily="sans-serif">
+                            DEDICATED 2-PIN PUMP TERMINALS
+                        </text>
+                        {[
+                            { x: 250, y: 88, id: 'P0', name: 'Nutrient A', color: '#34D399' },
+                            { x: 368, y: 88, id: 'P1', name: 'Nutrient B', color: '#22D3EE' },
+                            { x: 250, y: 164, id: 'P2', name: 'pH Down', color: '#A78BFA' },
+                            { x: 368, y: 164, id: 'P3', name: 'Aux Pump', color: '#94A3B8' }
+                        ].map((p, i) => (
+                            <g key={i}>
+                                <rect
+                                    x={p.x}
+                                    y={p.y}
+                                    width="106"
+                                    height="64"
+                                    rx="10"
+                                    fill="#0D1712"
+                                    stroke="rgba(16,185,129,0.28)"
+                                />
+                                <text x={p.x + 12} y={p.y + 20} fill={p.color} fontSize="11" fontWeight="700" fontFamily="monospace">
+                                    {p.id} · {p.name}
+                                </text>
+                                {/* Isolated 2-pin screw terminals (+ / -) */}
+                                <circle cx={p.x + 34} cy={p.y + 44} r="8" fill="#060B08" stroke={p.color} strokeWidth="1.5" />
+                                <text x={p.x + 31} y={p.y + 47.5} fill={p.color} fontSize="10" fontWeight="700" fontFamily="monospace">+</text>
+                                <circle cx={p.x + 70} cy={p.y + 44} r="8" fill="#060B08" stroke="#64748B" strokeWidth="1.5" />
+                                <text x={p.x + 67} y={p.y + 47.5} fill="#94A3B8" fontSize="10" fontWeight="700" fontFamily="monospace">-</text>
+                            </g>
+                        ))}
+
+                        {/* Right Block: Main Pump 0.5A Limit + Power */}
+                        <text x="502" y="76" fill="#F59E0B" fontSize="10" fontWeight="700" fontFamily="sans-serif">
+                            MAIN PUMP PORT (≤ 0.5A)
+                        </text>
+                        <rect
+                            x="502"
+                            y="88"
+                            width="186"
+                            height="76"
+                            rx="12"
+                            fill="rgba(245,158,11,0.08)"
+                            stroke="rgba(245,158,11,0.45)"
+                            strokeWidth="1.5"
+                        />
+                        <text x="516" y="110" fill="#FCD34D" fontSize="12" fontWeight="700" fontFamily="sans-serif">
+                            Main Circulation
+                        </text>
+                        <text x="516" y="128" fill="#FDE68A" fontSize="10" fontFamily="monospace">
+                            MAX LOAD: 12V DC · 0.5A
+                        </text>
+                        <text x="516" y="146" fill="#94A3B8" fontSize="9.5" fontFamily="sans-serif">
+                            Use ext. relay for AC pumps
+                        </text>
+
+                        {/* Aux Relays Box */}
+                        <rect
+                            x="502"
+                            y="176"
+                            width="186"
+                            height="56"
+                            rx="12"
+                            fill="#0D1712"
+                            stroke="rgba(255,255,255,0.1)"
+                        />
+                        <text x="516" y="198" fill="#ECFDF5" fontSize="11" fontWeight="700" fontFamily="sans-serif">
+                            Expansion Bus
+                        </text>
+                        <text x="516" y="216" fill="#64748B" fontSize="9.5" fontFamily="monospace">
+                            S0–S7 Valves · P0–P5 Aux
+                        </text>
+                    </svg>
+                </div>
+
+                {/* Critical Safety Rules */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
+                        <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                        <div>
+                            <h3 className="text-sm font-bold text-amber-200">
+                                {t('mainPumpRuleTitle')}
+                            </h3>
+                            <p className="text-xs text-amber-100/80 mt-1 leading-relaxed">
+                                {t('mainPumpRuleDesc')}
+                            </p>
+                        </div>
                     </div>
 
-                    {/* Step Content */}
-                    <div className="fade-in-text" key={`text-${step.id}`}>
-                        <div className="text-blue-400 font-semibold tracking-wide text-xs uppercase mb-3">
-                            {t('step')} {currentStep + 1} {t('of')} {GUIDE_STEPS.length}
+                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-3">
+                        <ShieldAlert className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                        <div>
+                            <h3 className="text-sm font-bold text-emerald-200">
+                                {t('dedicatedTerminalsTitle')}
+                            </h3>
+                            <p className="text-xs text-emerald-100/80 mt-1 leading-relaxed">
+                                {t('dedicatedTerminalsDesc')}
+                            </p>
                         </div>
-                        <h1 className="text-3xl font-bold mb-4 text-white">
-                            {step.title}
-                        </h1>
-                        <p className="text-slate-400 leading-relaxed mb-8">
-                            {step.description}
-                        </p>
-
-                        {/* Tips Section */}
-                        <div className="bg-slate-900 border border-slate-700 rounded-xl p-5 mb-10">
-                            <h4 className="text-sm font-semibold text-slate-300 mb-3 flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                                {lang === 'en' ? 'Pro Tips' : 'نصائح هامة'}
-                            </h4>
-                            <ul className="space-y-2">
-                                {step.tips.map((tip, idx) => (
-                                    <li key={idx} className="text-sm text-slate-500 flex items-start gap-2">
-                                        <span className="text-slate-700 mt-0.5">•</span>
-                                        {/* Translated Tips */}
-                                        <span className="text-start">{t(`tip${currentStep + 1}_${idx + 1}`)}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Navigation Buttons */}
-                    <div className="flex items-center gap-4 mt-auto pt-6">
-                        <button
-                            onClick={prevStep}
-                            disabled={isFirstStep}
-                            className={`flex-1 py-3 px-4 rounded-xl font-medium transition-all ${isFirstStep ? 'bg-slate-900 text-slate-600 cursor-not-allowed' : 'bg-slate-800 text-white hover:bg-slate-700'}`}
-                        >
-                            {lang === 'en' ? 'Previous' : 'السابق'}
-                        </button>
-
-                        {isLastStep ? (
-                            <button
-                                onClick={() => onNavigate('main-menu')}
-                                className="flex-1 py-3 px-4 rounded-xl font-medium bg-emerald-500 text-white hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
-                            >
-                                {t('completeSetup')} <CheckCircle2 className="w-4 h-4" />
-                            </button>
-                        ) : (
-                            <button
-                                onClick={nextStep}
-                                className="flex-1 py-3 px-4 rounded-xl font-medium bg-blue-600 text-white hover:bg-blue-500 transition-all flex rtl:flex-row flex-row-reverse items-center justify-center gap-2 shadow-lg shadow-blue-500/20"
-                            >
-                                <ArrowRight className="w-4 h-4 transform rtl:-scale-x-100" /> {t('nextStep')}
-                            </button>
-                        )}
                     </div>
                 </div>
-            </main>
+            </div>
 
-            <style>{`
-                .fade-in-image {
-                    animation: fadeInScale 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-                }
-                .fade-in-text {
-                    animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-                }
-                @keyframes fadeInScale {
-                    from { opacity: 0; transform: scale(0.98); }
-                    to { opacity: 1; transform: scale(1); }
-                }
-                @keyframes fadeUp {
-                    from { opacity: 0; transform: translateY(15px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-            `}</style>
+            {/* 3-Step Quick Installation Checklist */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {checklist.map((item, idx) => (
+                    <div key={idx} className="kalaa-card p-5 space-y-3">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                                {item.num}
+                            </span>
+                            {idx === 0 ? (
+                                <Droplets className="w-4 h-4 text-violet-400" />
+                            ) : idx === 1 ? (
+                                <Zap className="w-4 h-4 text-cyan-400" />
+                            ) : (
+                                <Cpu className="w-4 h-4 text-emerald-400" />
+                            )}
+                        </div>
+                        <h3 className="text-sm font-bold text-emerald-50">{item.title}</h3>
+                        <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
+                        <ul className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+                            {item.tips.map((tip, tidx) => (
+                                <li key={tidx} className="flex items-start gap-2 text-[11px] text-slate-300">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>{tip}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }

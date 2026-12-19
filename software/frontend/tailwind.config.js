@@ -7,8 +7,16 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Inter', 'sans-serif'],
-                serif: ['"Playfair Display"', 'serif'],
+                sans: ['"Plus Jakarta Sans"', '"Cairo"', 'system-ui', '-apple-system', 'sans-serif'],
+                arabic: ['"Cairo"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            },
+            colors: {
+                obsidian: {
+                    950: '#060B08',
+                    900: '#09110D',
+                    850: '#0D1712',
+                    800: '#122019',
+                },
             },
         },
     },
