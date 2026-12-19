@@ -1,13 +1,61 @@
 import React, { useEffect, useState } from 'react';
-import { Settings, ArrowLeft, Droplets, Activity, Thermometer, FlaskConical, BarChart2, X, AlertTriangle } from 'lucide-react';
+import { Settings, ArrowLeft, Activity, Thermometer, FlaskConical, BarChart2, X, AlertTriangle, Sparkles, Calendar, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import HistoricalData from './HistoricalData';
 import { isGithubPages } from '../services/api';
 
+const REFILL_START_KEY = 'kalaa_refill_start_date';
+const REFILL_CYCLE_DAYS = 30;
+const KALAA_SUPPORT_WHATSAPP = '966500000000';
+
+function getTodayIsoDate() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
 export default function SystemVisualizer({ plant, onBack, onTechView, systemData, isConnected }) {
-    const { t } = useLanguage();
+    const { t, lang } = useLanguage();
     const [dosing, setDosing] = useState(null);
     const [showHistory, setShowHistory] = useState(false);
+    const [showCycleEditor, setShowCycleEditor] = useState(false);
+    const [cycleStartDate, setCycleStartDate] = useState(() => {
+        try {
+            const saved = localStorage.getItem(REFILL_START_KEY);
+            if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) return saved;
+            const today = getTodayIsoDate();
+            localStorage.setItem(REFILL_START_KEY, today);
+            return today;
+        } catch {
+            return getTodayIsoDate();
+        }
+    });
+
+    const handleCycleDateChange = (isoDate) => {
+        if (!isoDate) return;
+        setCycleStartDate(isoDate);
+        try {
+            localStorage.setItem(REFILL_START_KEY, isoDate);
+        } catch {
+            // Ignore storage errors
+        }
+    };
+
+    const elapsedDays = (() => {
+        const startMs = new Date(`${cycleStartDate}T00:00:00`).getTime();
+        if (Number.isNaN(startMs)) return 0;
+        const diffDays = Math.floor((Date.now() - startMs) / (1000 * 60 * 60 * 24));
+        return Math.max(0, Math.min(REFILL_CYCLE_DAYS, diffDays));
+    })();
+    const daysRemaining = Math.max(0, REFILL_CYCLE_DAYS - elapsedDays);
+    const cycleProgressPct = Math.min(100, Math.round((elapsedDays / REFILL_CYCLE_DAYS) * 100));
+
+    const supportMessage = lang === 'ar'
+        ? `مرحباً فريق كلأ! أرغب في طلب إعادة تعبئة المغذيات/الحوافظ أو الحصول على دعم (المحصول الحالي: ${plant.name}).`
+        : `Hi Kalaa Harvest Club! I'd like to order nutrient/pod refills or get support (Active crop: ${plant.name}).`;
+    const supportUrl = `https://wa.me/${KALAA_SUPPORT_WHATSAPP}?text=${encodeURIComponent(supportMessage)}`;
 
     // Simulate dosing animation periodically based on "live" data simulation
     useEffect(() => {
@@ -44,7 +92,7 @@ export default function SystemVisualizer({ plant, onBack, onTechView, systemData
                         className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors px-3 py-1.5 rounded-full hover:bg-slate-800"
                     >
                         <Settings className="w-5 h-5" />
-                        <span className="font-medium hidden sm:inline">Hub / Settings</span>
+                        <span className="font-medium hidden sm:inline">{t('hubSettings')}</span>
                     </button>
                     <button
                         onClick={() => setShowHistory(true)}
@@ -60,12 +108,12 @@ export default function SystemVisualizer({ plant, onBack, onTechView, systemData
                         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700">
                             <AlertTriangle className="w-4 h-4 text-orange-500" />
                             <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.8)] animate-pulse"></span>
-                            <span className="text-sm font-medium tracking-wide text-orange-400">Live Demo Mode</span>
+                            <span className="text-sm font-medium tracking-wide text-orange-400">{t('liveDemoMode')}</span>
                         </div>
                     ) : (
                         <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700">
                             <span className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)] animate-pulse' : 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]'}`}></span>
-                            <span className="text-sm font-medium tracking-wide">{isConnected ? t('systemOnline') : 'Connecting...'} </span>
+                            <span className="text-sm font-medium tracking-wide">{isConnected ? t('systemOnline') : t('connecting')} </span>
                         </div>
                     )}
                 </div>
@@ -235,7 +283,86 @@ export default function SystemVisualizer({ plant, onBack, onTechView, systemData
                         </div>
                     </div>
 
-                    <div className="mt-auto pt-8">
+                    <div className="mt-auto pt-6 pb-12 space-y-4">
+                        {/* Kalaa Harvest Club — Refills & Support */}
+                        <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/70 via-slate-900/80 to-slate-900/90 border border-emerald-500/25 shadow-lg text-start">
+                            <div className="flex items-center justify-between gap-2 mb-2.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                                        <Sparkles className="w-4 h-4 text-emerald-400" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h4 className="text-xs font-bold text-white tracking-wide truncate">
+                                            {t('harvestClubTitle')}
+                                        </h4>
+                                        <p className="text-[11px] text-emerald-300/80 truncate">
+                                            {t('harvestClubSubtitle')}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCycleEditor((v) => !v)}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800/80 transition-colors shrink-0"
+                                    title={t('setCycleStart')}
+                                >
+                                    <Calendar className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            <div className="flex items-baseline justify-between gap-2 text-xs mb-1.5">
+                                <span className={`font-semibold ${daysRemaining <= 3 ? 'text-amber-300' : 'text-slate-200'}`}>
+                                    {daysRemaining === 0
+                                        ? t('refillDueNow')
+                                        : `${daysRemaining} ${t('daysUntilRefill')}`}
+                                </span>
+                                <span className="text-[11px] text-slate-400 font-mono shrink-0">
+                                    {t('dayOfCycle')} {elapsedDays}/{REFILL_CYCLE_DAYS}
+                                </span>
+                            </div>
+
+                            <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mb-3">
+                                <div
+                                    className={`h-full rounded-full transition-all duration-500 ${daysRemaining <= 3 ? 'bg-amber-400' : 'bg-emerald-400'}`}
+                                    style={{ width: `${cycleProgressPct}%` }}
+                                />
+                            </div>
+
+                            {showCycleEditor && (
+                                <div className="mb-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
+                                    <label className="block text-[11px] text-slate-400">
+                                        {t('setCycleStart')}
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="date"
+                                            value={cycleStartDate}
+                                            max={getTodayIsoDate()}
+                                            onChange={(e) => handleCycleDateChange(e.target.value)}
+                                            className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:border-emerald-500 outline-none"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCycleDateChange(getTodayIsoDate())}
+                                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-emerald-300 transition-colors shrink-0"
+                                        >
+                                            {t('resetCycleBtn')}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <a
+                                href={supportUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full py-2 px-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition-all flex items-center justify-center gap-2 shadow-sm"
+                            >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>{t('orderRefillCta')}</span>
+                            </a>
+                        </div>
+
                         <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 flex items-start gap-3">
                             <Settings className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                             <p className="text-xs text-slate-400 leading-relaxed">

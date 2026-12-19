@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { Sprout, ArrowRight, Settings, Droplets, Droplet, Leaf, Activity } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -50,6 +50,8 @@ const LeaderLine = ({ d, text, subtext, icon: Icon, progress, side = 'left' }) =
 
 export default function MainMenu({ onNavigate }) {
     const { t } = useLanguage();
+    const [homieImgFailed, setHomieImgFailed] = useState(false);
+    const [lifestyleImgFailed, setLifestyleImgFailed] = useState(false);
     
     // --- Scroll Math ---
     const targetRef = useRef(null);
@@ -92,16 +94,27 @@ export default function MainMenu({ onNavigate }) {
                     {/* Background Soft Glow */}
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-white rounded-full blur-[100px] pointer-events-none opacity-80" />
 
-                    {/* Central Product Image */}
+                    {/* Central Product Image (with graceful on-device fallback) */}
                     <motion.div 
                         style={{ scale: imageScale, y: imageY }}
                         className="relative z-10 w-[70%] md:w-[80%] max-w-[500px] drop-shadow-2xl -mt-6 md:mt-0"
                     >
-                        <img 
-                            src={homieImg} 
-                            alt="HydroMonitor A-Frame System" 
-                            className="w-full object-contain drop-shadow-2xl"
-                        />
+                        {!homieImgFailed ? (
+                            <img 
+                                src={homieImg} 
+                                alt="Kalaa A-Frame Hydroponic System" 
+                                onError={() => setHomieImgFailed(true)}
+                                className="w-full object-contain drop-shadow-2xl"
+                            />
+                        ) : (
+                            <div className="w-full aspect-square rounded-[2.5rem] bg-gradient-to-br from-[#eef4e8] via-white to-[#e3edd8] border border-[#87A96B]/30 shadow-2xl flex flex-col items-center justify-center p-10 text-center">
+                                <div className="w-24 h-24 rounded-3xl bg-[#87A96B]/15 border border-[#87A96B]/30 flex items-center justify-center mb-6">
+                                    <Sprout className="w-12 h-12 text-[#87A96B]" />
+                                </div>
+                                <span className="font-serif text-4xl font-bold text-[#1A1A1A] mb-2">{t('brandName')}</span>
+                                <span className="text-sm text-[#666666]">{t('smartGrowing')}</span>
+                            </div>
+                        )}
                     </motion.div>
 
                     {/* --- LAYER 1: HERO TEXT --- */}
@@ -110,7 +123,7 @@ export default function MainMenu({ onNavigate }) {
                         className="absolute inset-x-0 top-[8%] flex flex-col items-center text-center px-6 z-20 pointer-events-none"
                     >
                         <span className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#87A96B]/10 text-[#87A96B] text-sm font-semibold tracking-wide">
-                            <Leaf className="w-4 h-4" /> Sustainable Living
+                            <Leaf className="w-4 h-4" /> {t('brandName')} • {t('smartGrowing')}
                         </span>
                         <h1 className="text-6xl md:text-8xl font-serif font-bold text-[#1A1A1A] tracking-tight leading-tight">
                             {t('heroTitle1')} <br />
@@ -166,11 +179,24 @@ export default function MainMenu({ onNavigate }) {
                         transition={{ duration: 1, ease: "easeOut" }}
                         className="relative rounded-[2.5rem] overflow-hidden shadow-2xl bg-[#f0f0f0] aspect-[4/5] lg:aspect-square flex items-center justify-center"
                     >
-                        <img 
-                            src={lifestyleImg} 
-                            alt="Farm to kitchen lifestyle" 
-                            className="absolute inset-0 w-full h-full object-cover"
-                        />
+                        {!lifestyleImgFailed ? (
+                            <img 
+                                src={lifestyleImg} 
+                                alt="Kalaa farm to kitchen lifestyle" 
+                                onError={() => setLifestyleImgFailed(true)}
+                                className="absolute inset-0 w-full h-full object-cover"
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-[#eef4e8] via-[#f9f9f7] to-[#dfebd4] flex flex-col items-center justify-center p-10 text-center gap-4">
+                                <div className="flex items-center gap-4 text-[#87A96B]">
+                                    <Droplets className="w-10 h-10" />
+                                    <Sprout className="w-14 h-14" />
+                                    <Leaf className="w-10 h-10" />
+                                </div>
+                                <p className="font-serif text-3xl font-bold text-[#1A1A1A]">{t('brandName')}</p>
+                                <p className="text-sm text-[#666666] max-w-xs">{t('heroSub')}</p>
+                            </div>
+                        )}
                     </motion.div>
 
                     <motion.div 

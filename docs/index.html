@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HydroMonitor — Smart Home Plant Care</title>
+    <title>Kalaa (كلأ) — Smart Hydroponics, Zero Effort | زراعة مائية ذكية، بدون عناء</title>
     <meta name="description"
-        content="HydroMonitor is an easy-to-use smart system for growing plants at home. It automatically watches your plants and feeds them so they grow perfectly." />
+        content="Kalaa (كلأ) is Saudi Arabia's automated smart hydroponics system with 24/7 pH & EC auto-dosing, Arabic-first control, and local KSA fulfillment." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
     <style>
         *,
@@ -23,14 +24,20 @@
         :root {
             --green: #22c55e;
             --green-d: #16a34a;
+            --emerald: #10b981;
             --teal: #14b8a6;
-            --blue: #3b82f6;
-            --bg: #060d0a;
-            --surface: #0d1f17;
-            --card: #112118;
-            --border: #1e3a2a;
-            --muted: #6b9a7a;
-            --text: #e8f5ee;
+            --gold: #eab308;
+            --bg: #050c08;
+            --surface: #0b1811;
+            --card: #0f2017;
+            --card-alt: #13281d;
+            --border: #1d3a2a;
+            --border-bright: rgba(34, 197, 94, 0.35);
+            --muted: #8ab097;
+            --text: #eef7f1;
+            --wa: #25d366;
+            --wa-d: #1ebe5b;
+            --radius: 18px;
         }
 
         html {
@@ -38,166 +45,287 @@
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
             overflow-x: hidden;
+            line-height: 1.6;
         }
 
-        /* ── NAVBAR ─────────────────────────────────── */
+        html[dir="rtl"] body {
+            font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        /* ── NAVBAR ─────────────────────────────────────────── */
         nav {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
             z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 1rem 2rem;
-            background: rgba(6, 13, 10, 0.80);
-            backdrop-filter: blur(14px);
+            background: rgba(5, 12, 8, 0.85);
+            backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--border);
         }
 
-        .nav-logo {
+        .nav-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0.85rem 1.5rem;
             display: flex;
             align-items: center;
-            gap: 0.6rem;
-            font-weight: 700;
-            font-size: 1.1rem;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            text-decoration: none;
+            color: var(--text);
+            font-weight: 800;
+            font-size: 1.15rem;
             letter-spacing: -0.02em;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(20, 184, 166, 0.15));
+            border: 1px solid var(--border-bright);
+            display: grid;
+            place-items: center;
+        }
+
+        .brand-sub {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--green);
+            padding-inline-start: 0.35rem;
+            border-inline-start: 1px solid var(--border);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .nav-links a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
             color: var(--text);
         }
 
-        .nav-dot {
-            width: 10px;
-            height: 10px;
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .lang-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 0.45rem 0.85rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .lang-toggle:hover {
+            border-color: var(--green);
+            background: var(--card-alt);
+        }
+
+        .nav-demo {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: var(--text);
+            background: transparent;
+            border: 1px solid var(--border);
+            font-size: 0.84rem;
+            font-weight: 600;
+            padding: 0.48rem 0.95rem;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .nav-demo:hover {
+            border-color: var(--green);
+            background: rgba(34, 197, 94, 0.08);
+        }
+
+        .nav-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--wa);
+            color: #04130a;
+            font-weight: 700;
+            font-size: 0.84rem;
+            padding: 0.5rem 1rem;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .nav-cta:hover {
+            background: var(--wa-d);
+            transform: translateY(-1px);
+        }
+
+        /* ── HERO ───────────────────────────────────────────── */
+        .hero {
+            position: relative;
+            padding: 7.5rem 1.5rem 4.5rem;
+            max-width: 1180px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.12fr 0.88fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .hero-glow {
+            position: fixed;
+            top: -15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 820px;
+            height: 820px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.12) 0%, transparent 68%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.32);
+            color: var(--green);
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 0.38rem 0.95rem;
+            border-radius: 999px;
+            margin-bottom: 1.4rem;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             background: var(--green);
             box-shadow: 0 0 10px var(--green);
             animation: pulse 2s infinite;
         }
 
-        .nav-cta {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            background: var(--green);
-            color: #fff;
-            font-weight: 600;
-            font-size: 0.85rem;
-            padding: 0.5rem 1.1rem;
-            border-radius: 8px;
-            text-decoration: none;
-            transition: background 0.2s, transform 0.15s;
-        }
-
-        .nav-cta:hover {
-            background: var(--green-d);
-            transform: translateY(-1px);
-        }
-
-        /* ── HERO ───────────────────────────────────── */
-        .hero {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 7rem 2rem 5rem;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .hero-glow {
-            position: absolute;
-            top: -10%;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 700px;
-            height: 700px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(34, 197, 94, 0.13) 0%, transparent 70%);
-            pointer-events: none;
-        }
-
-        .hero-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: rgba(34, 197, 94, 0.12);
-            border: 1px solid rgba(34, 197, 94, 0.3);
-            color: var(--green);
-            font-size: 0.78rem;
-            font-weight: 600;
-            padding: 0.35rem 0.9rem;
-            border-radius: 999px;
-            margin-bottom: 1.8rem;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
         h1 {
-            font-size: clamp(2.8rem, 6vw, 5rem);
-            font-weight: 800;
-            line-height: 1.08;
-            letter-spacing: -0.04em;
-            background: linear-gradient(135deg, #e8f5ee 40%, #22c55e);
+            font-size: clamp(2.35rem, 4.6vw, 3.85rem);
+            font-weight: 900;
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #ffffff 35%, #4ade80 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
-            margin-bottom: 1.4rem;
+            margin-bottom: 1.25rem;
+        }
+
+        html[dir="rtl"] h1 {
+            letter-spacing: 0;
+            line-height: 1.22;
         }
 
         .hero-sub {
-            max-width: 600px;
-            margin: 0 auto 2.8rem;
-            font-size: 1.15rem;
-            line-height: 1.7;
+            font-size: 1.08rem;
             color: var(--muted);
+            line-height: 1.75;
+            margin-bottom: 2rem;
+            max-width: 560px;
         }
 
         .cta-group {
             display: flex;
-            gap: 1rem;
-            justify-content: center;
             flex-wrap: wrap;
+            gap: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .btn-wa {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            background: var(--wa);
+            color: #03150a;
+            font-weight: 800;
+            font-size: 0.98rem;
+            padding: 0.92rem 1.65rem;
+            border-radius: 12px;
+            text-decoration: none;
+            box-shadow: 0 8px 30px rgba(37, 211, 102, 0.28);
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+        }
+
+        .btn-wa:hover {
+            background: var(--wa-d);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 36px rgba(37, 211, 102, 0.42);
         }
 
         .btn-primary {
             display: inline-flex;
             align-items: center;
-            gap: 0.6rem;
+            justify-content: center;
+            gap: 0.55rem;
             background: var(--green);
-            color: #fff;
-            font-weight: 700;
-            font-size: 1rem;
-            padding: 0.9rem 2rem;
+            color: #03150a;
+            font-weight: 800;
+            font-size: 0.98rem;
+            padding: 0.92rem 1.6rem;
             border-radius: 12px;
             text-decoration: none;
-            box-shadow: 0 0 30px rgba(34, 197, 94, 0.35);
-            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            transition: background 0.2s, transform 0.15s;
         }
 
         .btn-primary:hover {
             background: var(--green-d);
+            color: #fff;
             transform: translateY(-2px);
-            box-shadow: 0 0 45px rgba(34, 197, 94, 0.5);
         }
 
         .btn-secondary {
             display: inline-flex;
             align-items: center;
-            gap: 0.6rem;
-            background: transparent;
+            justify-content: center;
+            gap: 0.55rem;
+            background: var(--card);
             border: 1px solid var(--border);
             color: var(--text);
             font-weight: 600;
-            font-size: 1rem;
-            padding: 0.9rem 2rem;
+            font-size: 0.96rem;
+            padding: 0.92rem 1.5rem;
             border-radius: 12px;
             text-decoration: none;
             transition: border-color 0.2s, background 0.2s;
@@ -205,231 +333,468 @@
 
         .btn-secondary:hover {
             border-color: var(--green);
-            background: rgba(34, 197, 94, 0.06);
+            background: var(--card-alt);
         }
 
-        /* ── METRICS STRIP ──────────────────────────── */
-        .metrics {
+        .hero-proof {
             display: flex;
-            justify-content: center;
             flex-wrap: wrap;
-            gap: 2rem;
-            padding: 0 2rem 5rem;
-        }
-
-        .metric {
-            text-align: center;
-        }
-
-        .metric-val {
-            font-size: 2rem;
-            font-weight: 800;
-            color: var(--green);
-        }
-
-        .metric-lbl {
-            font-size: 0.8rem;
+            gap: 1.4rem;
+            font-size: 0.85rem;
             color: var(--muted);
-            margin-top: 0.2rem;
         }
 
-        /* ── SECTION COMMONS ────────────────────────── */
-        section {
-            padding: 5rem 2rem;
-            max-width: 1100px;
-            margin: 0 auto;
+        .hero-proof span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
         }
 
-        .section-tag {
-            font-size: 0.78rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
+        .hero-proof strong {
+            color: var(--text);
+        }
+
+        /* ── TELEMETRY PREVIEW CARD ─────────────────────────── */
+        .telemetry-card {
+            background: linear-gradient(160deg, var(--card-alt) 0%, var(--surface) 100%);
+            border: 1px solid var(--border-bright);
+            border-radius: 22px;
+            padding: 1.5rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            position: relative;
+        }
+
+        .t-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.15rem;
+        }
+
+        .t-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .t-status {
+            font-size: 0.75rem;
+            font-weight: 700;
             color: var(--green);
-            margin-bottom: 0.75rem;
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
         }
 
-        .section-title {
-            font-size: clamp(1.8rem, 4vw, 2.6rem);
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            line-height: 1.15;
+        .t-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
             margin-bottom: 1rem;
         }
 
-        .section-sub {
-            color: var(--muted);
-            font-size: 1.05rem;
-            max-width: 560px;
-            line-height: 1.7;
-        }
-
-        /* ── FEATURE GRID ───────────────────────────── */
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 1.25rem;
-            margin-top: 3.5rem;
-        }
-
-        .feature-card {
-            background: var(--card);
+        .t-metric {
+            background: rgba(5, 12, 8, 0.65);
             border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 1.8rem;
-            transition: border-color 0.25s, transform 0.2s;
+            border-radius: 14px;
+            padding: 0.9rem 1rem;
         }
 
-        .feature-card:hover {
-            border-color: rgba(34, 197, 94, 0.4);
-            transform: translateY(-3px);
+        .t-lbl {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-bottom: 0.25rem;
         }
 
-        .feature-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
+        .t-val {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .t-val span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--green);
+        }
+
+        .t-dosing-bar {
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid rgba(34, 197, 94, 0.22);
+            border-radius: 14px;
+            padding: 0.85rem 1rem;
             display: flex;
             align-items: center;
-            justify-content: center;
-            font-size: 1.3rem;
-            margin-bottom: 1.1rem;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.82rem;
         }
 
-        .icon-green {
-            background: rgba(34, 197, 94, 0.15);
+        .t-dosing-bar strong {
+            color: var(--green);
         }
 
-        .icon-teal {
-            background: rgba(20, 184, 166, 0.15);
+        /* ── SECTIONS ───────────────────────────────────────── */
+        section {
+            padding: 4.5rem 1.5rem;
+            max-width: 1180px;
+            margin: 0 auto;
         }
 
-        .icon-blue {
-            background: rgba(59, 130, 246, 0.15);
-        }
-
-        .icon-amber {
-            background: rgba(245, 158, 11, 0.15);
-        }
-
-        .icon-violet {
-            background: rgba(139, 92, 246, 0.15);
-        }
-
-        .icon-pink {
-            background: rgba(236, 72, 153, 0.15);
-        }
-
-        .feature-card h3 {
-            font-size: 1.05rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-
-        .feature-card p {
-            color: var(--muted);
-            font-size: 0.9rem;
-            line-height: 1.65;
-        }
-
-        /* ── SENSOR SHOWCASE ────────────────────────── */
-        .sensor-section {
+        .band {
             background: var(--surface);
             border-top: 1px solid var(--border);
             border-bottom: 1px solid var(--border);
         }
 
-        .sensor-section>div {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 5rem 2rem;
+        .section-head {
+            max-width: 680px;
+            margin-bottom: 2.75rem;
         }
 
-        .sensor-grid {
+        .section-tag {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--green);
+            margin-bottom: 0.55rem;
+        }
+
+        html[dir="rtl"] .section-tag {
+            letter-spacing: 0;
+        }
+
+        .section-title {
+            font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 0.75rem;
+        }
+
+        .section-sub {
+            color: var(--muted);
+            font-size: 1.02rem;
+        }
+
+        /* ── COMPARISON TABLE ───────────────────────────────── */
+        .compare-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--card);
+        }
+
+        table.compare {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 660px;
+        }
+
+        table.compare th,
+        table.compare td {
+            padding: 1.05rem 1.25rem;
+            text-align: start;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.93rem;
+        }
+
+        table.compare tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.compare th {
+            background: rgba(5, 12, 8, 0.55);
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        table.compare th.kalaa-col {
+            color: var(--green);
+            background: rgba(34, 197, 94, 0.09);
+        }
+
+        table.compare td.kalaa-col {
+            background: rgba(34, 197, 94, 0.04);
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        table.compare td.muted-col {
+            color: var(--muted);
+        }
+
+        .check {
+            color: var(--green);
+            font-weight: 800;
+            margin-inline-end: 0.35rem;
+        }
+
+        .cross {
+            color: #f87171;
+            font-weight: 700;
+            margin-inline-end: 0.35rem;
+        }
+
+        /* ── FEATURES GRID ──────────────────────────────────── */
+        .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 1rem;
-            margin-top: 3rem;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.25rem;
         }
 
-        .sensor-pill {
+        .feature-card {
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.2rem 1rem;
-            text-align: center;
+            border-radius: var(--radius);
+            padding: 1.65rem;
+            transition: border-color 0.25s, transform 0.2s;
         }
 
-        .sensor-pill .s-val {
-            font-size: 1.6rem;
+        .feature-card:hover {
+            border-color: var(--border-bright);
+            transform: translateY(-3px);
+        }
+
+        .f-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 1.25rem;
+            background: rgba(34, 197, 94, 0.13);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.06rem;
+            font-weight: 700;
+            margin-bottom: 0.45rem;
+        }
+
+        .feature-card p {
+            color: var(--muted);
+            font-size: 0.91rem;
+            line-height: 1.65;
+        }
+
+        /* ── PRICING GRID ───────────────────────────────────── */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.5rem;
+            align-items: stretch;
+        }
+
+        .price-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .price-card.featured {
+            background: linear-gradient(170deg, rgba(34, 197, 94, 0.1) 0%, var(--card) 55%);
+            border-color: var(--border-bright);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        .plan-badge {
+            display: inline-block;
+            font-size: 0.75rem;
             font-weight: 800;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            margin-bottom: 1rem;
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .plan-badge.b2b {
+            background: rgba(234, 179, 8, 0.14);
+            color: #facc15;
+            border-color: rgba(234, 179, 8, 0.35);
+        }
+
+        .price-card h3 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 0.35rem;
+        }
+
+        .plan-desc {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .price-box {
+            background: rgba(5, 12, 8, 0.55);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .price-upfront {
+            font-size: 2.15rem;
+            font-weight: 900;
+            color: var(--text);
+            line-height: 1.15;
+        }
+
+        .price-upfront small {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .price-sub {
+            margin-top: 0.45rem;
+            font-size: 0.95rem;
+            font-weight: 700;
             color: var(--green);
         }
 
-        .sensor-pill .s-lbl {
-            font-size: 0.78rem;
-            color: var(--muted);
-            margin-top: 0.2rem;
+        .plan-list {
+            list-style: none;
+            display: grid;
+            gap: 0.68rem;
+            margin-bottom: 1.8rem;
         }
 
-        .sensor-pill .s-unit {
-            font-size: 0.72rem;
-            color: var(--muted);
-        }
-
-        /* ── TECH STACK ─────────────────────────────── */
-        .tech-list {
+        .plan-list li {
             display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            margin-top: 2.5rem;
+            align-items: flex-start;
+            gap: 0.55rem;
+            font-size: 0.92rem;
+            color: var(--text);
         }
 
-        .tech-tag {
+        .plan-list li::before {
+            content: "✓";
+            color: var(--green);
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        /* ── CROPS STRIP ────────────────────────────────────── */
+        .crops-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1rem;
+        }
+
+        .crop-pill {
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 0.45rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 500;
+            border-radius: 14px;
+            padding: 1.15rem;
+            text-align: center;
+        }
+
+        .crop-emoji {
+            font-size: 1.75rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .crop-name {
+            font-weight: 700;
+            font-size: 0.96rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .crop-meta {
+            font-size: 0.78rem;
             color: var(--muted);
         }
 
-        /* ── CTA BANNER ─────────────────────────────── */
+        /* ── CTA BANNER ─────────────────────────────────────── */
         .cta-banner {
-            background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), rgba(20, 184, 166, 0.08));
-            border: 1px solid rgba(34, 197, 94, 0.25);
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), rgba(20, 184, 166, 0.08));
+            border: 1px solid var(--border-bright);
             border-radius: 24px;
-            padding: 4rem 2rem;
+            padding: 3.5rem 2rem;
             text-align: center;
-            margin: 0 2rem 5rem;
-            max-width: 1100px;
-            margin-left: auto;
-            margin-right: auto;
+            margin: 1rem auto 4.5rem;
+            max-width: 1140px;
         }
 
         .cta-banner h2 {
-            font-size: 2rem;
+            font-size: clamp(1.6rem, 3vw, 2.25rem);
             font-weight: 800;
-            margin-bottom: 1rem;
-            letter-spacing: -0.03em;
+            margin-bottom: 0.75rem;
         }
 
         .cta-banner p {
             color: var(--muted);
-            margin-bottom: 2rem;
+            max-width: 600px;
+            margin: 0 auto 1.75rem;
         }
 
-        /* ── FOOTER ─────────────────────────────────── */
+        /* ── FOOTER ─────────────────────────────────────────── */
         footer {
             border-top: 1px solid var(--border);
-            padding: 2rem;
+            padding: 2.25rem 1.5rem;
             text-align: center;
             color: var(--muted);
-            font-size: 0.85rem;
+            font-size: 0.86rem;
         }
 
-        /* ── ANIMATION ──────────────────────────────── */
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .footer-links a {
+            color: var(--muted);
+            text-decoration: none;
+        }
+
+        .footer-links a:hover {
+            color: var(--green);
+        }
+
+        /* ── FLOATING WHATSAPP ──────────────────────────────── */
+        .wa-float {
+            position: fixed;
+            bottom: 22px;
+            inset-inline-end: 22px;
+            z-index: 90;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--wa);
+            color: #03150a;
+            font-weight: 800;
+            font-size: 0.88rem;
+            padding: 0.78rem 1.15rem;
+            border-radius: 999px;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .wa-float:hover {
+            transform: translateY(-2px);
+            background: var(--wa-d);
+        }
+
         @keyframes pulse {
 
             0%,
@@ -439,231 +804,680 @@
             }
 
             50% {
-                opacity: 0.6;
-                transform: scale(0.88);
+                opacity: 0.55;
+                transform: scale(0.85);
             }
         }
 
-        @keyframes fadeUp {
-            from {
-                opacity: 0;
-                transform: translateY(24px);
+        @media (max-width: 920px) {
+            .hero {
+                grid-template-columns: 1fr;
+                padding-top: 6.5rem;
             }
 
-            to {
-                opacity: 1;
-                transform: translateY(0);
+            .pricing-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
             }
         }
 
-        .fade-up {
-            animation: fadeUp 0.7s ease both;
-        }
+        @media (max-width: 560px) {
+            .nav-demo {
+                display: none;
+            }
 
-        .fade-up-d1 {
-            animation-delay: 0.15s;
-        }
-
-        .fade-up-d2 {
-            animation-delay: 0.3s;
-        }
-
-        .fade-up-d3 {
-            animation-delay: 0.45s;
+            .brand-sub {
+                display: none;
+            }
         }
     </style>
 </head>
 
 <body>
+    <div class="hero-glow"></div>
 
     <!-- NAVBAR -->
     <nav>
-        <div class="nav-logo">
-            <span class="nav-dot"></span>
-            HydroMonitor
+        <div class="nav-inner">
+            <a href="#" class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22c4.5-2.5 7-7 7-12 0-3-2-5.5-7-8-5 2.5-7 5-7 8 0 5 2.5 9.5 7 12z" />
+                        <path d="M12 22V9" />
+                    </svg>
+                </span>
+                <span>Kalaa <span style="color:var(--green)">كلأ</span></span>
+                <span class="brand-sub" data-i18n="brandTag">Smart Hydroponics</span>
+            </a>
+
+            <div class="nav-links">
+                <a href="#compare" data-i18n="navCompare">Why Kalaa</a>
+                <a href="#features" data-i18n="navFeatures">Features</a>
+                <a href="#pricing" data-i18n="navPricing">Pricing</a>
+            </div>
+
+            <div class="nav-actions">
+                <button id="langToggle" class="lang-toggle" type="button" aria-label="Switch language">
+                    <span id="langToggleLabel">عربي</span>
+                </button>
+                <a class="nav-demo" href="./app/" data-i18n="navDemo">Live Demo</a>
+                <a class="nav-cta wa-link" data-plan="pilot" href="#" target="_blank" rel="noopener">
+                    <span data-i18n="navReserve">Reserve Pilot</span>
+                </a>
+            </div>
         </div>
-        <a class="nav-cta" href="/Hydroponics_monitor/app/">
-            Live Demo &rarr;
-        </a>
     </nav>
 
     <!-- HERO -->
-    <div class="hero">
-        <div class="hero-glow"></div>
-        <div class="hero-badge fade-up">
-            <span class="nav-dot" style="width:7px;height:7px;box-shadow:none;animation:none;"></span>
-            Automatic Plant Care
-        </div>
-        <h1 class="fade-up fade-up-d1">Smart Growing.<br />Zero Effort.</h1>
-        <p class="hero-sub fade-up fade-up-d2">
-            HydroMonitor takes the guesswork out of growing. It constantly watches your water, temperature, and plant
-            food — then automatically adds exactly what your plants need to stay perfectly healthy.
-        </p>
-        <div class="cta-group fade-up fade-up-d3">
-            <a class="btn-primary" href="/Hydroponics_monitor/app/">
-                ⚡ Launch the App
-            </a>
-            <a class="btn-secondary" href="https://github.com/baaboud55/Hydroponics_monitor" target="_blank"
-                rel="noopener">
-                View on GitHub &nearr;
-            </a>
-        </div>
-    </div>
+    <header class="hero">
+        <div>
+            <div class="hero-badge">
+                <span class="pulse-dot"></span>
+                <span data-i18n="heroBadge">Founding Pilot Batch — Saudi Arabia &amp; GCC</span>
+            </div>
 
-    <!-- METRICS -->
-    <div class="metrics">
-        <div class="metric">
-            <div class="metric-val">7</div>
-            <div class="metric-lbl">Things Watched</div>
+            <h1 data-i18n="heroTitle">Smart Hydroponics,<br />Zero Effort.</h1>
+
+            <p class="hero-sub" data-i18n="heroSub">
+                Grow pesticide-free herbs, salads, and gourmet greens inside your Saudi villa, cafe, or office.
+                Kalaa monitors water chemistry 24/7 and doses exact pH &amp; nutrients automatically—no measuring cups,
+                no guesswork.
+            </p>
+
+            <div class="cta-group">
+                <a class="btn-wa wa-link" data-plan="pilot" href="#" target="_blank" rel="noopener">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                            d="M12.03 2a9.97 9.97 0 0 0-8.48 15.23L2 22l4.9-1.5A9.97 9.97 0 1 0 12.03 2zm5.79 14.12c-.24.68-1.41 1.3-1.95 1.37-.5.07-1.13.1-1.82-.12-.42-.14-.96-.32-1.65-.62-2.9-1.26-4.79-4.19-4.94-4.38-.14-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.51-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.12.07.7-.17 1.38z" />
+                    </svg>
+                    <span data-i18n="ctaWhatsapp">Reserve Founding Pilot on WhatsApp</span>
+                </a>
+                <a class="btn-secondary" href="./app/">
+                    <span data-i18n="ctaDemo">Try Live Interactive Demo &rarr;</span>
+                </a>
+            </div>
+
+            <div class="hero-proof">
+                <span>✓ <strong data-i18n="proof1">1st Month Free Harvest Club</strong></span>
+                <span>✓ <strong data-i18n="proof2">True Auto pH + EC Dosing</strong></span>
+                <span>✓ <strong data-i18n="proof3">12-Month Hardware Warranty</strong></span>
+            </div>
         </div>
-        <div class="metric">
-            <div class="metric-val">24/7</div>
-            <div class="metric-lbl">Automatic Feeding</div>
-        </div>
-        <div class="metric">
-            <div class="metric-val">Instant</div>
-            <div class="metric-lbl">Live Updates</div>
-        </div>
-        <div class="metric">
-            <div class="metric-val">Smart</div>
-            <div class="metric-lbl">System Hub</div>
-        </div>
-        <div class="metric">
-            <div class="metric-val">App</div>
-            <div class="metric-lbl">Works on any phone</div>
-        </div>
+
+        <!-- LIVE TELEMETRY PREVIEW -->
+        <aside class="telemetry-card" aria-label="Kalaa Live Telemetry Preview">
+            <div class="t-header">
+                <div class="t-title">
+                    <span class="pulse-dot"></span>
+                    <span data-i18n="cardHeader">Kalaa Live Chemistry Guard</span>
+                </div>
+                <span class="t-status" data-i18n="cardStatus">AUTO-PILOT ACTIVE</span>
+            </div>
+
+            <div class="t-grid">
+                <div class="t-metric">
+                    <div class="t-lbl" data-i18n="lblPh">Water pH (Target 5.8–6.2)</div>
+                    <div class="t-val">6.02 <span>pH</span></div>
+                </div>
+                <div class="t-metric">
+                    <div class="t-lbl" data-i18n="lblEc">Nutrient Strength (EC)</div>
+                    <div class="t-val">1.64 <span>mS/cm</span></div>
+                </div>
+                <div class="t-metric">
+                    <div class="t-lbl" data-i18n="lblWtemp">Water Temperature</div>
+                    <div class="t-val">21.8 <span>°C</span></div>
+                </div>
+                <div class="t-metric">
+                    <div class="t-lbl" data-i18n="lblLevel">Reservoir &amp; Pump Safety</div>
+                    <div class="t-val">92% <span data-i18n="lblSafe">Protected</span></div>
+                </div>
+            </div>
+
+            <div class="t-dosing-bar">
+                <div>
+                    <strong data-i18n="dosingTitle">Auto-Dosing Engine:</strong>
+                    <span data-i18n="dosingText">3 peristaltic pumps (Nutrient A, B &amp; pH Down) on micro-pulse guard.</span>
+                </div>
+                <span>⚡</span>
+            </div>
+        </aside>
+    </header>
+
+    <!-- COMPARISON SECTION -->
+    <div class="band" id="compare">
+        <section>
+            <div class="section-head">
+                <div class="section-tag" data-i18n="cmpTag">Why Kalaa Beats Manual Towers</div>
+                <h2 class="section-title" data-i18n="cmpTitle">Stop babysitting your water chemistry.</h2>
+                <p class="section-sub" data-i18n="cmpSub">
+                    Popular imported systems like Gardyn still force you to test water with strips and pour nutrients by
+                    hand. Kalaa automates the hard science 24/7.
+                </p>
+            </div>
+
+            <div class="compare-wrap">
+                <table class="compare">
+                    <thead>
+                        <tr>
+                            <th data-i18n="cmpColFeature">Capability</th>
+                            <th class="kalaa-col" data-i18n="cmpColKalaa">Kalaa (كلأ) Smart System</th>
+                            <th data-i18n="cmpColManual">Manual Towers (e.g. Gardyn)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td data-i18n="cmpR1Label">pH &amp; Nutrient Dosing</td>
+                            <td class="kalaa-col"><span class="check">✓</span><span data-i18n="cmpR1Kalaa">True 3-pump automated pH Down + Nutrient A/B micro-dosing</span></td>
+                            <td class="muted-col"><span class="cross">✕</span><span data-i18n="cmpR1Manual">Manual measuring scoops &amp; weekly guesswork</span></td>
+                        </tr>
+                        <tr>
+                            <td data-i18n="cmpR2Label">24/7 Water Chemistry</td>
+                            <td class="kalaa-col"><span class="check">✓</span><span data-i18n="cmpR2Kalaa">Continuous ATC pH, AC-excited EC, water temp &amp; dry-run protection</span></td>
+                            <td class="muted-col"><span class="cross">✕</span><span data-i18n="cmpR2Manual">No pH/EC probes; issues spotted only after leaves wilt</span></td>
+                        </tr>
+                        <tr>
+                            <td data-i18n="cmpR3Label">Language &amp; UX</td>
+                            <td class="kalaa-col"><span class="check">✓</span><span data-i18n="cmpR3Kalaa">Arabic-first RTL + English instant web app (no app store needed)</span></td>
+                            <td class="muted-col"><span class="cross">✕</span><span data-i18n="cmpR3Manual">English-only US cloud app</span></td>
+                        </tr>
+                        <tr>
+                            <td data-i18n="cmpR4Label">Saudi Refills &amp; Support</td>
+                            <td class="kalaa-col"><span class="check">✓</span><span data-i18n="cmpR4Kalaa">Local KSA fulfillment (SAR), WhatsApp support &amp; monthly B2B technician option</span></td>
+                            <td class="muted-col"><span class="cross">✕</span><span data-i18n="cmpR4Manual">International shipping delays &amp; zero local maintenance</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
     <!-- FEATURES -->
-    <section>
-        <div class="section-tag">Features</div>
-        <h2 class="section-title">Everything you need to grow</h2>
-        <p class="section-sub">From simple daily checks to fully hands-off plant care — all in one easy app.</p>
+    <section id="features">
+        <div class="section-head">
+            <div class="section-tag" data-i18n="featTag">Engineered For Effortless Harvest</div>
+            <h2 class="section-title" data-i18n="featTitle">Lab-grade automation designed for living rooms &amp; cafes.</h2>
+            <p class="section-sub" data-i18n="featSub">
+                Built around safety interlocks, Nernst temperature-compensated sensing, and zero-mess refill packs.
+            </p>
+        </div>
 
         <div class="features-grid">
             <div class="feature-card">
-                <div class="feature-icon icon-green">🌡</div>
-                <h3>Live Plant Health</h3>
-                <p>See exactly how your plants are doing right now. Check the water temperature, plant food levels, and
-                    air quality all on your screen.</p>
+                <div class="f-icon">🧪</div>
+                <h3 data-i18n="f1Title">Automated pH &amp; EC Dosing</h3>
+                <p data-i18n="f1Desc">Precision peristaltic pumps dose Nutrient A, Nutrient B, and pH Down in controlled
+                    micro-pulses with built-in daily dose caps and mixing cooldowns.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon icon-teal">🧪</div>
-                <h3>Automatic Feeding</h3>
-                <p>The system adds tiny drops of food and balancers automatically to make sure your plants have exactly
-                    what they need to thrive.</p>
+                <div class="f-icon">🛡️</div>
+                <h3 data-i18n="f2Title">24/7 Chemistry &amp; Dry-Run Guard</h3>
+                <p data-i18n="f2Desc">Continuous water temperature compensation, float-switch pump lockout, and anomaly
+                    detection protect your roots before stress ever shows.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon icon-blue">⚙️</div>
-                <h3>Easy App Controls</h3>
-                <p>Tell the app what you want to grow, and it will set up all the complicated rules behind the scenes
-                    for you.</p>
+                <div class="f-icon">📱</div>
+                <h3 data-i18n="f3Title">Arabic-First &amp; English PWA</h3>
+                <p data-i18n="f3Desc">Control presets, inspect 7-day charts, and run 2-point guided calibrations from any
+                    phone browser in Arabic or English.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon icon-amber">📡</div>
-                <h3>Smart Wireless Hub</h3>
-                <p>The small control box mounts on your wall, talks to your Wi-Fi, and handles all the thinking to keep
-                    your system running.</p>
+                <div class="f-icon">📦</div>
+                <h3 data-i18n="f4Title">Pre-Measured Harvest Club</h3>
+                <p data-i18n="f4Desc">Bi-monthly delivery of pre-seeded pods and exact Nutrient A/B + pH Down refills
+                    shipped locally across Saudi Arabia.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon icon-violet">📊</div>
-                <h3>Growing History</h3>
-                <p>Look back at how your garden has changed over time. The app remembers every time it fed your plants.
-                </p>
+                <div class="f-icon">❄️</div>
+                <h3 data-i18n="f5Title">Built for Gulf Indoor Climates</h3>
+                <p data-i18n="f5Desc">Grow crisp greens year-round indoors even when outside temperatures hit 48°C—using
+                    up to 90% less water than soil farming.</p>
             </div>
             <div class="feature-card">
-                <div class="feature-icon icon-pink">📲</div>
-                <h3>Works Everywhere</h3>
-                <p>Use HydroMonitor on your phone, tablet, or computer. It loads instantly and doesn't require
-                    downloading anything from the app store.</p>
+                <div class="f-icon">☕</div>
+                <h3 data-i18n="f6Title">Zero-Touch Cafe &amp; Office Care</h3>
+                <p data-i18n="f6Desc">Hospitality partners get a monthly Riyadh technician visit for probe calibration,
+                    sanitation, pruning, and guaranteed lush display.</p>
             </div>
         </div>
     </section>
 
-    <!-- SENSOR SHOWCASE -->
-    <div class="sensor-section">
-        <div>
-            <div class="section-tag">Current Conditions</div>
-            <h2 class="section-title">Everything, at a glance</h2>
-            <p class="section-sub">The system watches all the important details so you don't have to.</p>
-            <div class="sensor-grid">
-                <div class="sensor-pill">
-                    <div class="s-val">6.0</div>
-                    <div class="s-unit">Level</div>
-                    <div class="s-lbl">Water pH</div>
+    <!-- CROPS -->
+    <div class="band">
+        <section>
+            <div class="section-head">
+                <div class="section-tag" data-i18n="cropsTag">What You Can Grow</div>
+                <h2 class="section-title" data-i18n="cropsTitle">One-tap crop recipes, harvested steps from your kitchen.</h2>
+            </div>
+            <div class="crops-grid">
+                <div class="crop-pill">
+                    <div class="crop-emoji">🌿</div>
+                    <div class="crop-name" data-i18n="c1Name">Sweet Basil &amp; Mint</div>
+                    <div class="crop-meta" data-i18n="c1Meta">pH 5.8–6.2 • EC 1.2–1.6</div>
                 </div>
-                <div class="sensor-pill">
-                    <div class="s-val">1.5</div>
-                    <div class="s-unit">Level</div>
-                    <div class="s-lbl">Plant Food</div>
+                <div class="crop-pill">
+                    <div class="crop-emoji">🥬</div>
+                    <div class="crop-name" data-i18n="c2Name">Romaine &amp; Butterhead</div>
+                    <div class="crop-meta" data-i18n="c2Meta">pH 5.6–6.0 • EC 1.0–1.4</div>
                 </div>
-                <div class="sensor-pill">
-                    <div class="s-val">22.5</div>
-                    <div class="s-unit">°C</div>
-                    <div class="s-lbl">Water Temp</div>
+                <div class="crop-pill">
+                    <div class="crop-emoji">🌱</div>
+                    <div class="crop-name" data-i18n="c3Name">Wild Zaatar &amp; Rocket</div>
+                    <div class="crop-meta" data-i18n="c3Meta">pH 6.0–6.5 • EC 1.2–1.6</div>
                 </div>
-                <div class="sensor-pill">
-                    <div class="s-val">85</div>
-                    <div class="s-unit">%</div>
-                    <div class="s-lbl">Tank Level</div>
+                <div class="crop-pill">
+                    <div class="crop-emoji">🍅</div>
+                    <div class="crop-name" data-i18n="c4Name">Cherry Tomatoes</div>
+                    <div class="crop-meta" data-i18n="c4Meta">pH 5.8–6.3 • EC 2.0–2.6</div>
                 </div>
-                <div class="sensor-pill">
-                    <div class="s-val">26</div>
-                    <div class="s-unit">°C</div>
-                    <div class="s-lbl">Room Temp</div>
-                </div>
-                <div class="sensor-pill">
-                    <div class="s-val">60</div>
-                    <div class="s-unit">%</div>
-                    <div class="s-lbl">Humidity</div>
-                </div>
-                <div class="sensor-pill">
-                    <div class="s-val">Good</div>
-                    <div class="s-unit">Health</div>
-                    <div class="s-lbl">Plant Stress</div>
+                <div class="crop-pill">
+                    <div class="crop-emoji">🍓</div>
+                    <div class="crop-name" data-i18n="c5Name">Strawberries</div>
+                    <div class="crop-meta" data-i18n="c5Meta">pH 5.5–6.0 • EC 1.4–1.8</div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 
-    <!-- TECH STACK -->
-    <section>
-        <div class="section-tag">Technology</div>
-        <h2 class="section-title">Built on proven tech</h2>
-        <p class="section-sub">A modern full-stack architecture — from the microcontroller to the browser — using open,
-            well-supported technologies.</p>
-        <div class="tech-list">
-            <span class="tech-tag">React 18</span>
-            <span class="tech-tag">Vite</span>
-            <span class="tech-tag">Tailwind CSS</span>
-            <span class="tech-tag">FastAPI</span>
-            <span class="tech-tag">Python</span>
-            <span class="tech-tag">WebSocket</span>
-            <span class="tech-tag">MQTT</span>
-            <span class="tech-tag">ESP32</span>
-            <span class="tech-tag">PlatformIO</span>
-            <span class="tech-tag">C++</span>
-            <span class="tech-tag">PID Control</span>
-            <span class="tech-tag">PWA</span>
-            <span class="tech-tag">Recharts</span>
-            <span class="tech-tag">Lucide Icons</span>
+    <!-- PRICING -->
+    <section id="pricing">
+        <div class="section-head">
+            <div class="section-tag" data-i18n="priceTag">Founding Pilot Pricing (SAR)</div>
+            <h2 class="section-title" data-i18n="priceTitle">Simple transparent plans for villas &amp; hospitality.</h2>
+            <p class="section-sub" data-i18n="priceSub">
+                Limited Founding Pilot batch with direct onboarding, 12-month controller/pump warranty, and local Saudi
+                support.
+            </p>
+        </div>
+
+        <div class="pricing-grid">
+            <!-- KALAA HOME -->
+            <div class="price-card">
+                <div>
+                    <span class="plan-badge" data-i18n="homeBadge">FOR AFFLUENT HOMES &amp; VILLAS</span>
+                    <h3 data-i18n="homeTitle">Kalaa Home — Founding Pilot</h3>
+                    <p class="plan-desc" data-i18n="homeDesc">Complete automated smart hydroponics unit for fresh daily
+                        herbs and salads at home.</p>
+
+                    <div class="price-box">
+                        <div class="price-upfront">
+                            <span data-i18n="homePrice">2,290 SAR</span>
+                            <small data-i18n="upfrontLbl">upfront hardware</small>
+                        </div>
+                        <div class="price-sub" data-i18n="homeSubPrice">+ 169 SAR / month • 1st Month Free</div>
+                    </div>
+
+                    <ul class="plan-list">
+                        <li data-i18n="homeF1">Pre-calibrated Kalaa Hub, 3 dosing pumps &amp; pH/EC/Temp sensors</li>
+                        <li data-i18n="homeF2"><strong>Kalaa Harvest Club (1st Month Free):</strong> bi-monthly seeded pods</li>
+                        <li data-i18n="homeF3">Pre-measured Nutrient A, Nutrient B &amp; pH Down refill packs</li>
+                        <li data-i18n="homeF4">Cloud alerts, OTA software updates &amp; Arabic/English PWA</li>
+                        <li data-i18n="homeF5">12-month hardware warranty + 3-month probe warranty</li>
+                    </ul>
+                </div>
+
+                <a class="btn-primary wa-link" data-plan="home" href="#" target="_blank" rel="noopener">
+                    <span data-i18n="homeCta">Reserve Kalaa Home (2,290 SAR) &rarr;</span>
+                </a>
+            </div>
+
+            <!-- KALAA BUSINESS -->
+            <div class="price-card featured">
+                <div>
+                    <span class="plan-badge b2b" data-i18n="bizBadge">CAFES, RESTAURANTS &amp; OFFICES</span>
+                    <h3 data-i18n="bizTitle">Kalaa Business — Zero-Touch Managed</h3>
+                    <p class="plan-desc" data-i18n="bizDesc">Showpiece living harvest wall with monthly technician visits
+                        so your team never lifts a finger.</p>
+
+                    <div class="price-box">
+                        <div class="price-upfront">
+                            <span data-i18n="bizPrice">3,900 SAR</span>
+                            <small data-i18n="upfrontLblBiz">upfront commercial setup</small>
+                        </div>
+                        <div class="price-sub" data-i18n="bizSubPrice">+ 450 SAR / month • Zero-Touch Managed</div>
+                    </div>
+
+                    <ul class="plan-list">
+                        <li data-i18n="bizF1">Everything in Kalaa Home plus commercial-capacity installation &amp; setup</li>
+                        <li data-i18n="bizF2"><strong>Monthly Technician Visit:</strong> 2-point probe calibration, sanitation &amp; pruning</li>
+                        <li data-i18n="bizF3">Full monthly Nutrient A/B, pH Down &amp; specialty culinary pod replenishment</li>
+                        <li data-i18n="bizF4">Priority WhatsApp SLA &amp; rapid swap coverage</li>
+                        <li data-i18n="bizF5">Ideal for specialty coffee bars, farm-to-table dining &amp; executive lounges</li>
+                    </ul>
+                </div>
+
+                <a class="btn-wa wa-link" data-plan="business" href="#" target="_blank" rel="noopener">
+                    <span data-i18n="bizCta">Book Business Unit (3,900 SAR) &rarr;</span>
+                </a>
+            </div>
         </div>
     </section>
 
-    <!-- CTA BANNER -->
-    <div class="cta-banner">
-        <h2>Ready to see it in action?</h2>
-        <p>Explore the interactive app right now — no download needed.</p>
-        <a class="btn-primary" href="/Hydroponics_monitor/app/" style="display:inline-flex;">
-            ⚡ Launch the App
-        </a>
-    </div>
+    <!-- FINAL CTA BANNER -->
+    <section style="padding-top: 0;">
+        <div class="cta-banner">
+            <h2 data-i18n="bannerTitle">See the live dashboard or claim your Founding Pilot spot.</h2>
+            <p data-i18n="bannerSub">
+                Test the interactive Kalaa control app right in your browser, or message our team on WhatsApp to reserve
+                from the founding batch in Riyadh.
+            </p>
+            <div class="cta-group" style="justify-content:center; margin-bottom:0;">
+                <a class="btn-wa wa-link" data-plan="pilot" href="#" target="_blank" rel="noopener">
+                    <span data-i18n="bannerWa">Reserve on WhatsApp</span>
+                </a>
+                <a class="btn-secondary" href="./app/">
+                    <span data-i18n="bannerDemo">Open Live Interactive Demo &rarr;</span>
+                </a>
+            </div>
+        </div>
+    </section>
 
     <!-- FOOTER -->
     <footer>
-        <p>HydroMonitor &mdash; Autonomous Hydroponics Control System &mdash; &copy; 2025</p>
+        <div class="footer-links">
+            <a href="./app/" data-i18n="footDemo">Live Demo</a>
+            <a href="./kalaa_pilot_agreement.md" data-i18n="footAgreement">Pilot Agreement &amp; Warranty</a>
+            <a href="./kalaa_quickstart_and_refill_bom.md" data-i18n="footQuickstart">Quick-Start Guide</a>
+        </div>
+        <p data-i18n="footCopy">Kalaa (كلأ) — Sustainable Smart Hydroponics • Riyadh, Saudi Arabia • &copy; 2026</p>
     </footer>
 
+    <!-- FLOATING WHATSAPP -->
+    <a class="wa-float wa-link" data-plan="pilot" href="#" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+                d="M12.03 2a9.97 9.97 0 0 0-8.48 15.23L2 22l4.9-1.5A9.97 9.97 0 1 0 12.03 2zm5.79 14.12c-.24.68-1.41 1.3-1.95 1.37-.5.07-1.13.1-1.82-.12-.42-.14-.96-.32-1.65-.62-2.9-1.26-4.79-4.19-4.94-4.38-.14-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.51-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.75 1.24 1.62 2.01 1.11.99 2.05 1.3 2.34 1.44.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.15.48.22.55.34.07.12.07.7-.17 1.38z" />
+        </svg>
+        <span data-i18n="waFloat">WhatsApp Pre-Order</span>
+    </a>
+
+    <script>
+        // ============================================================
+        // KALAA COMMERCIAL CONFIG — DROP YOUR SAUDI WHATSAPP NUMBER HERE
+        // Format: Country code + number without '+' or leading zeros
+        // Example: '966501234567'
+        // ============================================================
+        const WHATSAPP_NUMBER = '966500000000';
+
+        const I18N = {
+            en: {
+                brandTag: 'Smart Hydroponics',
+                navCompare: 'Why Kalaa',
+                navFeatures: 'Features',
+                navPricing: 'Pricing',
+                navDemo: 'Live Demo',
+                navReserve: 'Reserve Pilot',
+                heroBadge: 'Founding Pilot Batch — Saudi Arabia & GCC',
+                heroTitle: 'Smart Hydroponics,<br />Zero Effort.',
+                heroSub: 'Grow pesticide-free herbs, salads, and gourmet greens inside your Saudi villa, cafe, or office. Kalaa monitors water chemistry 24/7 and doses exact pH & nutrients automatically—no measuring cups, no guesswork.',
+                ctaWhatsapp: 'Reserve Founding Pilot on WhatsApp',
+                ctaDemo: 'Try Live Interactive Demo →',
+                proof1: '1st Month Free Harvest Club',
+                proof2: 'True Auto pH + EC Dosing',
+                proof3: '12-Month Hardware Warranty',
+                cardHeader: 'Kalaa Live Chemistry Guard',
+                cardStatus: 'AUTO-PILOT ACTIVE',
+                lblPh: 'Water pH (Target 5.8–6.2)',
+                lblEc: 'Nutrient Strength (EC)',
+                lblWtemp: 'Water Temperature',
+                lblLevel: 'Reservoir & Pump Safety',
+                lblSafe: 'Protected',
+                dosingTitle: 'Auto-Dosing Engine:',
+                dosingText: '3 peristaltic pumps (Nutrient A, B & pH Down) on micro-pulse guard.',
+                cmpTag: 'Why Kalaa Beats Manual Towers',
+                cmpTitle: 'Stop babysitting your water chemistry.',
+                cmpSub: 'Popular imported systems like Gardyn still force you to test water with strips and pour nutrients by hand. Kalaa automates the hard science 24/7.',
+                cmpColFeature: 'Capability',
+                cmpColKalaa: 'Kalaa (كلأ) Smart System',
+                cmpColManual: 'Manual Towers (e.g. Gardyn)',
+                cmpR1Label: 'pH & Nutrient Dosing',
+                cmpR1Kalaa: 'True 3-pump automated pH Down + Nutrient A/B micro-dosing',
+                cmpR1Manual: 'Manual measuring scoops & weekly guesswork',
+                cmpR2Label: '24/7 Water Chemistry',
+                cmpR2Kalaa: 'Continuous ATC pH, AC-excited EC, water temp & dry-run protection',
+                cmpR2Manual: 'No pH/EC probes; issues spotted only after leaves wilt',
+                cmpR3Label: 'Language & UX',
+                cmpR3Kalaa: 'Arabic-first RTL + English instant web app (no app store needed)',
+                cmpR3Manual: 'English-only US cloud app',
+                cmpR4Label: 'Saudi Refills & Support',
+                cmpR4Kalaa: 'Local KSA fulfillment (SAR), WhatsApp support & monthly B2B technician option',
+                cmpR4Manual: 'International shipping delays & zero local maintenance',
+                featTag: 'Engineered For Effortless Harvest',
+                featTitle: 'Lab-grade automation designed for living rooms & cafes.',
+                featSub: 'Built around safety interlocks, Nernst temperature-compensated sensing, and zero-mess refill packs.',
+                f1Title: 'Automated pH & EC Dosing',
+                f1Desc: 'Precision peristaltic pumps dose Nutrient A, Nutrient B, and pH Down in controlled micro-pulses with built-in daily dose caps and mixing cooldowns.',
+                f2Title: '24/7 Chemistry & Dry-Run Guard',
+                f2Desc: 'Continuous water temperature compensation, float-switch pump lockout, and anomaly detection protect your roots before stress ever shows.',
+                f3Title: 'Arabic-First & English PWA',
+                f3Desc: 'Control presets, inspect 7-day charts, and run 2-point guided calibrations from any phone browser in Arabic or English.',
+                f4Title: 'Pre-Measured Harvest Club',
+                f4Desc: 'Bi-monthly delivery of pre-seeded pods and exact Nutrient A/B + pH Down refills shipped locally across Saudi Arabia.',
+                f5Title: 'Built for Gulf Indoor Climates',
+                f5Desc: 'Grow crisp greens year-round indoors even when outside temperatures hit 48°C—using up to 90% less water than soil farming.',
+                f6Title: 'Zero-Touch Cafe & Office Care',
+                f6Desc: 'Hospitality partners get a monthly Riyadh technician visit for probe calibration, sanitation, pruning, and guaranteed lush display.',
+                cropsTag: 'What You Can Grow',
+                cropsTitle: 'One-tap crop recipes, harvested steps from your kitchen.',
+                c1Name: 'Sweet Basil & Mint',
+                c1Meta: 'pH 5.8–6.2 • EC 1.2–1.6',
+                c2Name: 'Romaine & Butterhead',
+                c2Meta: 'pH 5.6–6.0 • EC 1.0–1.4',
+                c3Name: 'Wild Zaatar & Rocket',
+                c3Meta: 'pH 6.0–6.5 • EC 1.2–1.6',
+                c4Name: 'Cherry Tomatoes',
+                c4Meta: 'pH 5.8–6.3 • EC 2.0–2.6',
+                c5Name: 'Strawberries',
+                c5Meta: 'pH 5.5–6.0 • EC 1.4–1.8',
+                priceTag: 'Founding Pilot Pricing (SAR)',
+                priceTitle: 'Simple transparent plans for villas & hospitality.',
+                priceSub: 'Limited Founding Pilot batch with direct onboarding, 12-month controller/pump warranty, and local Saudi support.',
+                homeBadge: 'FOR AFFLUENT HOMES & VILLAS',
+                homeTitle: 'Kalaa Home — Founding Pilot',
+                homeDesc: 'Complete automated smart hydroponics unit for fresh daily herbs and salads at home.',
+                homePrice: '2,290 SAR',
+                upfrontLbl: 'upfront hardware',
+                homeSubPrice: '+ 169 SAR / month • 1st Month Free',
+                homeF1: 'Pre-calibrated Kalaa Hub, 3 dosing pumps & pH/EC/Temp sensors',
+                homeF2: '<strong>Kalaa Harvest Club (1st Month Free):</strong> bi-monthly seeded pods',
+                homeF3: 'Pre-measured Nutrient A, Nutrient B & pH Down refill packs',
+                homeF4: 'Cloud alerts, OTA software updates & Arabic/English PWA',
+                homeF5: '12-month hardware warranty + 3-month probe warranty',
+                homeCta: 'Reserve Kalaa Home (2,290 SAR) →',
+                bizBadge: 'CAFES, RESTAURANTS & OFFICES',
+                bizTitle: 'Kalaa Business — Zero-Touch Managed',
+                bizDesc: 'Showpiece living harvest wall with monthly technician visits so your team never lifts a finger.',
+                bizPrice: '3,900 SAR',
+                upfrontLblBiz: 'upfront commercial setup',
+                bizSubPrice: '+ 450 SAR / month • Zero-Touch Managed',
+                bizF1: 'Everything in Kalaa Home plus commercial-capacity installation & setup',
+                bizF2: '<strong>Monthly Technician Visit:</strong> 2-point probe calibration, sanitation & pruning',
+                bizF3: 'Full monthly Nutrient A/B, pH Down & specialty culinary pod replenishment',
+                bizF4: 'Priority WhatsApp SLA & rapid swap coverage',
+                bizF5: 'Ideal for specialty coffee bars, farm-to-table dining & executive lounges',
+                bizCta: 'Book Business Unit (3,900 SAR) →',
+                bannerTitle: 'See the live dashboard or claim your Founding Pilot spot.',
+                bannerSub: 'Test the interactive Kalaa control app right in your browser, or message our team on WhatsApp to reserve from the founding batch in Riyadh.',
+                bannerWa: 'Reserve on WhatsApp',
+                bannerDemo: 'Open Live Interactive Demo →',
+                footDemo: 'Live Demo',
+                footAgreement: 'Pilot Agreement & Warranty',
+                footQuickstart: 'Quick-Start Guide',
+                footCopy: 'Kalaa (كلأ) — Sustainable Smart Hydroponics • Riyadh, Saudi Arabia • © 2026',
+                waFloat: 'WhatsApp Pre-Order',
+                toggleLabel: 'عربي',
+                waMessages: {
+                    pilot: 'Hello Kalaa team! I would like to reserve a unit from the Founding Pilot batch in Saudi Arabia.',
+                    home: 'Hello Kalaa team! I want to reserve Kalaa Home Founding Pilot (2,290 SAR + 169 SAR/mo, 1st month free).',
+                    business: 'Hello Kalaa team! I would like to book Kalaa Business Zero-Touch Managed (3,900 SAR + 450 SAR/mo) for my cafe/office.'
+                }
+            },
+            ar: {
+                brandTag: 'زراعة مائية ذكية',
+                navCompare: 'لماذا كلأ',
+                navFeatures: 'المميزات',
+                navPricing: 'الباقات والأسعار',
+                navDemo: 'التجربة الحية',
+                navReserve: 'احجز الآن',
+                heroBadge: 'دفعة التأسيس — المملكة العربية السعودية والخليج',
+                heroTitle: 'زراعة مائية ذكية،<br />بدون عناء.',
+                heroSub: 'ازرع أعشابك وسلطاتك الطازجة الخالية من المبيدات داخل منزلك أو مقهاك أو مكتبك. يراقب نظام كلأ توازن الماء 24/7 ويضخ الحموضة والمغذيات تلقائياً بدقة مخبرية—بدون خلط يدوي أو تخمين.',
+                ctaWhatsapp: 'احجز باقة التأسيس عبر واتساب',
+                ctaDemo: 'جرّب لوحة التحكم التفاعلية ←',
+                proof1: 'الشهر الأول مجاناً في نادي الحصاد',
+                proof2: 'ضخ تلقائي للحموضة والأملاح',
+                proof3: 'ضمان 12 شهراً على المتحكم والمضخات',
+                cardHeader: 'مراقب كلأ الذكي لكيمياء الماء',
+                cardStatus: 'التحكم التلقائي نشط',
+                lblPh: 'حموضة الماء pH (الهدف 5.8–6.2)',
+                lblEc: 'تركيز المغذيات (EC)',
+                lblWtemp: 'درجة حرارة الماء',
+                lblLevel: 'الخزان وحماية المضخة',
+                lblSafe: 'محمي',
+                dosingTitle: 'محرك الضخ التلقائي:',
+                dosingText: '3 مضخات دقيقة (مغذي A و B وموازن pH) بنبضات محسوبة وحماية فائقة.',
+                cmpTag: 'لماذا تتفوق كلأ على الأنظمة اليدوية',
+                cmpTitle: 'توقّف عن القلق على توازن الماء يومياً.',
+                cmpSub: 'الأنظمة المستوردة التقليدية مثل Gardyn تجبرك على الفحص اليدوي وصب المحاليل بنفسك. كلأ تؤتمت العلم الدقيق عنك على مدار الساعة.',
+                cmpColFeature: 'الميزة',
+                cmpColKalaa: 'نظام كلأ الذكي',
+                cmpColManual: 'الأبراج اليدوية (مثل Gardyn)',
+                cmpR1Label: 'توازن الحموضة والمغذيات',
+                cmpR1Kalaa: 'ضخ تلقائي حقيقي بـ 3 مضخات لموازن pH والمغذيات A و B',
+                cmpR1Manual: 'أكواب قياس يدوية وتخمين أسبوعي',
+                cmpR2Label: 'مراقبة الماء 24/7',
+                cmpR2Kalaa: 'حساسات pH و EC مع تعويض حراري وحماية إيقاف التشغيل الجاف',
+                cmpR2Manual: 'بدون حساسات pH/EC؛ تكتشف الخلل بعد ذبول النبات',
+                cmpR3Label: 'اللغة وتجربة المستخدم',
+                cmpR3Kalaa: 'واجهة عربية أولاً + إنجليزية مباشرة من المتصفح بدون تعقيد',
+                cmpR3Manual: 'تطبيق أجنبي بالإنجليزية فقط',
+                cmpR4Label: 'التوريد والدعم المحلي',
+                cmpR4Kalaa: 'شحن محلي داخل السعودية (بالريال)، دعم واتساب وزيارات فنية شهرية للأعمال',
+                cmpR4Manual: 'تأخير الشحن الدولي وانعدام الصيانة المحلية',
+                featTag: 'مصممة لحصاد مستمر بدون جهد',
+                featTitle: 'أتمتة مخبرية بتصميم أنيق للمنازل والمقاهي.',
+                featSub: 'مبنية بأنظمة أمان مدمجة، ومعايرة حرارية دقيقة، وعبوات إعادة تعبئة جاهزة.',
+                f1Title: 'ضخ تلقائي للحموضة والمغذيات',
+                f1Desc: 'مضخات بيرستالتيك دقيقة تضخ المغذي A و B وموازن الحموضة بنبضات ذكية مع حدود أمان يومية وفترات مزج.',
+                f2Title: 'حماية 24/7 ومنع التشغيل الجاف',
+                f2Desc: 'تعويض حراري مستمر لدرجة حرارة الماء وحساس مستوى لحماية المضخات والجذور قبل ظهور أي إجهاد.',
+                f3Title: 'تطبيق ويب عربي وإنجليزي',
+                f3Desc: 'اختر نوع المحصول، تابع الرسوم البيانية لـ 7 أيام، وأجرِ المعايرة الموجهة من أي جوال بسهولة.',
+                f4Title: 'نادي الحصاد — عبوات جاهزة',
+                f4Desc: 'توصيل كل شهرين لبذور مزروعة مسبقاً وعبوات مغذيات A/B وموازن pH معايرة مسبقاً داخل المملكة.',
+                f5Title: 'مصممة لمناخ الخليج الداخلي',
+                f5Desc: 'ازرع خضاراً طازجة طوال العام داخل بيتك حتى في ذروة الصيف—بوفير يصل إلى 90% من الماء.',
+                f6Title: 'رعاية صفر-عناء للمقاهي والمكاتب',
+                f6Desc: 'يحصل شركاء الضيافة على زيارة فني شهرية بالرياض للمعايرة والتنظيف والتقليم وضمان مظهر مبهر.',
+                cropsTag: 'ماذا يمكنك أن تزرع؟',
+                cropsTitle: 'وصفات نمو بضغطة زر، تحصدها على بُعد خطوات من مطبخك.',
+                c1Name: 'ريحان حلو ونعناع',
+                c1Meta: 'pH 5.8–6.2 • EC 1.2–1.6',
+                c2Name: 'خس روماني وزبدة',
+                c2Meta: 'pH 5.6–6.0 • EC 1.0–1.4',
+                c3Name: 'زعتر بري وجرجير',
+                c3Meta: 'pH 6.0–6.5 • EC 1.2–1.6',
+                c4Name: 'طماطم كرزية',
+                c4Meta: 'pH 5.8–6.3 • EC 2.0–2.6',
+                c5Name: 'فراولة طازجة',
+                c5Meta: 'pH 5.5–6.0 • EC 1.4–1.8',
+                priceTag: 'أسعار دفعة التأسيس (ريال سعودي)',
+                priceTitle: 'باقات واضحة للمنازل الراقية وقطاع الضيافة.',
+                priceSub: 'كمية محدودة لدفعة التأسيس مع تفعيل مباشر، ضمان 12 شهراً على المتحكم والمضخات، ودعم محلي في السعودية.',
+                homeBadge: 'للمنازل والفلل الراقية',
+                homeTitle: 'كلأ المنزل — باقة التأسيس',
+                homeDesc: 'نظام زراعة مائية ذكي متكامل لحصاد يومي من الأعشاب والسلطات الطازجة في منزلك.',
+                homePrice: '2,290 ر.س',
+                upfrontLbl: 'تأسيس الجهاز لمرة واحدة',
+                homeSubPrice: '+ 169 ر.س / شهرياً • الشهر الأول مجاناً',
+                homeF1: 'متحكم كلأ المعاير مسبقاً + 3 مضخات ضخ + حساسات pH و EC وحرارة',
+                homeF2: '<strong>نادي الحصاد (الشهر الأول مجاناً):</strong> كبسولات بذور كل شهرين',
+                homeF3: 'عبوات مغذي A ومغذي B وموازن pH معايرة ومجهزة للاستبدال السريع',
+                homeF4: 'تنبيهات سحابية، تحديثات تلقائية للنظام، وتطبيق عربي/إنجليزي',
+                homeF5: 'ضمان 12 شهراً على الجهاز + ضمان 3 أشهر على الحساسات',
+                homeCta: 'احجز كلأ المنزل (2,290 ر.س) ←',
+                bizBadge: 'للمقاهي والمطاعم والمكاتب',
+                bizTitle: 'كلأ الأعمال — إدارة كاملة بدون عناء',
+                bizDesc: 'واجهة زراعية حية مبهرة مع زيارة فني شهرية شاملة ليتفرغ فريقك للضيوف.',
+                bizPrice: '3,900 ر.س',
+                upfrontLblBiz: 'تأسيس وتركيب تجاري',
+                bizSubPrice: '+ 450 ر.س / شهرياً • إدارة كاملة Zero-Touch',
+                bizF1: 'كل مزايا باقة المنزل بالإضافة إلى التركيب والمعايرة التجارية في موقعك',
+                bizF2: '<strong>زيارة فني شهرية:</strong> معايرة الحساسات بنقطتين، تعقيم الخزان وتقليم النبات',
+                bizF3: 'تزويد شهري كامل بالمغذيات وموازن الحموضة وكبسولات الأعشاب الخاصة بالمطابخ',
+                bizF4: 'أولوية استجابة عبر واتساب وضمان استبدال سريع',
+                bizF5: 'مثالية للمقاهي المختصة والمطاعم الراقية وصالات المكاتب التنفيذية',
+                bizCta: 'احجز باقة الأعمال (3,900 ر.س) ←',
+                bannerTitle: 'جرّب لوحة التحكم الحية أو احجز مكانك في دفعة التأسيس.',
+                bannerSub: 'استعرض تطبيق كلأ التفاعلي مباشرة من متصفحك، أو تواصل معنا عبر واتساب لحجز جهازك من دفعة التأسيس في الرياض.',
+                bannerWa: 'احجز عبر واتساب',
+                bannerDemo: 'افتح التجربة الحية ←',
+                footDemo: 'التجربة الحية',
+                footAgreement: 'اتفاقية التأسيس والضمان',
+                footQuickstart: 'دليل التشغيل السريع',
+                footCopy: 'كلأ (Kalaa) — زراعة مائية ذكية ومستدامة • الرياض، المملكة العربية السعودية • © 2026',
+                waFloat: 'اطلب عبر واتساب',
+                toggleLabel: 'EN',
+                waMessages: {
+                    pilot: 'مرحباً فريق كلأ! أرغب في حجز جهاز من دفعة التأسيس في المملكة العربية السعودية.',
+                    home: 'مرحباً فريق كلأ! أرغب في حجز باقة كلأ المنزل (2,290 ر.س + 169 ر.س شهرياً، الشهر الأول مجاناً).',
+                    business: 'مرحباً فريق كلأ! أرغب في حجز باقة كلأ الأعمال بالإدارة الكاملة (3,900 ر.س + 450 ر.س شهرياً) لمقهاي / مكتبي.'
+                }
+            }
+        };
+
+        function detectInitialLang() {
+            const params = new URLSearchParams(window.location.search);
+            const qp = params.get('lang');
+            if (qp === 'ar' || qp === 'en') return qp;
+            try {
+                const saved = localStorage.getItem('kalaa_lang');
+                if (saved === 'ar' || saved === 'en') return saved;
+            } catch (_) { }
+            return (navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en';
+        }
+
+        let currentLang = detectInitialLang();
+
+        function updateWhatsAppLinks(lang) {
+            const msgs = I18N[lang].waMessages;
+            document.querySelectorAll('.wa-link').forEach((el) => {
+                const plan = el.dataset.plan || 'pilot';
+                const text = encodeURIComponent(msgs[plan] || msgs.pilot);
+                el.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
+            });
+        }
+
+        function applyLang(lang) {
+            currentLang = lang;
+            const dict = I18N[lang];
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+                const key = el.dataset.i18n;
+                if (dict[key] !== undefined) {
+                    el.innerHTML = dict[key];
+                }
+            });
+
+            document.getElementById('langToggleLabel').textContent = dict.toggleLabel;
+            updateWhatsAppLinks(lang);
+
+            try {
+                localStorage.setItem('kalaa_lang', lang);
+            } catch (_) { }
+        }
+
+        document.getElementById('langToggle').addEventListener('click', () => {
+            applyLang(currentLang === 'ar' ? 'en' : 'ar');
+        });
+
+        applyLang(currentLang);
+    </script>
 </body>
 
 </html>

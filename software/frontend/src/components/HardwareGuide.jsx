@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Droplets, Activity, Cpu } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const GUIDE_STEPS = [
@@ -7,21 +7,24 @@ const GUIDE_STEPS = [
         id: 'sensors',
         title: 'Place the Sensors',
         description: 'Put the two sensors (pH and Nutrients) directly into your water tank. Make sure they are in moving water, but not right where new liquids pour in, so they get accurate readings.',
-        image: `${import.meta.env.BASE_URL}hardware_sensors.png`,
+        image: `${import.meta.env.BASE_URL}hardware_sensors.jpg`,
+        icon: Droplets,
         tips: ['Always keep the tips underwater.', 'Follow the calibration steps before using them for the first time.']
     },
     {
         id: 'pumps',
         title: 'Connect the Pumps',
         description: 'Place the small pumps above your water tank. Hook the input tubes to your nutrient and pH bottles, and put the output tubes so they empty directly into the tank.',
-        image: `${import.meta.env.BASE_URL}hardware_pumps.png`,
+        image: `${import.meta.env.BASE_URL}hardware_pumps.jpg`,
+        icon: Activity,
         tips: ['Use the little check valves so water doesn\'t flow backward.', 'Make sure all the tubes are pushed on tightly.']
     },
     {
         id: 'hub',
         title: 'Mount the Control Box',
         description: 'Attach the main white smart box to a wall near your plants, high enough to stay completely dry. Plug in the sensors, the pumps, and the power cord.',
-        image: `${import.meta.env.BASE_URL}hardware_hub.png`,
+        image: `${import.meta.env.BASE_URL}hardware_hub.jpg`,
+        icon: Cpu,
         tips: ['The green ring means it is connected and ready.', 'Make sure your home Wi-Fi reaches the box.']
     }
 ];
@@ -29,6 +32,7 @@ const GUIDE_STEPS = [
 export default function HardwareGuide({ onNavigate }) {
     const { t, lang } = useLanguage();
     const [currentStep, setCurrentStep] = useState(0);
+    const [failedImages, setFailedImages] = useState({});
 
     const translatedSteps = GUIDE_STEPS.map((step, idx) => ({
         ...step,
@@ -73,13 +77,26 @@ export default function HardwareGuide({ onNavigate }) {
                     {/* Ambient Glow behind image */}
                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-blue-500/10 rounded-full blur-[100px] pointer-events-none"></div>
 
-                    {/* 3D Illustration Container */}
-                    <div className="relative w-full max-w-2xl aspect-[4/3] rounded-3xl overflow-hidden border border-slate-800 shadow-2xl shadow-black/50 bg-slate-900 fade-in-image" key={step.id}>
-                        <img
-                            src={step.image}
-                            alt={step.title}
-                            className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-500"
-                        />
+                    {/* 3D Illustration Container (with graceful on-device fallback) */}
+                    <div className="relative w-full max-w-2xl aspect-[4/3] rounded-3xl overflow-hidden border border-slate-800 shadow-2xl shadow-black/50 bg-slate-900 fade-in-image flex items-center justify-center" key={step.id}>
+                        {!failedImages[step.id] ? (
+                            <img
+                                src={step.image}
+                                alt={step.title}
+                                onError={() => setFailedImages(prev => ({ ...prev, [step.id]: true }))}
+                                className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity duration-500"
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800/80 to-emerald-950/50 flex flex-col items-center justify-center p-10 text-center gap-4">
+                                <div className="w-20 h-20 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                                    <step.icon className="w-10 h-10" />
+                                </div>
+                                <span className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+                                    {t('brandName')} • {t('step')} {currentStep + 1}
+                                </span>
+                                <h3 className="text-2xl font-bold text-white">{step.title}</h3>
+                            </div>
+                        )}
                     </div>
                 </div>
 

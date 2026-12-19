@@ -36,6 +36,10 @@ HydroSensors::HydroSensors(int ds18b20Pin, int dhtPin, int waterLevelPin, int cu
     _lastEcSum = 0;
     _lastEcV = 0;
     _lastEcR = 0;
+    _ec0Mv = 3300.0f;
+    _ec1Mv = 3300.0f;
+    _dcr0Ohm = 210000.0f;
+    _dcr1Ohm = 210000.0f;
     _waterTemp = 0.0;
     _airTemp = 0.0;
     _humidity = 0.0;
@@ -58,6 +62,7 @@ HydroSensors::HydroSensors(int ds18b20Pin, int dhtPin, int waterLevelPin, int cu
     _phInitialized = false;
     _ecInitialized = false;
     _tempInitialized = false;
+    _tempFailCount = 0;
 }
 
 void HydroSensors::begin() {
@@ -113,14 +118,18 @@ void HydroSensors::begin() {
     _dcr0Ohm = 210000.0f;
     _dcr1Ohm = 210000.0f;
 
-    // Initialize DO Sensor Serial (Serial2) on dig_0 pins (RX=16, TX=17)
-    // Adjust baud rate (e.g. 9600) matching your specific DO sensor
+#ifdef ENABLE_UART_DO_SENSOR
+    // Optional DO Sensor Serial (Serial2) on dig_0 pins (RX=16, TX=17)
+    // Disabled by default because GPIO 17 is used by PIN_SENSOR_DHT (DHT21/AM2301)
     Serial2.begin(9600, SERIAL_8N1, 16, 17);
+#endif
 
-    // Initial reads (pH first in quiet water, then temp, then EC)
+    // Initial reads (pH first in quiet water, then temp request, then EC)
     _ds18b20.requestTemperatures();
     _readPH();
+    _lastPhRead = millis();
     _readEC();
+    _lastEcRead = millis();
 }
 
 void HydroSensors::update() {
@@ -196,6 +205,8 @@ void HydroSensors::_readDS18B20() {
     float t = _ds18b20.getTempCByIndex(0);
     if (t != DEVICE_DISCONNECTED_C && t > -50.0f && t < 125.0f) {
         _waterTemp = t;
+        _tempInitialized = true;
+        _tempFailCount = 0;
         return;
     }
 
@@ -207,7 +218,16 @@ void HydroSensors::_readDS18B20() {
         float tempC = (1.0f / Tinv) - 273.15f;
         if (tempC >= 0.0f && tempC <= 99.0f) {
             _waterTemp = tempC;
+            _tempInitialized = true;
+            _tempFailCount = 0;
+            return;
         }
+    }
+
+    // Track consecutive failures so a disconnected temp probe eventually flags unhealthy
+    if (_tempFailCount < 255) _tempFailCount++;
+    if (_tempFailCount >= 5) {
+        _tempInitialized = false;
     }
 }
 
@@ -232,6 +252,7 @@ void HydroSensors::_readCurrent() {
 }
 
 void HydroSensors::_readDO() {
+#ifdef ENABLE_UART_DO_SENSOR
     // Read from UART/Serial2 if data is available (e.g., from Atlas Scientific DO sensor)
     if (Serial2.available() > 0) {
         String data = Serial2.readStringUntil('\r');
@@ -242,20 +263,13 @@ void HydroSensors::_readDO() {
            }
         }
     }
+#endif
 }
 
-void HydroSensors::_readPH() {
-    // 32-sample factory-calibrated millivolt read with trimmed-mean filter
-    // Rejects 50/60 Hz mains hum and pump switching EMI spikes
-    const int nSamples = 32;
-    uint32_t samples[nSamples];
-    for (int i = 0; i < nSamples; i++) {
-        samples[i] = analogReadMilliVolts(_phPin);
-        delayMicroseconds(150);
-    }
-
-    // Insertion sort to discard top 8 and bottom 8 outliers
-    for (int i = 1; i < nSamples; i++) {
+float HydroSensors::_trimmedMedianMv(uint32_t* samples, int count, int trimEachSide) {
+    if (count <= 0) return 0.0f;
+    // Insertion sort ascending
+    for (int i = 1; i < count; i++) {
         uint32_t key = samples[i];
         int j = i - 1;
         while (j >= 0 && samples[j] > key) {
@@ -265,13 +279,31 @@ void HydroSensors::_readPH() {
         samples[j + 1] = key;
     }
 
+    if (trimEachSide * 2 >= count) {
+        return (float)samples[count / 2];
+    }
+
     uint32_t sumMv = 0;
-    for (int i = 8; i < nSamples - 8; i++) {
+    int kept = count - (2 * trimEachSide);
+    for (int i = trimEachSide; i < count - trimEachSide; i++) {
         sumMv += samples[i];
     }
-    float voltage = (sumMv / (float)(nSamples - 16)) / 1000.0f;
+    return sumMv / (float)kept;
+}
 
-    // Snap immediately on first read, then smooth with EWMA
+void HydroSensors::_readPH() {
+    // 31-sample eFuse factory-calibrated millivolt read with trimmed-median filter
+    // Discards 8 lowest and 8 highest outliers (rejects 50/60 Hz mains hum and pump EMI spikes)
+    const int nSamples = 31;
+    uint32_t samples[nSamples];
+    for (int i = 0; i < nSamples; i++) {
+        samples[i] = analogReadMilliVolts(_phPin);
+        delayMicroseconds(150);
+    }
+
+    float voltage = _trimmedMedianMv(samples, nSamples, 8) / 1000.0f;
+
+    // Snap immediately on first valid sample, then smooth with EWMA
     if (!_phInitialized) {
         _lastPhVoltage = voltage;
         _phInitialized = true;
@@ -280,11 +312,11 @@ void HydroSensors::_readPH() {
     }
 
     // Nernst Automatic Temperature Compensation (ATC)
-    // Sensitivity scales with absolute temperature T (Kelvin): S(T) = S_25 * (T_K / 298.15)
-    // Therefore pH/V slope scales inversely: slope(T) = slope_25 * (298.15 / T_K)
-    float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
-    float nernstFactor = 298.15f / (tempC + 273.15f);
-    float effectiveSlope = _phSlope * nernstFactor;
+    // Electrode voltage slope (mV/pH) scales with absolute temperature: S(T) = S_25 * (T_K / 298.15)
+    // Because _phSlope is in pH/V (inverse of V/pH), divide by (T_K / 298.15) == multiply by (298.15 / T_K)
+    float tempC = isTempOk() ? _waterTemp : 25.0f;
+    float tempRatio = (273.15f + tempC) / 298.15f;
+    float effectiveSlope = _phSlope / tempRatio;
 
     float calculated_ph = 7.0f + (_lastPhVoltage - _phIntercept) * effectiveSlope;
     if (calculated_ph < 0.0f) calculated_ph = 0.0f;
@@ -294,71 +326,81 @@ void HydroSensors::_readPH() {
 
 void HydroSensors::_readEC() {
     if (_ecMGatePin == -1 || _ecPGatePin == -1) {
-        // Fallback for simple analog boards
-        int rawVal = analogRead(_ecPin);
-        float voltage = (rawVal / 4095.0) * 3.3;
-        _lastEcVoltage = (0.1 * voltage) + (0.9 * _lastEcVoltage);
-        float calculated_ec = (_lastEcVoltage - _ecIntercept) * _ecSlope;
-        if (calculated_ec < 0) calculated_ec = 0;
-        _ec = calculated_ec;
+        // Fallback for simple analog boards (31-sample trimmed median in mV)
+        const int nFallback = 31;
+        uint32_t samples[nFallback];
+        for (int i = 0; i < nFallback; i++) {
+            samples[i] = analogReadMilliVolts(_ecPin);
+            delayMicroseconds(100);
+        }
+        float voltage = _trimmedMedianMv(samples, nFallback, 8) / 1000.0f;
+        float tempC = isTempOk() ? _waterTemp : 25.0f;
+        float raw_ec = (voltage - _ecIntercept) * _ecSlope;
+        float calculated_ec = raw_ec / (1.0f + EC_TEMP_COEFF * (tempC - 25.0f));
+        if (calculated_ec < 0.0f) calculated_ec = 0.0f;
+        if (!_ecInitialized) {
+            _lastEcVoltage = voltage;
+            _ec = calculated_ec;
+            _ecInitialized = true;
+        } else {
+            _lastEcVoltage = (0.3f * voltage) + (0.7f * _lastEcVoltage);
+            _ec = (0.3f * calculated_ec) + (0.7f * _ec);
+        }
         return;
     }
 
-    // Hydromisc original AC excitation logic (from esp32/main/main.c)
-    const int nEc = 32;
-    uint32_t mvSum0 = 0;
-    uint32_t mvSum1 = 0;
-    int rawSum0 = 0;
+    // Hydromisc symmetric AC excitation logic (prevents probe polarization)
+    const int nEc = 31;
+    uint32_t samples0[nEc];
+    uint32_t samples1[nEc];
 
-    for(int i = 0; i < nEc; i++) {
+    for (int i = 0; i < nEc; i++) {
         digitalWrite(_ecMGatePin, HIGH);
         delayMicroseconds(10);
-        rawSum0 += analogRead(_ecPin);
-        mvSum0 += analogReadMilliVolts(_ecPin);
-        mvSum1 += analogReadMilliVolts(33);
+        samples0[i] = analogReadMilliVolts(_ecPin);
+        samples1[i] = analogReadMilliVolts(33);
         delayMicroseconds(90);
-        
         digitalWrite(_ecMGatePin, LOW);
+
         digitalWrite(_ecPGatePin, HIGH);
         delayMicroseconds(10);
-        (void)analogReadMilliVolts(_ecPin); // Dummy reads to balance timing
+        (void)analogReadMilliVolts(_ecPin); // Symmetric dummy reads keep zero net DC bias
         (void)analogReadMilliVolts(33);
         delayMicroseconds(90);
-        
         digitalWrite(_ecPGatePin, LOW);
     }
 
-    _ec0Mv = mvSum0 / (float)nEc;
-    _ec1Mv = mvSum1 / (float)nEc;
+    _ec0Mv = _trimmedMedianMv(samples0, nEc, 8);
+    _ec1Mv = _trimmedMedianMv(samples1, nEc, 8);
 
     // Pick whichever EC port has the probe connected (lower millivolts means lower resistance)
     float activeMv = (_ec1Mv < _ec0Mv) ? _ec1Mv : _ec0Mv;
     float V = activeMv / 1000.0f;
     float A = activeMv / 3300.0f;
-    
+
     // Avoid divide by zero if A is >= 1.0
     if (A >= 0.999f) A = 0.999f;
-    
+
     float R = 1000.0f * A / (1.0f - A);
-    
-    _lastEcSum = rawSum0;
+
+    _lastEcSum = (_ec0Mv / 3300.0f) * 4095.0f * (float)nEc;
     _lastEcV = V;
     _lastEcR = R;
-    
-    // Resistance to Conductivity (mS/cm): 1000 / R = mS/cm, normalized to 25 C via ATC (2%/C)
+
+    // Resistance to Conductivity (mS/cm): 1000 / R = mS/cm, normalized to 25 C via ATC (2.0%/C)
     float calculated_ec = 0.0f;
-    if (R > 0.0f && R < 50000.0f && activeMv < 3050.0f) {
+    if (R > 0.0f && R < 50000.0f && activeMv < 3150.0f) {
         float raw_ec = 1000.0f / R;
-        float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
+        float tempC = isTempOk() ? _waterTemp : 25.0f;
         float atc_ec = raw_ec / (1.0f + EC_TEMP_COEFF * (tempC - 25.0f));
         _lastEcVoltage = atc_ec; // Store ATC-normalized raw mS/cm for Calibration Wizard
         calculated_ec = (atc_ec - _ecIntercept) * _ecSlope;
     } else {
         _lastEcVoltage = 0.0f;
     }
-    
+
     if (calculated_ec < 0.0f) calculated_ec = 0.0f;
-    
+
     // Snap immediately on first read, then smooth with EWMA
     if (!_ecInitialized) {
         _ec = calculated_ec;
@@ -396,6 +438,10 @@ float HydroSensors::getEC() {
     return _ec;
 }
 
+int HydroSensors::getWaterLevel() {
+    return isWaterLevelOk() ? 100 : 0;
+}
+
 bool HydroSensors::isWaterLevelOk() {
     // Since GPIO 32 (DCR) is read via ADC for the NTC thermistor on DCR0,
     // digitalRead(32) returns LOW after analogReadMilliVolts(32).
@@ -404,23 +450,33 @@ bool HydroSensors::isWaterLevelOk() {
 }
 
 bool HydroSensors::isPhOk() {
-    return (_lastPhVoltage > 0.15f && _lastPhVoltage < 2.95f);
+    float mv = _lastPhVoltage * 1000.0f;
+    return _phInitialized && (mv >= 100.0f && mv <= 3200.0f) && (_ph >= 0.5f && _ph <= 13.5f);
 }
 
 bool HydroSensors::isEcOk() {
-    return (_ec0Mv < 3050.0f || _ec1Mv < 3050.0f);
+    if (!_ecInitialized) return false;
+    if (_ec < 0.0f || _ec > 15.0f) return false;
+    if (_ecMGatePin != -1 && _ecPGatePin != -1) {
+        return (_ec0Mv < 3150.0f || _ec1Mv < 3150.0f);
+    }
+    return true;
 }
 
 bool HydroSensors::isTempOk() {
-    return (_waterTemp > 1.0f && _waterTemp < 80.0f);
+    return _tempInitialized && (_waterTemp > 1.0f && _waterTemp < 65.0f);
 }
 
 void HydroSensors::processCalibration(String sensor, String command) {
     if (sensor == "do") {
+#ifdef ENABLE_UART_DO_SENSOR
         // DO sensor uses UART directly
         Serial2.print(command);
         Serial2.print('\r');
-        Serial.printf("Sent to DO UART: %s\\n", command.c_str());
+        Serial.printf("Sent to DO UART: %s\n", command.c_str());
+#else
+        Serial.println("DO UART disabled (compile with -DENABLE_UART_DO_SENSOR to enable).");
+#endif
     } else if (sensor == "ph") {
         if (command.startsWith("cal,7")) {
             // Midpoint Calibration (Zero point)
@@ -431,9 +487,9 @@ void HydroSensors::processCalibration(String sensor, String command) {
             // Slope Calibration normalized to 25 C
             float vDiff = _lastPhVoltage - _phIntercept;
             if (fabs(vDiff) > 0.05f) {
-                float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
-                float nernstFactor = 298.15f / (tempC + 273.15f);
-                _phSlope = (-3.0f / vDiff) / nernstFactor;
+                float tempC = isTempOk() ? _waterTemp : 25.0f;
+                float tempRatio = (273.15f + tempC) / 298.15f;
+                _phSlope = (-3.0f / vDiff) * tempRatio;
                 _preferences.putFloat("ph_slope", _phSlope);
             }
             Serial.printf("pH Cal 4: Slope updated to %.2f pH/V\n", _phSlope);
@@ -441,9 +497,9 @@ void HydroSensors::processCalibration(String sensor, String command) {
             // Alternative Slope Calibration normalized to 25 C
             float vDiff = _lastPhVoltage - _phIntercept;
             if (fabs(vDiff) > 0.05f) {
-                float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
-                float nernstFactor = 298.15f / (tempC + 273.15f);
-                _phSlope = (3.0f / vDiff) / nernstFactor;
+                float tempC = isTempOk() ? _waterTemp : 25.0f;
+                float tempRatio = (273.15f + tempC) / 298.15f;
+                _phSlope = (3.0f / vDiff) * tempRatio;
                 _preferences.putFloat("ph_slope", _phSlope);
             }
             Serial.printf("pH Cal 10: Slope updated to %.2f pH/V\n", _phSlope);

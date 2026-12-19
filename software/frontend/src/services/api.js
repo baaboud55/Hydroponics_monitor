@@ -7,6 +7,55 @@ export const isGithubPages = hostname.includes('github.io');
 // When on github pages, point to the ESP32 (or change as needed).
 const API_BASE_URL = isLocalhost ? 'http://localhost:8000' : (isGithubPages ? 'http://hydromonitor.local' : '');
 
+// Normalize config across ESP32 ({ targets, tolerances, enabled }) and Python backend ({ ph, ec, do })
+export function normalizeConfig(raw = {}) {
+    const ph = raw.ph && typeof raw.ph === 'object'
+        ? {
+            target: raw.ph.target ?? 6.0,
+            tolerance: raw.ph.tolerance ?? 0.2,
+            enabled: raw.ph.enabled ?? false,
+            ...(raw.ph.min_value !== undefined ? { min_value: raw.ph.min_value } : {}),
+            ...(raw.ph.max_value !== undefined ? { max_value: raw.ph.max_value } : {})
+        }
+        : {
+            target: raw.targets?.ph ?? 6.0,
+            tolerance: raw.tolerances?.ph ?? 0.2,
+            enabled: raw.enabled?.ph ?? raw.automation_enabled?.ph ?? false
+        };
+
+    const ec = raw.ec && typeof raw.ec === 'object'
+        ? {
+            target: raw.ec.target ?? 1.5,
+            tolerance: raw.ec.tolerance ?? 0.1,
+            enabled: raw.ec.enabled ?? false,
+            ...(raw.ec.min_value !== undefined ? { min_value: raw.ec.min_value } : {}),
+            ...(raw.ec.max_value !== undefined ? { max_value: raw.ec.max_value } : {})
+        }
+        : {
+            target: raw.targets?.ec ?? 1.5,
+            tolerance: raw.tolerances?.ec ?? 0.1,
+            enabled: raw.enabled?.ec ?? raw.automation_enabled?.ec ?? false
+        };
+
+    const doCfg = raw.do && typeof raw.do === 'object'
+        ? {
+            target: raw.do.target ?? 8.0,
+            tolerance: raw.do.tolerance ?? 1.0,
+            enabled: raw.do.enabled ?? false,
+            ...(raw.do.min_value !== undefined ? { min_value: raw.do.min_value } : {}),
+            ...(raw.do.max_value !== undefined ? { max_value: raw.do.max_value } : {})
+        }
+        : { target: 8.0, tolerance: 1.0, enabled: false };
+
+    return {
+        ph,
+        ec,
+        do: doCfg,
+        active_crop: raw.active_crop ?? '',
+        pump_flow_rates: Array.isArray(raw.pump_flow_rates) ? raw.pump_flow_rates : [1.0, 1.0, 1.0, 1.0]
+    };
+}
+
 export const api = {
     // Get current system state
     getState: async () => {
@@ -80,6 +129,20 @@ export const api = {
             body: JSON.stringify({ pump_index: pumpIndex, duration_ms: durationMs, speed: speed })
         });
         if (!response.ok) throw new Error('Failed to trigger manual dose');
+        return await response.json();
+    },
+
+    // Set pump flow rate (mL/sec) persisted to ESP32 NVS
+    setPumpFlowRate: async (pumpIndex, flowRateMlPerSec) => {
+        const response = await fetch(`${API_BASE_URL}/api/config/pump_flow`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pump_index: pumpIndex,
+                flow_rate_ml_s: flowRateMlPerSec
+            })
+        });
+        if (!response.ok) throw new Error('Failed to update pump flow rate');
         return await response.json();
     },
 

@@ -24,6 +24,7 @@ software/frontend/dist/
 firmware/.pio/
 firmware/build/
 *.bin
+!docs/ota/*.bin
 *.elf
 *.map
 
@@ -31,6 +32,7 @@ firmware/build/
 # Runtime / Machine-specific config
 # ===========================
 software/backend/config.json
+firmware/include/secrets.h
 *.db
 *.sqlite
 

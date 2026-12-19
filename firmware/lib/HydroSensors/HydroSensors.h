@@ -92,6 +92,9 @@ private:
     bool _phInitialized;
     bool _ecInitialized;
     bool _tempInitialized;
+    uint8_t _tempFailCount;
+
+    static float _trimmedMedianMv(uint32_t* samples, int count, int trimEachSide);
 
     void _readDHT();
     void _readDS18B20();

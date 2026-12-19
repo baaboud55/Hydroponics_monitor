@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Droplet, Zap, Save, AlertCircle, Wifi, RotateCcw, RefreshCw } from 'lucide-react';
-import { api } from '../services/api';
+import { Droplet, Zap, Save, AlertCircle, Wifi, RotateCcw, RefreshCw, Lock } from 'lucide-react';
+import { api, normalizeConfig } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getStoredAdminPin, setStoredAdminPin } from './AdminPinModal';
 
 export default function ParameterConfig({ systemData, onLaunchWizard }) {
     const { t, lang } = useLanguage();
@@ -16,6 +17,12 @@ export default function ParameterConfig({ systemData, onLaunchWizard }) {
     const [confirmAction, setConfirmAction] = useState(null); // 'wifi' | 'factory' | null
     const [isResetting, setIsResetting] = useState(false);
 
+    // Admin PIN change form state
+    const [currentPinInput, setCurrentPinInput] = useState('');
+    const [newPinInput, setNewPinInput] = useState('');
+    const [confirmPinInput, setConfirmPinInput] = useState('');
+    const [pinFeedback, setPinFeedback] = useState(null);
+
     // Load configuration from backend on mount
     useEffect(() => {
         loadConfig();
@@ -24,28 +31,41 @@ export default function ParameterConfig({ systemData, onLaunchWizard }) {
     const loadConfig = async () => {
         try {
             const data = await api.getConfig();
-            
-            // Map ESP32 payload structure if present
-            const phConfig = data.targets ? { 
-                target: data.targets.ph, 
-                tolerance: data.tolerances?.ph ?? 0.2, 
-                enabled: data.automation_enabled?.ph ?? false 
-            } : (data.ph || {});
-            
-            const ecConfig = data.targets ? { 
-                target: data.targets.ec, 
-                tolerance: data.tolerances?.ec ?? 0.1, 
-                enabled: data.automation_enabled?.ec ?? false 
-            } : (data.ec || {});
+            const normalized = normalizeConfig(data);
 
             setConfig(prev => ({
-                ph: { ...prev.ph, ...phConfig },
-                ec: { ...prev.ec, ...ecConfig },
-                do: { ...prev.do, ...(data.do || {}) }
+                ph: { ...prev.ph, ...normalized.ph },
+                ec: { ...prev.ec, ...normalized.ec },
+                do: { ...prev.do, ...normalized.do }
             }));
         } catch (error) {
             console.error('Failed to load config:', error);
         }
+    };
+
+    const handleChangeAdminPin = (e) => {
+        e.preventDefault();
+        setPinFeedback(null);
+
+        if (currentPinInput !== getStoredAdminPin()) {
+            setPinFeedback({ type: 'error', text: t('pinCurrentWrong') });
+            return;
+        }
+        if (!/^\d{4}$/.test(newPinInput)) {
+            setPinFeedback({ type: 'error', text: t('pinInvalidFormat') });
+            return;
+        }
+        if (newPinInput !== confirmPinInput) {
+            setPinFeedback({ type: 'error', text: t('pinMismatch') });
+            return;
+        }
+
+        setStoredAdminPin(newPinInput);
+        setCurrentPinInput('');
+        setNewPinInput('');
+        setConfirmPinInput('');
+        setPinFeedback({ type: 'success', text: t('pinUpdated') });
+        setTimeout(() => setPinFeedback(null), 4000);
     };
 
     // Live sensor readings come from the shared WebSocket prop
@@ -305,6 +325,86 @@ export default function ParameterConfig({ systemData, onLaunchWizard }) {
                     <li>• {t('howItWorks3')}</li>
                     <li>• {t('howItWorks4')}</li>
                 </ul>
+            </div>
+
+            {/* Admin PIN Security Section */}
+            <div className="mt-8 bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                <div className="flex items-center gap-2.5 mb-1">
+                    <Lock className="w-5 h-5 text-emerald-600" />
+                    <h3 className="font-semibold text-gray-900 text-lg">
+                        {t('pinSecurityTitle')}
+                    </h3>
+                </div>
+                <p className="text-sm text-gray-500 mb-4">
+                    {t('pinSecurityDesc')}
+                </p>
+
+                {pinFeedback && (
+                    <div className={`mb-4 p-3 rounded-lg text-sm font-medium ${
+                        pinFeedback.type === 'success'
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-red-50 text-red-800 border border-red-200'
+                    }`}>
+                        {pinFeedback.text}
+                    </div>
+                )}
+
+                <form onSubmit={handleChangeAdminPin} className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                                {t('currentPin')}
+                            </label>
+                            <input
+                                type="password"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={currentPinInput}
+                                onChange={(e) => setCurrentPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                placeholder="••••"
+                                dir="ltr"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-mono tracking-widest focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                                {t('newPin')}
+                            </label>
+                            <input
+                                type="password"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={newPinInput}
+                                onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                placeholder="••••"
+                                dir="ltr"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-mono tracking-widest focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">
+                                {t('confirmNewPin')}
+                            </label>
+                            <input
+                                type="password"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={confirmPinInput}
+                                onChange={(e) => setConfirmPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                                placeholder="••••"
+                                dir="ltr"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-center font-mono tracking-widest focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                            />
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        className="w-full py-2.5 px-4 bg-emerald-600 text-white rounded-lg font-medium text-sm hover:bg-emerald-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                    >
+                        <Lock className="w-4 h-4" />
+                        {t('updatePinBtn')}
+                    </button>
+                </form>
             </div>
 
             {/* Device Reset & Setup Wizard Section */}
