@@ -10,10 +10,19 @@ const translations = {
         launchApp: "⚡ Launch the App",
         viewGithub: "View on GitHub ↗",
 
+        // Brand
+        brandName: "Kalaa",
+        loadingApp: "Loading Kalaa...",
+        firmwareLabel: "Firmware",
+        hubSettings: "Hub / Settings",
+        liveDemoMode: "Live Demo Mode",
+        calibrationBtn: "Calibration",
+        lockAdmin: "Lock",
+
         // Warm Minimalism Marketing
         heroTitle1: "Nature,",
         heroTitle2: "Automated.",
-        heroSub: "HydroMonitor seamlessly blends sustainable vertical farming with intelligent automation. Bring the farm to your kitchen with absolutely zero effort.",
+        heroSub: "Kalaa seamlessly blends sustainable vertical farming with intelligent automation. Bring the farm to your kitchen with absolutely zero effort.",
         scrollPrompt: "SCROLL TO EXPLORE ↓",
         
         feature1Title: "90% Less Water",
@@ -46,7 +55,7 @@ const translations = {
         card3Btn: "Coming Soon",
 
         // PlantSelector
-        intelligentGrow: "HydroMonitor Smart Grow",
+        intelligentGrow: "Kalaa Smart Grow",
         whatGrowing: "What are we growing today?",
         selectorSub: "Choose what you want to grow, and our smart system will automatically feed, water, and care for your plants.",
         temp: "Temp",
@@ -57,10 +66,12 @@ const translations = {
         tomatoDesc: "Delicious fruit that needs a bit more food and support to grow tall.",
         basilDesc: "Strong-smelling herb that loves warm, bright spaces.",
         strawberryDesc: "Sweet berries that need balanced water and food.",
+        mintDesc: "Refreshing, hardy herb that grows vigorously in water.",
         lettuce: "Lettuce",
         tomato: "Tomatoes",
         basil: "Basil",
         strawberry: "Strawberries",
+        mint: "Mint",
 
         // SystemVisualizer
         changeCrop: "Change Crop",
@@ -102,7 +113,7 @@ const translations = {
         tip3_2: "Make sure your home Wi-Fi reaches the box.",
 
         // Admin Dash
-        adminTitle: "HydroMonitor Admin",
+        adminTitle: "Kalaa Admin",
         tabDashboard: "Tech Dashboard",
         tabAutomation: "Automation rules",
         tabConfig: "Parameter config",
@@ -206,7 +217,73 @@ const translations = {
         zeroCalibration: "Zero Calibration",
         placeProbeZero: "Place the probe in 0 Dissolved Oxygen calibration solution. Wait for the reading to stabilize near 0.",
         calToZero: "Calibrate to Zero",
-        backToHub: "Back to Hub"
+        backToHub: "Back to Hub",
+        slopeCalibration: "Slope Calibration (pH 4.0)",
+        rinsePh4: "Rinse the probe and place it in a pH 4.0 buffer solution. Wait for the reading to stabilize.",
+        calPh4: "Calibrate pH 4.0",
+        dryCalibration: "Dry Calibration (0 mS/cm)",
+        dryEc: "Wipe the EC probe dry and hold it in the air. Wait for the reading to stabilize.",
+        calEcDry: "Calibrate 0 mS/cm",
+        bufferCalibration: "Buffer Calibration (1.41 mS/cm)",
+        bufferEc: "Place the EC probe in a 1.41 mS/cm calibration solution. Wait for the reading to stabilize.",
+        calEcBuffer: "Calibrate 1.41 mS/cm",
+
+        // Probe Diagnostics & Pump Flow Calibration
+        probeDiagnostics: "Live Probe Diagnostics",
+        phVoltage: "pH Voltage",
+        ecVoltage: "EC Voltage",
+        probeHealth: "Probe Health",
+        probeOk: "OK",
+        probeCheck: "Check",
+        probeNa: "N/A",
+        sensorProbesTab: "Sensor Probes",
+        pumpFlowTab: "Pump Flow Calibration",
+        selectPump: "Select Dosing Pump",
+        pumpALabel: "Pump A (Nutrient A)",
+        pumpBLabel: "Pump B (Nutrient B)",
+        phDownLabel: "pH Down Pump",
+        currentFlowRate: "Current Flow Rate",
+        pumpCalInstructions: "Place the output tube into a measuring cylinder, run a 10-second test burst, then enter the collected volume in mL.",
+        run10sBurst: "Run 10s Test Burst",
+        burstRunning: "Running Burst...",
+        measuredVolumeLabel: "Measured Volume (mL)",
+        computedFlowRate: "Computed Flow Rate",
+        saveFlowRate: "Save Flow Rate",
+        flowRateSaved: "Pump flow rate saved to device!",
+        flowRateFailed: "Failed to save flow rate",
+        pumpBurstStarted: "10-second test burst triggered!",
+        pumpBurstFailed: "Failed to start pump burst",
+        enterValidMl: "Enter a valid volume greater than 0 mL",
+
+        // Admin PIN Lock
+        adminPinTitle: "Admin Access",
+        adminPinDesc: "Enter your 4-digit PIN to access technical controls and calibration.",
+        enterPinPlaceholder: "••••",
+        unlockBtn: "Unlock",
+        cancelBtn: "Cancel",
+        wrongPin: "Incorrect PIN. Please try again.",
+        demoPinHint: "Demo PIN: 1234",
+        useDemoPin: "Use Demo PIN",
+        pinSecurityTitle: "Admin PIN Security",
+        pinSecurityDesc: "Change the 4-digit PIN used to protect Admin and Calibration views.",
+        currentPin: "Current PIN",
+        newPin: "New 4-Digit PIN",
+        confirmNewPin: "Confirm New PIN",
+        updatePinBtn: "Update Admin PIN",
+        pinUpdated: "Admin PIN updated successfully!",
+        pinMismatch: "New PIN and confirmation do not match.",
+        pinInvalidFormat: "PIN must be exactly 4 digits.",
+        pinCurrentWrong: "Current PIN is incorrect.",
+
+        // Kalaa Harvest Club
+        harvestClubTitle: "Kalaa Harvest Club",
+        harvestClubSubtitle: "Refills & Support",
+        daysUntilRefill: "days until next refill",
+        refillDueNow: "Refill due now!",
+        dayOfCycle: "Day",
+        orderRefillCta: "Order Refill / Support",
+        setCycleStart: "Cycle Start Date",
+        resetCycleBtn: "Reset 30d"
     },
     ar: {
         // Menu
@@ -216,10 +293,19 @@ const translations = {
         launchApp: "⚡ بدء التطبيق",
         viewGithub: "عرض على GitHub ↖",
 
+        // Brand
+        brandName: "كلأ",
+        loadingApp: "جاري تحميل كلأ...",
+        firmwareLabel: "النظام",
+        hubSettings: "الإعدادات",
+        liveDemoMode: "وضع العرض التجريبي",
+        calibrationBtn: "المعايرة",
+        lockAdmin: "قفل",
+
         // Warm Minimalism Marketing
         heroTitle1: "الطبيعة،",
         heroTitle2: "مؤتمتة.",
-        heroSub: "يمزج هايدرومونيتور بسلاسة بين الزراعة العمودية المستدامة والأتمتة الذكية. اجلب المزرعة إلى مطبخك بدون أي مجهود.",
+        heroSub: "يمزج نظام كلأ بسلاسة بين الزراعة العمودية المستدامة والأتمتة الذكية. اجلب المزرعة إلى مطبخك بدون أي مجهود.",
         scrollPrompt: "قم بالتمرير للاكتشاف ↓",
         
         feature1Title: "مياه أقل بـ 90%",
@@ -252,7 +338,7 @@ const translations = {
         card3Btn: "قريباً",
 
         // PlantSelector
-        intelligentGrow: "نظام HydroMonitor الذكي",
+        intelligentGrow: "نظام كلأ الذكي",
         whatGrowing: "ماذا سنزرع اليوم؟",
         selectorSub: "اختر ما ترغب في زراعته، وسيقوم نظامنا الذكي تلقائياً بتغذية ورعاية نباتاتك.",
         temp: "الحرارة",
@@ -263,10 +349,12 @@ const translations = {
         tomatoDesc: "فاكهة لذيذة تحتاج لقليل من الدعم الإضافي للغذاء لتنمو بشكل أطول.",
         basilDesc: "عشب عطري قوي يحب الأماكن الدافئة والمشرقة.",
         strawberryDesc: "توت حلو يحتاج لتوازن جيد بين الماء والغذاء.",
+        mintDesc: "عشب منعش وسريع النمو ينجح بسهولة في الزراعة المائية.",
         lettuce: "الخس",
         tomato: "الطماطم",
         basil: "الريحان",
         strawberry: "الفراولة",
+        mint: "النعناع",
 
         // SystemVisualizer
         changeCrop: "تغيير المحصول",
@@ -308,7 +396,7 @@ const translations = {
         tip3_2: "تأكد من وصول إشارة Wi-Fi المنزلية إلى الصندوق.",
 
         // Admin Dash
-        adminTitle: "لوحة تحكم النظام",
+        adminTitle: "لوحة تحكم كلأ",
         tabDashboard: "لوحة التحكم التقنية",
         tabAutomation: "قواعد الأتمتة",
         tabConfig: "إعدادات المعايير",
@@ -412,7 +500,73 @@ const translations = {
         zeroCalibration: "معايرة الصفر",
         placeProbeZero: "ضع المسبار في محلول معايرة بتركيز صفر للأكسجين المذاب. انتظر حتى تستقر القراءة.",
         calToZero: "معايرة للصفر",
-        backToHub: "العودة للقائمة الرئيسية"
+        backToHub: "العودة للقائمة الرئيسية",
+        slopeCalibration: "معايرة الميل (pH 4.0)",
+        rinsePh4: "اغسل المسبار وضعه في محلول معايرة بدرجة حموضة 4.0. انتظر حتى تستقر القراءة.",
+        calPh4: "معايرة للحموضة 4.0",
+        dryCalibration: "المعايرة الجافة (0 mS/cm)",
+        dryEc: "جفف مسبار الغذاء (EC) واتركه في الهواء. انتظر حتى تستقر القراءة.",
+        calEcDry: "معايرة 0 mS/cm",
+        bufferCalibration: "معايرة المحلول (1.41 mS/cm)",
+        bufferEc: "ضع مسبار الغذاء في محلول معايرة 1.41 mS/cm. انتظر حتى تستقر القراءة.",
+        calEcBuffer: "معايرة 1.41 mS/cm",
+
+        // Probe Diagnostics & Pump Flow Calibration
+        probeDiagnostics: "تشخيص المجسات المباشر",
+        phVoltage: "جهد الحموضة",
+        ecVoltage: "جهد الغذاء (EC)",
+        probeHealth: "سلامة المجسات",
+        probeOk: "سليم",
+        probeCheck: "فحص",
+        probeNa: "غير متاح",
+        sensorProbesTab: "مجسات القياس",
+        pumpFlowTab: "معايرة تدفق المضخات",
+        selectPump: "اختر مضخة الضخ",
+        pumpALabel: "مضخة A (مغذي A)",
+        pumpBLabel: "مضخة B (مغذي B)",
+        phDownLabel: "مضخة خافض الحموضة",
+        currentFlowRate: "معدل التدفق الحالي",
+        pumpCalInstructions: "ضع أنبوب المضخة في كوب قياس مدرج، شغّل اختبار الضخ لمدة 10 ثوانٍ، ثم أدخل الكمية المقاسة بالمليلتر.",
+        run10sBurst: "تشغيل ضخ تجريبي (10 ثوانٍ)",
+        burstRunning: "جاري الضخ...",
+        measuredVolumeLabel: "الحجم المقاس (mL)",
+        computedFlowRate: "معدل التدفق المحسوب",
+        saveFlowRate: "حفظ معدل التدفق",
+        flowRateSaved: "تم حفظ معدل تدفق المضخة بنجاح!",
+        flowRateFailed: "فشل حفظ معدل التدفق",
+        pumpBurstStarted: "تم بدء الضخ التجريبي لمدة 10 ثوانٍ!",
+        pumpBurstFailed: "فشل تشغيل المضخة",
+        enterValidMl: "أدخل حجماً صحيحاً أكبر من 0 مليلتر",
+
+        // Admin PIN Lock
+        adminPinTitle: "دخول المسؤول",
+        adminPinDesc: "أدخل رمز PIN المكون من 4 أرقام للوصول إلى الإعدادات التقنية والمعايرة.",
+        enterPinPlaceholder: "••••",
+        unlockBtn: "فتح القفل",
+        cancelBtn: "إلغاء",
+        wrongPin: "الرمز غير صحيح. حاول مرة أخرى.",
+        demoPinHint: "الرمز التجريبي: 1234",
+        useDemoPin: "استخدم الرمز التجريبي",
+        pinSecurityTitle: "أمان رمز المسؤول (PIN)",
+        pinSecurityDesc: "تغيير رمز PIN المكون من 4 أرقام لحماية لوحة التحكم والمعايرة.",
+        currentPin: "الرمز الحالي",
+        newPin: "الرمز الجديد (4 أرقام)",
+        confirmNewPin: "تأكيد الرمز الجديد",
+        updatePinBtn: "تحديث رمز PIN",
+        pinUpdated: "تم تحديث رمز المسؤول بنجاح!",
+        pinMismatch: "الرمز الجديد وتأكيده غير متطابقين.",
+        pinInvalidFormat: "يجب أن يتكون الرمز من 4 أرقام بالضبط.",
+        pinCurrentWrong: "الرمز الحالي غير صحيح.",
+
+        // Kalaa Harvest Club
+        harvestClubTitle: "نادي حصاد كلأ",
+        harvestClubSubtitle: "إعادة التعبئة والدعم",
+        daysUntilRefill: "يوم حتى التعبئة القادمة",
+        refillDueNow: "حان موعد إعادة التعبئة!",
+        dayOfCycle: "اليوم",
+        orderRefillCta: "اطلب إعادة تعبئة / دعم",
+        setCycleStart: "تاريخ بدء الدورة",
+        resetCycleBtn: "إعادة ضبط 30 يوم"
     }
 };
 

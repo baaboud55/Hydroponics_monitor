@@ -54,6 +54,19 @@ export const PLANT_TYPES = [
         targetPh: 5.8,
         targetEc: 1.2,
         color: 'from-pink-400 to-rose-500'
+    },
+    {
+        id: 'mint',
+        name: 'Mint',
+        description: 'Refreshing, hardy herb that grows vigorously in water.',
+        image: '🍃',
+        idealTemp: '18-24°C',
+        idealPh: '5.5-6.5',
+        idealEc: '1.4-2.2',
+        targetTemp: 21.0,
+        targetPh: 6.0,
+        targetEc: 1.8,
+        color: 'from-teal-400 to-emerald-500'
     }
 ];
 
@@ -103,7 +116,7 @@ export default function PlantSelector({ onSelectPlant, onBackToMenu, onTechView 
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-7xl relative z-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 w-full max-w-7xl relative z-10">
                 {translatedPlants.map((plant, index) => (
                     <div
                         key={plant.id}
