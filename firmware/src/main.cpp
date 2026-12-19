@@ -27,7 +27,7 @@
 #define DEVICE_ID "trial-unit-01"
 #endif
 
-#define FIRMWARE_VERSION "2.0.9"
+#define FIRMWARE_VERSION "2.0.10"
 #define GITHUB_MANIFEST_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/manifest.json"
 #define GITHUB_ISSUES_API_URL "https://api.github.com/repos/baaboud55/Hydroponics_monitor/issues"
 #define GITHUB_FALLBACK_FS_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/littlefs.bin"
@@ -101,7 +101,7 @@ String getApiStateJson() {
     doc["waterLevel"] = sensors.isWaterLevelOk() ? 100 : 0;
     doc["main_pump"] = (actuators.getRegisterState() & (1 << 8)) ? true : false;
     
-    // Debug variables
+    // Debug & Probe Health variables
     doc["ec_R"] = sensors.getLastEcR();
     doc["ec_V"] = sensors.getLastEcV();
     doc["ec_sum"] = sensors.getLastEcSum();
@@ -109,6 +109,10 @@ String getApiStateJson() {
     doc["ec1_mv"] = sensors.getEc1Mv();
     doc["dcr0_ohm"] = sensors.getDcr0Ohm();
     doc["dcr1_ohm"] = sensors.getDcr1Ohm();
+    doc["ph_mv"] = sensors.getPhMv();
+    doc["ph_ok"] = sensors.isPhOk();
+    doc["ec_ok"] = sensors.isEcOk();
+    doc["temp_ok"] = sensors.isTempOk();
     
     // Pump statuses
     JsonArray pumps = doc.createNestedArray("pumps");

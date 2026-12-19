@@ -24,7 +24,7 @@ public:
     float getEC();
     int getWaterLevel();
     
-    // Debug
+    // Debug & Probe Health
     float getLastEcR() { return _lastEcR; }
     float getLastEcV() { return _lastEcV; }
     float getLastEcSum() { return _lastEcSum; }
@@ -32,6 +32,10 @@ public:
     float getEc1Mv() { return _ec1Mv; }
     float getDcr0Ohm() { return _dcr0Ohm; }
     float getDcr1Ohm() { return _dcr1Ohm; }
+    float getPhMv() { return _lastPhVoltage * 1000.0f; }
+    bool isPhOk();
+    bool isEcOk();
+    bool isTempOk();
     
     // Returns true if water level is OK, false if LOW/Empty
     bool isWaterLevelOk();
@@ -83,6 +87,11 @@ private:
     
     unsigned long _lastDhtRead;
     unsigned long _lastDs18b20Read;
+    unsigned long _lastPhRead;
+    unsigned long _lastEcRead;
+    bool _phInitialized;
+    bool _ecInitialized;
+    bool _tempInitialized;
 
     void _readDHT();
     void _readDS18B20();

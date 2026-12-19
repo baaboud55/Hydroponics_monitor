@@ -1,8 +1,20 @@
 #include "HydroSensors.h"
 
-// Read intervals to avoid blocking the main loop
+// Read intervals to avoid blocking the main loop and eliminate EC-to-pH cross-talk
 #define DHT_READ_INTERVAL_MS 2000
 #define DS18B20_READ_INTERVAL_MS 1000
+#define PH_READ_INTERVAL_MS 500
+#define EC_READ_INTERVAL_MS 2000
+#define EC_QUIET_WINDOW_MS 250
+
+// Hydromisc hardware constants (from rev A/C schematic & main.c):
+// - pH BNC shield sits at Vref = 1.200 V (1200 mV)
+// - Second-stage amplifier gain = 3.3x
+// - Ideal Nernst slope at 25.0 C = 59.16 mV/pH * 3.3 = 195.23 mV/pH -> +5.1222 pH/V
+#define HYDROMISC_PH_DEFAULT_VREF 1.200f
+#define HYDROMISC_PH_DEFAULT_SLOPE 5.1222f
+#define HYDROMISC_EC_DEFAULT_K 1.0f
+#define EC_TEMP_COEFF 0.02f // 2%/C standard hydroponic nutrient ATC
 
 // Specify DHT Type
 #define DHTTYPE DHT21 // AM2301 is compatible with DHT21
@@ -30,26 +42,43 @@ HydroSensors::HydroSensors(int ds18b20Pin, int dhtPin, int waterLevelPin, int cu
     _current = 0.0;
     _do = 0.0;
     _ph = 7.0; // Default safe ph
-    _ec = 1.0; // Default safe ec
-    _phIntercept = 1.65;
-    _phSlope = -5.7;
-    _lastPhVoltage = 1.65;
+    _ec = 0.0;
+    _phIntercept = HYDROMISC_PH_DEFAULT_VREF;
+    _phSlope = HYDROMISC_PH_DEFAULT_SLOPE;
+    _lastPhVoltage = HYDROMISC_PH_DEFAULT_VREF;
     
     _ecIntercept = 0.0;
-    _ecSlope = 1.5;
+    _ecSlope = HYDROMISC_EC_DEFAULT_K;
     _lastEcVoltage = 0.0;
     
     _lastDhtRead = 0;
     _lastDs18b20Read = 0;
+    _lastPhRead = 0;
+    _lastEcRead = 0;
+    _phInitialized = false;
+    _ecInitialized = false;
+    _tempInitialized = false;
 }
 
 void HydroSensors::begin() {
-    // Load saved calibration values
+    // Load saved calibration values (defaulting to exact Hydromisc hardware constants)
     _preferences.begin("hydro_cal", false);
-    _phIntercept = _preferences.getFloat("ph_intercept", 1.65);
-    _phSlope = _preferences.getFloat("ph_slope", -5.7);
-    _ecIntercept = _preferences.getFloat("ec_intercept", 0.0);
-    _ecSlope = _preferences.getFloat("ec_slope", 1.5);
+    _phIntercept = _preferences.getFloat("ph_intercept", HYDROMISC_PH_DEFAULT_VREF);
+    _phSlope = _preferences.getFloat("ph_slope", HYDROMISC_PH_DEFAULT_SLOPE);
+    _ecIntercept = _preferences.getFloat("ec_intercept", 0.0f);
+    _ecSlope = _preferences.getFloat("ec_slope", HYDROMISC_EC_DEFAULT_K);
+
+    // Auto-migrate legacy generic defaults (1.65V / -5.7) to exact Hydromisc hardware math
+    if (fabs(_phIntercept - 1.65f) < 0.01f && fabs(_phSlope - (-5.7f)) < 0.05f) {
+        _phIntercept = HYDROMISC_PH_DEFAULT_VREF;
+        _phSlope = HYDROMISC_PH_DEFAULT_SLOPE;
+        _preferences.putFloat("ph_intercept", _phIntercept);
+        _preferences.putFloat("ph_slope", _phSlope);
+    }
+    if (fabs(_ecSlope - 1.5f) < 0.01f && fabs(_ecIntercept) < 0.01f) {
+        _ecSlope = HYDROMISC_EC_DEFAULT_K;
+        _preferences.putFloat("ec_slope", _ecSlope);
+    }
 
     // Initialize DS18B20 (enable internal pull-up in case external 4.7k is absent)
     pinMode(_oneWirePin, INPUT_PULLUP);
@@ -79,43 +108,52 @@ void HydroSensors::begin() {
         digitalWrite(_ecPGatePin, LOW);
     }
 
-    _ec0Mv = 0;
-    _ec1Mv = 0;
-    _dcr0Ohm = 210000;
-    _dcr1Ohm = 210000;
+    _ec0Mv = 3300.0f;
+    _ec1Mv = 3300.0f;
+    _dcr0Ohm = 210000.0f;
+    _dcr1Ohm = 210000.0f;
 
     // Initialize DO Sensor Serial (Serial2) on dig_0 pins (RX=16, TX=17)
     // Adjust baud rate (e.g. 9600) matching your specific DO sensor
     Serial2.begin(9600, SERIAL_8N1, 16, 17);
 
-    // Initial reads
+    // Initial reads (pH first in quiet water, then temp, then EC)
     _ds18b20.requestTemperatures();
+    _readPH();
+    _readEC();
 }
 
 void HydroSensors::update() {
     unsigned long currentMillis = millis();
 
-    // Non-blocking DS18B20 + DCR thermistor update (every 1000 ms)
+    // 1. Read pH ONLY during electrically quiet water (at least 250ms after any EC AC pulse)
+    if (currentMillis - _lastPhRead >= PH_READ_INTERVAL_MS &&
+        currentMillis - _lastEcRead >= EC_QUIET_WINDOW_MS) {
+        _readPH();
+        _lastPhRead = currentMillis;
+    }
+
+    // 2. Non-blocking DS18B20 + DCR thermistor update (every 1000 ms)
     if (currentMillis - _lastDs18b20Read >= DS18B20_READ_INTERVAL_MS) {
         _readDS18B20();
         _ds18b20.requestTemperatures(); // Trigger next conversion
         _lastDs18b20Read = currentMillis;
     }
 
-    // Non-blocking DHT update
+    // 3. Non-blocking EC AC-excitation update (every 2000 ms to avoid polarizing probe or disturbing pH)
+    if (currentMillis - _lastEcRead >= EC_READ_INTERVAL_MS) {
+        _readEC();
+        _lastEcRead = currentMillis;
+    }
+
+    // 4. Non-blocking DHT update
     if (currentMillis - _lastDhtRead >= DHT_READ_INTERVAL_MS) {
         _readDHT();
         _lastDhtRead = currentMillis;
     }
 
-    // Update current (can be read fast/frequently, but we'll read it every update cycle)
+    // 5. Update current & DO
     _readCurrent();
-
-    // Read analog pH and EC
-    _readPH();
-    _readEC();
-
-    // Read DO from Serial if available
     _readDO();
 }
 
@@ -207,19 +245,50 @@ void HydroSensors::_readDO() {
 }
 
 void HydroSensors::_readPH() {
-    // Read raw analog value (0-4095)
-    int rawVal = analogRead(_phPin);
-    
-    // y = mx + b
-    // For a typical ESP32 3.3V ADC and standard industrial pH probe:
-    // Voltage goes down as pH goes up. A rough slope is -5.7.
-    // Assuming 1.65V = pH 7, 4095 = 3.3V
-    float voltage = (rawVal / 4095.0) * 3.3;
-    
-    // EWMA Smoothing on the voltage directly
-    _lastPhVoltage = (0.1 * voltage) + (0.9 * _lastPhVoltage);
-    
-    float calculated_ph = 7.0 + (_lastPhVoltage - _phIntercept) * _phSlope; 
+    // 32-sample factory-calibrated millivolt read with trimmed-mean filter
+    // Rejects 50/60 Hz mains hum and pump switching EMI spikes
+    const int nSamples = 32;
+    uint32_t samples[nSamples];
+    for (int i = 0; i < nSamples; i++) {
+        samples[i] = analogReadMilliVolts(_phPin);
+        delayMicroseconds(150);
+    }
+
+    // Insertion sort to discard top 8 and bottom 8 outliers
+    for (int i = 1; i < nSamples; i++) {
+        uint32_t key = samples[i];
+        int j = i - 1;
+        while (j >= 0 && samples[j] > key) {
+            samples[j + 1] = samples[j];
+            j--;
+        }
+        samples[j + 1] = key;
+    }
+
+    uint32_t sumMv = 0;
+    for (int i = 8; i < nSamples - 8; i++) {
+        sumMv += samples[i];
+    }
+    float voltage = (sumMv / (float)(nSamples - 16)) / 1000.0f;
+
+    // Snap immediately on first read, then smooth with EWMA
+    if (!_phInitialized) {
+        _lastPhVoltage = voltage;
+        _phInitialized = true;
+    } else {
+        _lastPhVoltage = (0.25f * voltage) + (0.75f * _lastPhVoltage);
+    }
+
+    // Nernst Automatic Temperature Compensation (ATC)
+    // Sensitivity scales with absolute temperature T (Kelvin): S(T) = S_25 * (T_K / 298.15)
+    // Therefore pH/V slope scales inversely: slope(T) = slope_25 * (298.15 / T_K)
+    float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
+    float nernstFactor = 298.15f / (tempC + 273.15f);
+    float effectiveSlope = _phSlope * nernstFactor;
+
+    float calculated_ph = 7.0f + (_lastPhVoltage - _phIntercept) * effectiveSlope;
+    if (calculated_ph < 0.0f) calculated_ph = 0.0f;
+    if (calculated_ph > 14.0f) calculated_ph = 14.0f;
     _ph = calculated_ph;
 }
 
@@ -276,25 +345,27 @@ void HydroSensors::_readEC() {
     _lastEcV = V;
     _lastEcR = R;
     
-    // Resistance to Conductivity (mS/cm): 1000 / R = mS/cm
+    // Resistance to Conductivity (mS/cm): 1000 / R = mS/cm, normalized to 25 C via ATC (2%/C)
     float calculated_ec = 0.0f;
     if (R > 0.0f && R < 50000.0f && activeMv < 3050.0f) {
         float raw_ec = 1000.0f / R;
-        _lastEcVoltage = raw_ec; // Store raw uncalibrated mS/cm for Calibration Wizard
-        // Apply calibration if user calibrated, otherwise 1000/R is already in mS/cm for K=1.0 probe
-        if (_ecIntercept != 0.0f || _ecSlope != 1.5f) {
-            calculated_ec = (raw_ec - _ecIntercept) * _ecSlope;
-        } else {
-            calculated_ec = raw_ec;
-        }
+        float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
+        float atc_ec = raw_ec / (1.0f + EC_TEMP_COEFF * (tempC - 25.0f));
+        _lastEcVoltage = atc_ec; // Store ATC-normalized raw mS/cm for Calibration Wizard
+        calculated_ec = (atc_ec - _ecIntercept) * _ecSlope;
     } else {
         _lastEcVoltage = 0.0f;
     }
     
     if (calculated_ec < 0.0f) calculated_ec = 0.0f;
     
-    // EWMA filter
-    _ec = (0.2f * calculated_ec) + (0.8f * _ec);
+    // Snap immediately on first read, then smooth with EWMA
+    if (!_ecInitialized) {
+        _ec = calculated_ec;
+        _ecInitialized = true;
+    } else {
+        _ec = (0.3f * calculated_ec) + (0.7f * _ec);
+    }
 }
 
 float HydroSensors::getWaterTemp() {
@@ -332,6 +403,18 @@ bool HydroSensors::isWaterLevelOk() {
     return (_dcr1Ohm >= 100.0f);
 }
 
+bool HydroSensors::isPhOk() {
+    return (_lastPhVoltage > 0.15f && _lastPhVoltage < 2.95f);
+}
+
+bool HydroSensors::isEcOk() {
+    return (_ec0Mv < 3050.0f || _ec1Mv < 3050.0f);
+}
+
+bool HydroSensors::isTempOk() {
+    return (_waterTemp > 1.0f && _waterTemp < 80.0f);
+}
+
 void HydroSensors::processCalibration(String sensor, String command) {
     if (sensor == "do") {
         // DO sensor uses UART directly
@@ -343,30 +426,33 @@ void HydroSensors::processCalibration(String sensor, String command) {
             // Midpoint Calibration (Zero point)
             _phIntercept = _lastPhVoltage;
             _preferences.putFloat("ph_intercept", _phIntercept);
-            Serial.printf("pH Cal 7: Intercept updated to %.2fV\n", _phIntercept);
+            Serial.printf("pH Cal 7: Intercept updated to %.3fV\n", _phIntercept);
         } else if (command.startsWith("cal,4")) {
-            // Slope Calibration
-            // 4.0 = 7.0 + (voltage - intercept) * slope => slope = (4.0 - 7.0) / (voltage - intercept)
+            // Slope Calibration normalized to 25 C
             float vDiff = _lastPhVoltage - _phIntercept;
-            if (abs(vDiff) > 0.05) { // Prevent division by nearly zero
-                _phSlope = -3.0 / vDiff;
+            if (fabs(vDiff) > 0.05f) {
+                float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
+                float nernstFactor = 298.15f / (tempC + 273.15f);
+                _phSlope = (-3.0f / vDiff) / nernstFactor;
                 _preferences.putFloat("ph_slope", _phSlope);
             }
-            Serial.printf("pH Cal 4: Slope updated to %.2f\n", _phSlope);
+            Serial.printf("pH Cal 4: Slope updated to %.2f pH/V\n", _phSlope);
         } else if (command.startsWith("cal,10")) {
-            // Alternative Slope Calibration
+            // Alternative Slope Calibration normalized to 25 C
             float vDiff = _lastPhVoltage - _phIntercept;
-            if (abs(vDiff) > 0.05) {
-                _phSlope = 3.0 / vDiff;
+            if (fabs(vDiff) > 0.05f) {
+                float tempC = (_waterTemp >= 5.0f && _waterTemp <= 50.0f) ? _waterTemp : 25.0f;
+                float nernstFactor = 298.15f / (tempC + 273.15f);
+                _phSlope = (3.0f / vDiff) / nernstFactor;
                 _preferences.putFloat("ph_slope", _phSlope);
             }
-            Serial.printf("pH Cal 10: Slope updated to %.2f\n", _phSlope);
+            Serial.printf("pH Cal 10: Slope updated to %.2f pH/V\n", _phSlope);
         } else if (command == "cal,clear") {
-            _phIntercept = 1.65;
-            _phSlope = -5.7;
+            _phIntercept = HYDROMISC_PH_DEFAULT_VREF;
+            _phSlope = HYDROMISC_PH_DEFAULT_SLOPE;
             _preferences.putFloat("ph_intercept", _phIntercept);
             _preferences.putFloat("ph_slope", _phSlope);
-            Serial.println("pH values cleared to defaults.");
+            Serial.println("pH values cleared to Hydromisc hardware defaults (1.20V, +5.12 pH/V).");
         }
     } else if (sensor == "ec") {
         if (command == "cal,dry" || command == "cal,0") {
@@ -384,10 +470,10 @@ void HydroSensors::processCalibration(String sensor, String command) {
             Serial.printf("EC Cal 1.41: Cell constant K updated to %.2f\n", _ecSlope);
         } else if (command == "cal,clear") {
             _ecIntercept = 0.0f;
-            _ecSlope = 1.5f;
+            _ecSlope = HYDROMISC_EC_DEFAULT_K;
             _preferences.putFloat("ec_intercept", _ecIntercept);
             _preferences.putFloat("ec_slope", _ecSlope);
-            Serial.println("EC values cleared to defaults.");
+            Serial.println("EC values cleared to Hydromisc hardware defaults (K=1.0).");
         }
     }
 }
