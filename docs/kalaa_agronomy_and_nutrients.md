@@ -257,3 +257,48 @@ Target unit cost: **`≤ 1.50 SAR / pod`** assembled in Kalaa's Riyadh micro-nur
 | **pH Creeping Up Steadily (`6.0 → 6.8+`)** | `pH` drifts up every 12–24 h; `pH Down` bottle emptying fast | **Normal Nitrate ($\text{NO}_3^-$) uptake** by vigorous greens (roots release $\text{OH}^-$), **OR** high-bicarbonate tap water top-ups, **OR** Citric Acid pH Down bounce | 1. Switch all top-ups strictly to **RO water (`< 0.25 mS/cm`)**.<br>2. Confirm bottle contains **12.5% Phosphoric Acid** (not Citric Acid).<br>3. Calibrate pH probe (`7.00 / 4.01`) and check `Pump 2` tubing. |
 | **pH Crashing Down (`6.0 → < 5.0`)** | `pH` drops rapidly with zero `Pump 2` dosing | **Depleted buffer** in ultra-pure RO water (`0.01 mS/cm`) + heavy fruiting $\text{NH}_4^+$ uptake, **OR** anaerobic root rot acidifying tank, **OR** stuck pH siphon | 1. Immediately pause `pH` automation.<br>2. Check anti-siphon break on `Pump 2` outlet (tube end must sit **above** `MAX` water line!).<br>3. Perform 50% water swap with RO water (`~0.10 mS/cm`) + inspect roots. |
 | **EC Climbing While Water Level Drops** | `waterLevel` falling; `EC` rising (`1.2 → 1.6+`) | **High Transpiration / Dry KSA AC Room (`< 35% RH`)**—plants drink water faster than nutrients, concentrating remaining salts | **Top up with plain RO water ONLY.** Never dose extra A+B until EC drops back below target; check `HydroControl` low-water interlock. |
+
+---
+
+## 7. Natural vs. Mineral Nutrients & Simplifying Dosing for Consumers
+
+### 7.1 Natural / Organic Liquid Nutrients vs. Food-Grade Mineral Salts in Automated Hydroponics
+
+**Bottom Line:** Pure organic liquid fertilizers (fish hydrolysate, molasses, compost tea, raw seaweed slurry) **cannot run through Kalaa's automated peristaltic pumps or EC control loop**. Attempting to use them indoors leads to sensor failure, clogged tubing, root rot, and household odor.
+
+| Technical Failure Mode | Why Organic Extracts Fail in Automated Hydroponics | How Kalaa's Pure Mineral Salts Solve It |
+| :--- | :--- | :--- |
+| **EC Sensor Blindness** | Organic nitrogen and humic compounds are **large non-ionic molecules** that do not conduct electricity until soil microbes mineralize them. An EC probe reads artificially low (`~0.2–0.4 mS/cm`) even at toxic nutrient loads, causing Kalaa's auto-EC PID loop to **overdose organic sludge until roots suffocate**. | Purified mineral salts dissociate 100% into conductive ions ($\text{Ca}^{2+}, \text{NO}_3^-, \text{K}^+, \text{H}_2\text{PO}_4^-, \text{Mg}^{2+}$). Every `0.1 mS/cm` measured by the probe corresponds linearly to bioavailable plant food. |
+| **Biofilm & Tube Clogging** | Suspended organic solids and dissolved organic carbon (DOC) feed rapid bacterial slime inside **`2–3 mm` ID silicone peristaltic tubes**, check valves, and pump heads within 7–14 days. | Crystal-clear inorganic solutions contain **zero carbon energy source** for heterotrophic slime, keeping `2–3 mm` dosing lines clean for 6+ months. |
+| **pH Chaos & Indoor Odor** | Microbial decomposition consumes dissolved oxygen ($\text{O}_2$), drives erratic pH swings (`5.0 ↔ 7.8`), and releases sulfurous/fishy odors—unacceptable in Saudi kitchens and cafés. | Zero odor, zero oxygen depletion, and rock-solid pH stability. |
+
+#### Honest Customer Positioning & Education (No Greenwashing)
+- **What Plants Actually Eat:** Whether grown in organic compost or a Kalaa tower, plant roots absorb **only inorganic mineral ions** ($\text{NO}_3^-, \text{K}^+, \text{Ca}^{2+}, \text{H}_2\text{PO}_4^-, \text{Mg}^{2+}, \text{SO}_4^{2-}$). Soil microbes simply break down manure/compost into these exact ions; hydroponics skips the manure and delivers the purified minerals directly.
+- **Kalaa's Truthful Claim:** *"Kalaa nutrients are **100% food-grade purified earth minerals**—the exact same Calcium, Magnesium, Potassium, and Nitrate ions naturally found in bottled spring water, balanced for plants with **zero synthetic pesticides, zero herbicides, zero fungicides, and zero animal waste**."*
+- **Where True Natural / Organic Inputs *Do* Shine in Kalaa:**
+  1. **Organic Coco-Coir Grow Plugs:** Sustainable, compostable, biodegradable plant substrate (Section 5.1).
+  2. **Optional Manual "Plant Vitality Drop" (Separate Pipette — Never in A/B Pumps):** An ultra-filtered (`< 50 µm`), cold-pressed *Ascophyllum nodosum* kelp or purified fulvic extract dosed manually (`0.1–0.2 ml/L`) once at reservoir fill for root vigor and stress resilience, without contaminating automated peristaltic lines.
+
+---
+
+### 7.2 What Does a Healthy Plant *Actually* Need? — Comparing 3 Dosing Architectures
+
+A healthy indoor plant needs **only four inputs**: (1) **13 dissolved mineral ions** (6 macros + 7 chelated micros), (2) **root-zone $\text{pH 5.5–6.5}$** so those ions stay soluble, (3) **cool oxygenated water (`18–22 °C`, `> 6 mg/L DO`)**, and (4) **targeted PPFD light**. You do **not** need 6-bottle hobbyist "bloom/root/enzyme" schedules.
+
+| Architecture | Hardware & Consumables | Scientific & Agronomic Viability | Pros (UX, Safety & Margin) | Limitations & Tradeoffs | Best Fit for Kalaa |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Option A: 3-Pump Full Precision** *(Nutrient A + Nutrient B + 12.5% $\text{H}_3\text{PO}_4$ pH Down)* | 3 peristaltic pumps + EC probe + pH probe | **100% proven across all crops.** Handles fruiting shifts (tomatoes/strawberries) and long 30–60+ day cycles without tank dumps. Tolerates moderate tap water (`< 0.45 mS/cm`). | True "set-and-forget" automation; maximum yield and zero manual pH work for customers. | Requires shipping/storing diluted `12.5%` Phosphoric Acid (CRC caps, GHS labels), 1 extra pump/driver/tubing line, and pH dosing calibration. | **Kalaa Pro / Café Bar & Fruiting SKU** (tomatoes, strawberries, 60-day commercial cycles). |
+| **Option B: 2-Pump "Self-Buffering" Simplified** *(Nutrient A + Nutrient B ONLY — No Acid at Home)* | 2 peristaltic pumps + EC probe *(pH probe optional as water-quality alert)* | **Viable for leafy greens & herbs (lettuce, basil, mint, arugula, coriander) for 14–21 days** *if* paired with **RO / bottled low-TDS drinking water (`EC < 0.20 mS/cm`, alkalinity `< 40 mg/L CaCO₃`)**. | **Eliminates household acid completely** (zero hazmat/CRC shipping friction, safer around kids & marble counters), **removes 1 pump + manifold complexity**, and simplifies refills to an ultra-clean A + B pair. | **Fails on hard/alkaline KSA tap water** (`> 0.4 mS/cm` drives pH `> 7.0` → Iron lockout). Not suitable for long-cycle tomatoes without frequent water swaps. Requires a **14–21 day RO tank refresh**. | **Kalaa Home / Leafy-Greens Core SKU** (captures 80%+ of home buyers with maximum safety & lower BOM). |
+| **Option C: 1-Part Dry Solid / Pod Feeding** *(e.g., Gardyn manual scoop/pod)* | 0–1 pumps; single dry powder/tablet | Chemically compromised: Calcium + Sulfate/Phosphate cannot sit concentrated in wet form, and 1-part dry mixes dissolve slowly/cloudily in `20 °C` water or lack optimal $\text{Ca}:\text{P}$ ratios. | Cheapest dry shipping weight; zero liquid leakage risk. | Forces busy luxury customers/cafés to **manually measure scoops, stir clouds, and guess EC/pH**—high user-error rate and inconsistent harvests. | **Avoid.** Undermines Kalaa's automated luxury positioning vs. competitors. |
+
+#### How Option B ("No-Acid" Self-Buffering Chemistry) Actually Works
+In standard Formula 1 (`~95% NO₃⁻ : 5% NH₄⁺`), plant roots absorb negatively charged Nitrate ($\text{NO}_3^-$) and excrete hydroxide/bicarbonate ($\text{OH}^-/\text{HCO}_3^-$), steadily pushing pH upward. To hold `pH 5.6–6.4` **without pH Down acid**:
+1. **Mandate Low-Alkalinity Water (`< 0.20 mS/cm`):** Standard KSA 5-gallon bottled drinking water (`100–130 ppm` TDS) or home RO water has negligible bicarbonate buffer to fight against.
+2. **Tune the $\text{NO}_3^- : \text{NH}_4^+$ Ratio to `~85:15`:** Increasing Ammonium ($\text{NH}_4^+$) modestly (e.g., via Ammonium Sulfate or Monoammonium Phosphate in Part B, while keeping total $\text{NH}_4^+ \le 15\%$ to prevent tip burn/root stress) causes roots to release $\text{H}^+$ protons that neutralize $\text{NO}_3^-$ alkalinization.
+3. **Include a Mild Dual-Phosphate Buffer in Part B:** Blending **Monopotassium Phosphate ($\text{KH}_2\text{PO}_4$, `pH ~4.5`)** with a small fraction of **Dipotassium Phosphate ($\text{K}_2\text{HPO}_4$)** creates a gentle mineral buffer centered around `pH 6.0–6.2`—holding leafy greens safely in the green zone for **2–3 weeks between simple RO water refreshes**.
+
+#### Why Custom Matte-White Square 250 ml HDPE Cartridges Beat Bottles & Powders
+- **Nespresso-Style Luxury UX:** Replacing translucent "lab-looking" 500 ml plastic bottles with **custom matte-white square `250 ml` opaque HDPE cartridges** (color-coded minimalist collar: `A` / `B` + optional `pH`) turns dosing into an effortless, hidden-dock cartridge click—looking like an espresso appliance rather than a garage grow tent.
+- **Photoprotection & Precision:** Opaque matte-white HDPE blocks 100% of indoor LED/window UV light that otherwise degrades **Fe-DTPA chelates** into rusty iron precipitate.
+- **Compact Shipping & Higher Perceived Value:** Doubling stock concentration from `100×` to **`200×`** (where salt solubility permits—e.g., `120 g/L` Calcinit in Part A, balanced `200×` Part B) or pairing `250 ml` twin cartridges cuts Harvest Club box volume/weight in half while preserving `85%+` gross margins.
+
