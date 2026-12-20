@@ -138,10 +138,7 @@ export default function ParameterConfig({ systemData }) {
             await api.resetWifi();
             setMessage({
                 type: 'success',
-                text:
-                    lang === 'ar'
-                        ? 'تم مسح شبكة الواي فاي! اتصل بشبكة HydroMisc-Setup (كلمة المرور: password) لاختيار شبكة جديدة.'
-                        : 'WiFi cleared! Connect to the "HydroMisc-Setup" hotspot (password: "password") to select a new WiFi network.'
+                text: t('kalaaHotspotWifiResetDone')
             });
             setConfirmAction(null);
         } catch {
@@ -160,10 +157,7 @@ export default function ParameterConfig({ systemData }) {
             await api.factoryReset();
             setMessage({
                 type: 'success',
-                text:
-                    lang === 'ar'
-                        ? 'تمت استعادة ضبط المصنع بالكامل! اتصل بشبكة HydroMisc-Setup (كلمة المرور: password) للبدء من جديد.'
-                        : 'Factory Reset complete! Connect to the "HydroMisc-Setup" hotspot (password: "password") to set up your device.'
+                text: t('kalaaHotspotFactoryResetDone')
             });
             setConfirmAction(null);
         } catch {
@@ -490,12 +484,8 @@ export default function ParameterConfig({ systemData }) {
                                 <ShieldAlert className="w-4 h-4 text-[#BE123C] shrink-0 mt-0.5" />
                                 <p>
                                     {confirmAction === 'wifi'
-                                        ? lang === 'ar'
-                                            ? 'هل أنت متأكد؟ سيتم مسح الواي فاي الحالي وإعادة تشغيل اللوحة على نقطة اتصال HydroMisc-Setup (كلمة المرور: password).'
-                                            : 'Disconnect current WiFi and reboot into the "HydroMisc-Setup" hotspot (password: "password")?'
-                                        : lang === 'ar'
-                                            ? 'تحذير: سيتم مسح جميع معايرة المجسات والأهداف وشبكة الواي فاي وإعادة الجهاز لحالة المصنع!'
-                                            : 'Warning: This erases all sensor calibrations, targets, and WiFi credentials and reboots into "HydroMisc-Setup".'}
+                                        ? t('kalaaHotspotWifiConfirm')
+                                        : t('kalaaHotspotFactoryConfirm')}
                                 </p>
                             </div>
                             <div className="flex gap-2">

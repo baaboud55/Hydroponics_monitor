@@ -28,8 +28,10 @@
 #define DEVICE_ID "trial-unit-01"
 #endif
 
-#define FIRMWARE_VERSION "2.0.12"
+#define FIRMWARE_VERSION "2.1.0"
 #define WDT_TIMEOUT_SEC 30
+#define KALAA_PRIMARY_CLOUD_URL "https://api.kalaa.sa"
+#define KALAA_OTA_MANIFEST_PATH "/api/v1/ota/manifest.json"
 #define GITHUB_MANIFEST_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/manifest.json"
 #define GITHUB_ISSUES_API_URL "https://api.github.com/repos/baaboud55/Hydroponics_monitor/issues"
 #define GITHUB_FALLBACK_FS_URL "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/littlefs.bin"
@@ -73,9 +75,31 @@ HydroSensors sensors(PIN_SENSOR_DS18B20, PIN_SENSOR_DHT, PIN_SENSOR_LEVEL, PIN_S
 HydroControl hydroControl(sensors, dosingPumps);
 WebServer server(80);
 Preferences cloudPrefs;
-String currentFsVersion = "2.0.12";
+String currentFsVersion = "2.1.0";
+String lastOtaSource = "none";
 int lastHarvestId = 0;
 bool wdtEnabled = false;
+
+static String getResolvedCloudUrl() {
+    String url = cloudPrefs.getString("cloud_url", KALAA_PRIMARY_CLOUD_URL);
+    url.trim();
+    if (url.length() == 0) {
+        url = KALAA_PRIMARY_CLOUD_URL;
+    }
+    while (url.endsWith("/")) {
+        url.remove(url.length() - 1);
+    }
+    return url;
+}
+
+static String getResolvedDeviceId() {
+    String id = cloudPrefs.getString("device_id", DEVICE_ID);
+    id.trim();
+    if (id.length() == 0) {
+        id = DEVICE_ID;
+    }
+    return id;
+}
 
 static inline void feedWdt() {
     if (wdtEnabled) {
@@ -88,9 +112,11 @@ WebsocketsServer webSocket;
 std::vector<WebsocketsClient> wsClients;
 
 String getApiStateJson() {
-    DynamicJsonDocument doc(2048);
+    DynamicJsonDocument doc(3072);
     doc["firmware_version"] = FIRMWARE_VERSION;
     doc["fs_version"] = currentFsVersion;
+    doc["ota_source"] = lastOtaSource;
+    doc["cloud_configured"] = (cloudPrefs.getString("device_key", "").length() > 0);
     doc["last_harvest_id"] = lastHarvestId;
     doc["uptime_sec"] = millis() / 1000;
     doc["wifi_rssi"] = WiFi.RSSI();
@@ -155,6 +181,23 @@ String getApiStateJson() {
         pump["flow_rate_ml_s"] = hydroControl.getPumpFlowRate(i);
     }
 
+    // Volumetric Bottle Fuel Gauge (0: Nutrient A, 1: Nutrient B, 2: pH Down)
+    JsonArray bottles = doc.createNestedArray("bottles");
+    for (uint8_t i = 0; i < 3; i++) {
+        JsonObject bottle = bottles.createNestedObject();
+        bottle["id"] = i;
+        bottle["remaining_ml"] = hydroControl.getBottleRemainingMl(i);
+        bottle["capacity_ml"] = hydroControl.getBottleCapacityMl(i);
+        bottle["pct"] = hydroControl.getBottlePercent(i);
+        bottle["low"] = hydroControl.isBottleLow(i);
+    }
+
+    // Configurable Main Pump Auto-Cycle
+    JsonObject pump_cycle = doc.createNestedObject("pump_cycle");
+    pump_cycle["enabled"] = hydroControl.isPumpCycleEnabled();
+    pump_cycle["on_min"] = hydroControl.getPumpOnMin();
+    pump_cycle["off_min"] = hydroControl.getPumpOffMin();
+
     // Automation Config
     JsonObject auto_config = doc.createNestedObject("automation_config");
     JsonObject targets = auto_config.createNestedObject("targets");
@@ -183,7 +226,7 @@ void handleApiState() {
 }
 
 void handleApiConfig() {
-    StaticJsonDocument<768> doc;
+    StaticJsonDocument<1024> doc;
     JsonObject targets = doc.createNestedObject("targets");
     targets["ph"] = hydroControl.getPhTarget();
     targets["ec"] = hydroControl.getEcTarget();
@@ -201,6 +244,11 @@ void handleApiConfig() {
     for (int i = 0; i < 4; i++) {
         flowRates.add(hydroControl.getPumpFlowRate(i));
     }
+
+    JsonObject pump_cycle = doc.createNestedObject("pump_cycle");
+    pump_cycle["enabled"] = hydroControl.isPumpCycleEnabled();
+    pump_cycle["on_min"] = hydroControl.getPumpOnMin();
+    pump_cycle["off_min"] = hydroControl.getPumpOffMin();
 
     String response;
     serializeJson(doc, response);
@@ -263,44 +311,66 @@ void handleApiConfigParameter() {
     server.send(200, "application/json", "{\"status\":\"ok\"}");
 }
 
-bool postTelemetryToGitHub(int harvestId) {
+bool postKalaaCloudHeartbeat() {
     if (WiFi.status() != WL_CONNECTED) return false;
+    if (dosingPumps.isAnyDosing()) return false;
 
-    String cloudUrl = cloudPrefs.getString("cloud_url", "");
     String deviceKey = cloudPrefs.getString("device_key", "");
-    String ghToken = cloudPrefs.getString("gh_token", GITHUB_PAT);
-    String deviceId = cloudPrefs.getString("device_id", DEVICE_ID);
+    if (deviceKey.length() == 0) {
+        return false; // Unconfigured bench board: skip silently
+    }
+
+    String cloudUrl = getResolvedCloudUrl();
+    String deviceId = getResolvedDeviceId();
+    String endpoint = cloudUrl + "/api/v1/devices/" + deviceId + "/telemetry";
     String stateJson = getApiStateJson();
 
-    // Priority 1: Kalaa Multi-Device Fleet Cloud Hub (per-device X-Device-Key auth)
-    if (cloudUrl.length() > 0 && deviceKey.length() > 0) {
-        String endpoint = cloudUrl + "/api/v1/devices/" + deviceId + "/telemetry";
-        HTTPClient http;
-        int code = -1;
-        if (endpoint.startsWith("https://")) {
-            WiFiClientSecure secureClient;
-            secureClient.setInsecure();
-            http.begin(secureClient, endpoint);
-            http.addHeader("Content-Type", "application/json");
-            http.addHeader("X-Device-Key", deviceKey);
-            code = http.POST(stateJson);
-            http.end();
-        } else {
-            WiFiClient client;
-            http.begin(client, endpoint);
+    feedWdt();
+    HTTPClient http;
+    http.setTimeout(6000);
+    int code = -1;
+    if (endpoint.startsWith("https://")) {
+        WiFiClientSecure secureClient;
+        secureClient.setInsecure();
+        if (http.begin(secureClient, endpoint)) {
             http.addHeader("Content-Type", "application/json");
             http.addHeader("X-Device-Key", deviceKey);
             code = http.POST(stateJson);
             http.end();
         }
-        Serial.printf("Kalaa Cloud Hub telemetry POST (%s): %d\n", endpoint.c_str(), code);
-        return (code >= 200 && code < 300);
+    } else {
+        WiFiClient client;
+        if (http.begin(client, endpoint)) {
+            http.addHeader("Content-Type", "application/json");
+            http.addHeader("X-Device-Key", deviceKey);
+            code = http.POST(stateJson);
+            http.end();
+        }
     }
+    feedWdt();
+    Serial.printf("Kalaa Cloud Hub telemetry POST (%s): %d\n", endpoint.c_str(), code);
+    return (code >= 200 && code < 300);
+}
+
+bool postTelemetryToGitHub(int harvestId) {
+    if (WiFi.status() != WL_CONNECTED) return false;
+
+    String deviceKey = cloudPrefs.getString("device_key", "");
+    String ghToken = cloudPrefs.getString("gh_token", GITHUB_PAT);
+    String deviceId = getResolvedDeviceId();
+
+    // Priority 1: Kalaa Multi-Device Fleet Cloud Hub (per-device X-Device-Key auth)
+    if (deviceKey.length() > 0) {
+        return postKalaaCloudHeartbeat();
+    }
+
+    String stateJson = getApiStateJson();
 
     if (ghToken.length() == 0) {
         Serial.println("No Kalaa Cloud Key or GitHub PAT configured; falling back to local hub report...");
         WiFiClient client;
         HTTPClient http;
+        http.setTimeout(6000);
         http.begin(client, CLOUD_HUB_URL "/api/telemetry/report");
         http.addHeader("Content-Type", "application/json");
         int code = http.POST(stateJson);
@@ -359,103 +429,205 @@ static bool isNewerVersion(const String& remote, const String& local) {
     return rPat > lPat;
 }
 
-void syncWithGitHub() {
+void syncWithCloudAndOTA() {
     if (WiFi.status() != WL_CONNECTED) return;
     if (dosingPumps.isAnyDosing()) {
-        Serial.println("Deferring GitHub sync: dosing pump active.");
+        Serial.println("Deferring Cloud/OTA sync: dosing pump active.");
         return;
     }
 
     feedWdt();
-    WiFiClientSecure secureClient;
-    secureClient.setInsecure();
-    HTTPClient http;
-    http.setTimeout(10000);
+    String cloudUrl = getResolvedCloudUrl();
+    String deviceId = getResolvedDeviceId();
+    String primaryUrl = cloudUrl + KALAA_OTA_MANIFEST_PATH +
+                        "?device_id=" + deviceId +
+                        "&fw=" + String(FIRMWARE_VERSION) +
+                        "&fs=" + currentFsVersion +
+                        "&t=" + String(millis());
 
-    String url = String(GITHUB_MANIFEST_URL) + "?t=" + String(millis());
-    Serial.println("Checking GitHub manifest: " + url);
-    http.begin(secureClient, url);
-    http.addHeader("Cache-Control", "no-cache");
-    int httpResponseCode = http.GET();
-    feedWdt();
+    String payload = "";
+    bool manifestFetched = false;
 
-    if (httpResponseCode != 200) {
-        Serial.printf("Manifest check failed (%d): %s\n", httpResponseCode, http.errorToString(httpResponseCode).c_str());
-        http.end();
-        return;
-    }
-
-    String payload = http.getString();
-    http.end();
-
-    StaticJsonDocument<768> doc;
-    DeserializationError error = deserializeJson(doc, payload);
-    if (error) {
-        Serial.printf("Manifest JSON parse error: %s\n", error.c_str());
-        return;
-    }
-
-    // 1. On-Demand Data Harvesting
-    if (doc.containsKey("harvest_id")) {
-        int remoteHarvestId = doc["harvest_id"].as<int>();
-        if (remoteHarvestId > lastHarvestId) {
-            Serial.printf("On-demand harvest requested (remote #%d > local #%d)\n", remoteHarvestId, lastHarvestId);
-            feedWdt();
-            if (postTelemetryToGitHub(remoteHarvestId)) {
-                lastHarvestId = remoteHarvestId;
-                cloudPrefs.putInt("harvest_id", lastHarvestId);
-                Serial.printf("Harvest #%d completed and saved.\n", lastHarvestId);
-            }
-            feedWdt();
-        }
-    }
-
-    // 2. Automatic Web Dashboard (LittleFS) OTA Update (upgrade-only, never downgrades local dev builds)
-    if (doc.containsKey("fs_version") && doc.containsKey("fs_url")) {
-        String remoteFsVersion = doc["fs_version"].as<String>();
-        String fsUrl = doc["fs_url"].as<String>();
-        if (remoteFsVersion.length() > 0 && isNewerVersion(remoteFsVersion, currentFsVersion)) {
-            Serial.printf("New Web UI version available (%s -> %s). Downloading from %s\n",
-                          currentFsVersion.c_str(), remoteFsVersion.c_str(), fsUrl.c_str());
-            feedWdt();
-            LittleFS.end();
-            httpUpdate.rebootOnUpdate(false);
-            t_httpUpdate_return ret = httpUpdate.updateSpiffs(secureClient, fsUrl);
-            feedWdt();
-            if (ret == HTTP_UPDATE_OK) {
-                currentFsVersion = remoteFsVersion;
-                cloudPrefs.putString("fs_version", currentFsVersion);
-                Serial.println("Web UI updated successfully!");
-                // If firmware also needs updating, continue; otherwise reboot now to mount cleanly
-                String remoteFwVersion = doc["fw_version"] | FIRMWARE_VERSION;
-                if (!isNewerVersion(remoteFwVersion, String(FIRMWARE_VERSION))) {
-                    Serial.println("Rebooting to apply new Web UI...");
-                    ESP.restart();
+    // Source 1: Commercial Kalaa Cloud OTA Manifest (fast 6000ms timeout)
+    {
+        HTTPClient http;
+        http.setTimeout(6000);
+        int code = -1;
+        Serial.println("Checking Kalaa primary OTA manifest: " + primaryUrl);
+        if (primaryUrl.startsWith("https://")) {
+            WiFiClientSecure primaryClient;
+            primaryClient.setInsecure();
+            if (http.begin(primaryClient, primaryUrl)) {
+                http.addHeader("Cache-Control", "no-cache");
+                code = http.GET();
+                feedWdt();
+                if (code == 200) {
+                    payload = http.getString();
+                    manifestFetched = true;
+                    lastOtaSource = "kalaa.sa";
                 }
+                http.end();
+            }
+        } else {
+            WiFiClient primaryClient;
+            if (http.begin(primaryClient, primaryUrl)) {
+                http.addHeader("Cache-Control", "no-cache");
+                code = http.GET();
+                feedWdt();
+                if (code == 200) {
+                    payload = http.getString();
+                    manifestFetched = true;
+                    lastOtaSource = "kalaa.sa";
+                }
+                http.end();
+            }
+        }
+        if (!manifestFetched) {
+            Serial.printf("Primary Kalaa OTA manifest failed (%d): %s -> falling back to GitHub...\n",
+                          code, http.errorToString(code).c_str());
+        }
+    }
+
+    // Source 2: Resilient GitHub Fallback OTA Manifest
+    if (!manifestFetched) {
+        WiFiClientSecure ghClient;
+        ghClient.setInsecure();
+        HTTPClient http;
+        http.setTimeout(10000);
+        String fallbackUrl = String(GITHUB_MANIFEST_URL) + "?t=" + String(millis());
+        Serial.println("Checking GitHub fallback manifest: " + fallbackUrl);
+        if (http.begin(ghClient, fallbackUrl)) {
+            http.addHeader("Cache-Control", "no-cache");
+            int code = http.GET();
+            feedWdt();
+            if (code == 200) {
+                payload = http.getString();
+                manifestFetched = true;
+                lastOtaSource = "github-fallback";
             } else {
-                Serial.printf("Web UI update failed (%d): %s\n", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
-                LittleFS.begin(false);
+                Serial.printf("Fallback manifest check failed (%d): %s\n",
+                              code, http.errorToString(code).c_str());
+            }
+            http.end();
+        }
+    }
+
+    bool postedToCloudThisTick = false;
+
+    if (manifestFetched) {
+        StaticJsonDocument<1024> doc;
+        DeserializationError error = deserializeJson(doc, payload);
+        if (error) {
+            Serial.printf("Manifest JSON parse error (%s): %s\n", lastOtaSource.c_str(), error.c_str());
+        } else {
+            // 1. On-Demand Data Harvesting
+            if (doc.containsKey("harvest_id")) {
+                int remoteHarvestId = doc["harvest_id"].as<int>();
+                if (remoteHarvestId > lastHarvestId) {
+                    Serial.printf("On-demand harvest requested (remote #%d > local #%d)\n", remoteHarvestId, lastHarvestId);
+                    feedWdt();
+                    if (postTelemetryToGitHub(remoteHarvestId)) {
+                        lastHarvestId = remoteHarvestId;
+                        cloudPrefs.putInt("harvest_id", lastHarvestId);
+                        if (cloudPrefs.getString("device_key", "").length() > 0) {
+                            postedToCloudThisTick = true;
+                        }
+                        Serial.printf("Harvest #%d completed and saved.\n", lastHarvestId);
+                    }
+                    feedWdt();
+                }
+            }
+
+            // 2. Automatic Web Dashboard (LittleFS) OTA Update (upgrade-only + hard partition size guard)
+            if (doc.containsKey("fs_version") && doc.containsKey("fs_url")) {
+                String remoteFsVersion = doc["fs_version"].as<String>();
+                String fsUrl = doc["fs_url"].as<String>();
+                if (remoteFsVersion.length() > 0 && isNewerVersion(remoteFsVersion, currentFsVersion)) {
+                    const esp_partition_t* spiffs_part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+                    bool fsSizeGuardOk = true;
+                    if (doc.containsKey("fs_size")) {
+                        size_t manifestFsSize = doc["fs_size"].as<size_t>();
+                        if (!spiffs_part || manifestFsSize != spiffs_part->size) {
+                            Serial.printf("HARD GUARD: Refusing LittleFS OTA! manifest fs_size (%u) != partition size (%u)\n",
+                                          (unsigned)manifestFsSize, spiffs_part ? (unsigned)spiffs_part->size : 0);
+                            fsSizeGuardOk = false;
+                        }
+                    }
+
+                    if (fsSizeGuardOk) {
+                        Serial.printf("New Web UI version available (%s -> %s) via %s. Downloading from %s\n",
+                                      currentFsVersion.c_str(), remoteFsVersion.c_str(),
+                                      lastOtaSource.c_str(), fsUrl.c_str());
+                        feedWdt();
+                        LittleFS.end();
+                        httpUpdate.rebootOnUpdate(false);
+                        t_httpUpdate_return ret;
+                        if (fsUrl.startsWith("https://")) {
+                            WiFiClientSecure otaClient;
+                            otaClient.setInsecure();
+                            ret = httpUpdate.updateSpiffs(otaClient, fsUrl);
+                        } else {
+                            WiFiClient otaClient;
+                            ret = httpUpdate.updateSpiffs(otaClient, fsUrl);
+                        }
+                        feedWdt();
+                        if (ret == HTTP_UPDATE_OK) {
+                            currentFsVersion = remoteFsVersion;
+                            cloudPrefs.putString("fs_version", currentFsVersion);
+                            Serial.println("Web UI updated successfully!");
+                            // If firmware also needs updating, continue; otherwise reboot now to mount cleanly
+                            String remoteFwVersion = doc["fw_version"] | FIRMWARE_VERSION;
+                            if (!isNewerVersion(remoteFwVersion, String(FIRMWARE_VERSION))) {
+                                Serial.println("Rebooting to apply new Web UI...");
+                                ESP.restart();
+                            }
+                        } else {
+                            Serial.printf("Web UI update failed (%d): %s\n",
+                                          httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
+                            LittleFS.begin(false);
+                        }
+                    }
+                }
+            }
+
+            // 3. Automatic Firmware OTA Update (upgrade-only, never downgrades local dev builds)
+            if (doc.containsKey("fw_version") && doc.containsKey("fw_url")) {
+                String remoteFwVersion = doc["fw_version"].as<String>();
+                String fwUrl = doc["fw_url"].as<String>();
+                if (remoteFwVersion.length() > 0 && isNewerVersion(remoteFwVersion, String(FIRMWARE_VERSION))) {
+                    Serial.printf("New Firmware version available (%s -> %s) via %s. Updating from %s\n",
+                                  FIRMWARE_VERSION, remoteFwVersion.c_str(),
+                                  lastOtaSource.c_str(), fwUrl.c_str());
+                    feedWdt();
+                    httpUpdate.rebootOnUpdate(true);
+                    t_httpUpdate_return ret;
+                    if (fwUrl.startsWith("https://")) {
+                        WiFiClientSecure otaClient;
+                        otaClient.setInsecure();
+                        ret = httpUpdate.update(otaClient, fwUrl);
+                    } else {
+                        WiFiClient otaClient;
+                        ret = httpUpdate.update(otaClient, fwUrl);
+                    }
+                    feedWdt();
+                    if (ret == HTTP_UPDATE_FAILED) {
+                        Serial.printf("Firmware update failed (%d): %s\n",
+                                      httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
+                    }
+                }
             }
         }
     }
 
-    // 3. Automatic Firmware OTA Update (upgrade-only, never downgrades local dev builds)
-    if (doc.containsKey("fw_version") && doc.containsKey("fw_url")) {
-        String remoteFwVersion = doc["fw_version"].as<String>();
-        String fwUrl = doc["fw_url"].as<String>();
-        if (remoteFwVersion.length() > 0 && isNewerVersion(remoteFwVersion, String(FIRMWARE_VERSION))) {
-            Serial.printf("New Firmware version available (%s -> %s). Updating from %s\n",
-                          FIRMWARE_VERSION, remoteFwVersion.c_str(), fwUrl.c_str());
-            feedWdt();
-            httpUpdate.rebootOnUpdate(true);
-            t_httpUpdate_return ret = httpUpdate.update(secureClient, fwUrl);
-            feedWdt();
-            if (ret == HTTP_UPDATE_FAILED) {
-                Serial.printf("Firmware update failed (%d): %s\n", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
-            }
-        }
+    // 4. Lightweight 5-minute Fleet Cloud Heartbeat (skipped automatically if device_key is empty)
+    if (!postedToCloudThisTick && !dosingPumps.isAnyDosing()) {
+        postKalaaCloudHeartbeat();
     }
     feedWdt();
+}
+
+void syncWithGitHub() {
+    syncWithCloudAndOTA();
 }
 
 void setup() {
@@ -481,7 +653,7 @@ void setup() {
     }
 
     WiFiManager wm;
-    bool res = wm.autoConnect("HydroMisc-Setup", "password");
+    bool res = wm.autoConnect("Kalaa-Setup", "kalaa1234");
     if(!res) {
         Serial.println("Failed to connect to WiFi");
     } else {
@@ -643,9 +815,104 @@ void setup() {
             return;
         }
         // Hardware PWM limitation: pumps always run at 100% speed; dose() enforces 60s safety ceiling
-        dosingPumps.dose((uint8_t)pump_index, (unsigned long)duration_ms, 100);
+        unsigned long effective_duration_ms = (unsigned long)duration_ms;
+        if (effective_duration_ms > HydroDosingPumps::MAX_SINGLE_DOSE_MS) {
+            effective_duration_ms = HydroDosingPumps::MAX_SINGLE_DOSE_MS;
+        }
+        dosingPumps.dose((uint8_t)pump_index, effective_duration_ms, 100);
+        hydroControl.recordPumpUsage((uint8_t)pump_index, effective_duration_ms);
         server.sendHeader("Access-Control-Allow-Origin", "*");
         server.send(200, "application/json", "{\"status\":\"ok\"}");
+    });
+
+    // Volumetric Bottle Refill (single pump 0-3 or pump_index=-1 for all 3 bottles)
+    server.on("/api/bottles/refill", HTTP_POST, []() {
+        if (!server.hasArg("plain")) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "text/plain", "Missing body");
+            return;
+        }
+        StaticJsonDocument<256> doc;
+        if (deserializeJson(doc, server.arg("plain"))) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "text/plain", "Invalid JSON");
+            return;
+        }
+        int pump_index = -2;
+        if (doc.containsKey("pump_index")) pump_index = doc["pump_index"].as<int>();
+        else if (doc.containsKey("pump")) pump_index = doc["pump"].as<int>();
+        else if (doc.containsKey("id")) pump_index = doc["id"].as<int>();
+
+        if (pump_index < -1 || pump_index > 3) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "application/json", "{\"error\":\"Invalid pump_index (-1 for all, or 0-3)\"}");
+            return;
+        }
+
+        bool hasCapacity = doc.containsKey("capacity_ml");
+        float reqCapacity = hasCapacity ? doc["capacity_ml"].as<float>() : 250.0f;
+
+        if (pump_index == -1) {
+            for (uint8_t i = 0; i < 3; i++) {
+                float cap = hasCapacity ? reqCapacity : hydroControl.getBottleCapacityMl(i);
+                hydroControl.refillBottle(i, cap);
+            }
+        } else {
+            float cap = hasCapacity ? reqCapacity : hydroControl.getBottleCapacityMl((uint8_t)pump_index);
+            hydroControl.refillBottle((uint8_t)pump_index, cap);
+        }
+
+        StaticJsonDocument<512> resp;
+        resp["status"] = "ok";
+        JsonArray bottles = resp.createNestedArray("bottles");
+        for (uint8_t i = 0; i < 3; i++) {
+            JsonObject b = bottles.createNestedObject();
+            b["id"] = i;
+            b["remaining_ml"] = hydroControl.getBottleRemainingMl(i);
+            b["capacity_ml"] = hydroControl.getBottleCapacityMl(i);
+            b["pct"] = hydroControl.getBottlePercent(i);
+            b["low"] = hydroControl.isBottleLow(i);
+        }
+        String out;
+        serializeJson(resp, out);
+        server.sendHeader("Access-Control-Allow-Origin", "*");
+        server.send(200, "application/json", out);
+    });
+
+    // Configurable Main Pump Auto-Cycle (persisted to NVS)
+    server.on("/api/config/pump_cycle", HTTP_POST, []() {
+        if (!server.hasArg("plain")) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "text/plain", "Missing body");
+            return;
+        }
+        StaticJsonDocument<256> doc;
+        if (deserializeJson(doc, server.arg("plain"))) {
+            server.sendHeader("Access-Control-Allow-Origin", "*");
+            server.send(400, "text/plain", "Invalid JSON");
+            return;
+        }
+        bool enabled = doc.containsKey("enabled") ? doc["enabled"].as<bool>() : hydroControl.isPumpCycleEnabled();
+        int on_min = doc.containsKey("on_min") ? doc["on_min"].as<int>() : (int)hydroControl.getPumpOnMin();
+        int off_min = doc.containsKey("off_min") ? doc["off_min"].as<int>() : (int)hydroControl.getPumpOffMin();
+        if (on_min < 1) on_min = 1;
+        if (on_min > 1440) on_min = 1440;
+        if (off_min < 1) off_min = 1;
+        if (off_min > 1440) off_min = 1440;
+
+        hydroControl.setPumpCycle(enabled, (uint16_t)on_min, (uint16_t)off_min);
+        hydroControl.saveConfig();
+
+        StaticJsonDocument<256> resp;
+        resp["status"] = "ok";
+        JsonObject pc = resp.createNestedObject("pump_cycle");
+        pc["enabled"] = hydroControl.isPumpCycleEnabled();
+        pc["on_min"] = hydroControl.getPumpOnMin();
+        pc["off_min"] = hydroControl.getPumpOffMin();
+        String out;
+        serializeJson(resp, out);
+        server.sendHeader("Access-Control-Allow-Origin", "*");
+        server.send(200, "application/json", out);
     });
     
     server.on("/api/dosing/reset", HTTP_POST, []() {
@@ -859,14 +1126,14 @@ void setup() {
         server.sendHeader("Access-Control-Allow-Origin", "*");
         server.send(200, "application/json", "{\"status\":\"syncing\"}");
         feedWdt();
-        syncWithGitHub();
+        syncWithCloudAndOTA();
         feedWdt();
     });
 
     server.on("/api/system/reset_wifi", HTTP_POST, []() {
         dosingPumps.stopAll();
         server.sendHeader("Access-Control-Allow-Origin", "*");
-        server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Resetting WiFi and rebooting into HydroMisc-Setup hotspot...\"}");
+        server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Resetting WiFi and rebooting into Kalaa-Setup hotspot...\"}");
         feedWdt();
         delay(500);
         WiFiManager wm;
@@ -883,7 +1150,7 @@ void setup() {
         hydroControl.factoryReset();
         cloudPrefs.clear();
         server.sendHeader("Access-Control-Allow-Origin", "*");
-        server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Factory reset complete. Rebooting into HydroMisc-Setup hotspot...\"}");
+        server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"Factory reset complete. Rebooting into Kalaa-Setup hotspot...\"}");
         feedWdt();
         delay(500);
         WiFiManager wm;
@@ -949,26 +1216,39 @@ void loop() {
     sensors.update();
     hydroControl.update(); // Run autonomous PID loop
 
-    // --- Main Pump Automatic Cycle ---
+    // --- Main Pump Automatic Cycle (only runs when enabled in NVS config) ---
     static unsigned long lastPumpChange = millis();
     static bool autoPumpState = false;
-    unsigned long now_ms = millis();
-    
-    // 5 minutes ON (300,000 ms), 30 minutes OFF (1,800,000 ms)
-    unsigned long currentInterval = autoPumpState ? 300000 : 1800000;
-    
-    if (now_ms - lastPumpChange >= currentInterval) {
-        lastPumpChange = now_ms;
-        autoPumpState = !autoPumpState;
-        
-        // Only turn on if water level is OK
-        if (autoPumpState && !sensors.isWaterLevelOk()) {
-            autoPumpState = false; // Cancel turn-on if empty
+    static bool prevCycleEnabled = false;
+    if (hydroControl.isPumpCycleEnabled()) {
+        unsigned long now_ms = millis();
+        if (!prevCycleEnabled) {
+            lastPumpChange = now_ms;
+            autoPumpState = (actuators.getRegisterState() & (1 << 8)) ? true : false;
+            prevCycleEnabled = true;
         }
-        
-        actuators.setBigPump(autoPumpState);
-        actuators.commit();
-        Serial.printf("Auto Pump Cycle: %s\n", autoPumpState ? "ON" : "OFF");
+        unsigned long currentInterval = autoPumpState
+            ? ((unsigned long)hydroControl.getPumpOnMin() * 60000UL)
+            : ((unsigned long)hydroControl.getPumpOffMin() * 60000UL);
+
+        if (now_ms - lastPumpChange >= currentInterval) {
+            lastPumpChange = now_ms;
+            autoPumpState = !autoPumpState;
+
+            // Only turn on if water level is OK
+            if (autoPumpState && !sensors.isWaterLevelOk()) {
+                autoPumpState = false; // Cancel turn-on if empty
+            }
+
+            actuators.setBigPump(autoPumpState);
+            actuators.commit();
+            Serial.printf("Auto Pump Cycle: %s (on=%um, off=%um)\n",
+                          autoPumpState ? "ON" : "OFF",
+                          hydroControl.getPumpOnMin(),
+                          hydroControl.getPumpOffMin());
+        }
+    } else {
+        prevCycleEnabled = false;
     }
 
     // Status LED blink & WS Broadcast
@@ -986,16 +1266,16 @@ void loop() {
         }
     }
 
-    // Lightweight GitHub check (every 5 minutes, plus once 15s after boot)
+    // Commercial Kalaa Cloud / OTA sync & 5-minute heartbeat (plus once 15s after boot)
     // Never run blocking network sync while any dosing pump is running!
     static bool initialSyncDone = false;
-    static unsigned long lastGitHubSync = 0;
-    if (((!initialSyncDone && millis() > 15000) || (millis() - lastGitHubSync > 300000)) &&
+    static unsigned long lastCloudSync = 0;
+    if (((!initialSyncDone && millis() > 15000) || (millis() - lastCloudSync > 300000)) &&
         !dosingPumps.isAnyDosing()) {
         initialSyncDone = true;
-        lastGitHubSync = millis();
+        lastCloudSync = millis();
         feedWdt();
-        syncWithGitHub();
+        syncWithCloudAndOTA();
         feedWdt();
     }
 }

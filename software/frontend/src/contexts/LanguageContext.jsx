@@ -352,7 +352,35 @@ const translations = {
         dayOfCycle: "Day",
         orderRefillCta: "Order Refill / Support",
         setCycleStart: "Cycle Start Date",
-        resetCycleBtn: "Reset 30d"
+        resetCycleBtn: "Reset 30d",
+
+        // Cartridge Levels & Bottle Refill
+        cartridgeLevels: "Cartridge Levels",
+        nutrientA: "Nutrient A",
+        nutrientB: "Nutrient B",
+        phDownShort: "pH Down",
+        lowCartridge: "Low",
+        lowCartridgeOrderCta: "Low Cartridge — Order Refill",
+        remainingVol: "Remaining",
+        markRefilled250: "Refilled (250 mL)",
+        refillBottleOk: "Cartridge reset to 250 mL!",
+        refillBottleFailed: "Failed to mark cartridge as refilled",
+
+        // Main Pump Schedule
+        mainPumpSchedule: "Main Pump Schedule",
+        autoCycleMode: "Auto Cycle",
+        continuousMode: "Continuous 24/7",
+        pumpOnMin: "ON (min)",
+        pumpOffMin: "OFF (min)",
+        saveScheduleBtn: "Save",
+        pumpScheduleSaved: "Main pump schedule saved!",
+        pumpScheduleFailed: "Failed to save pump schedule",
+
+        // Kalaa-Setup Hotspot References
+        kalaaHotspotWifiResetDone: "WiFi cleared! Connect to the \"Kalaa-Setup\" hotspot (password: \"password\") to select a new WiFi network.",
+        kalaaHotspotFactoryResetDone: "Factory Reset complete! Connect to the \"Kalaa-Setup\" hotspot (password: \"password\") to set up your device.",
+        kalaaHotspotWifiConfirm: "Disconnect current WiFi and reboot into the \"Kalaa-Setup\" hotspot (password: \"password\")?",
+        kalaaHotspotFactoryConfirm: "Warning: This erases all sensor calibrations, targets, and WiFi credentials and reboots into \"Kalaa-Setup\"."
     },
     ar: {
         // Menu
@@ -704,7 +732,35 @@ const translations = {
         dayOfCycle: "اليوم",
         orderRefillCta: "اطلب إعادة تعبئة / دعم",
         setCycleStart: "تاريخ بدء الدورة",
-        resetCycleBtn: "إعادة ضبط 30 يوم"
+        resetCycleBtn: "إعادة ضبط 30 يوم",
+
+        // Cartridge Levels & Bottle Refill
+        cartridgeLevels: "مستويات العبوات",
+        nutrientA: "مغذي A",
+        nutrientB: "مغذي B",
+        phDownShort: "خافض pH",
+        lowCartridge: "منخفض",
+        lowCartridgeOrderCta: "عبوة منخفضة — اطلب إعادة تعبئة",
+        remainingVol: "المتبقي",
+        markRefilled250: "تمت التعبئة (250 mL)",
+        refillBottleOk: "تم تحديث مستوى العبوة إلى 250 mL!",
+        refillBottleFailed: "فشل تحديث مستوى العبوة",
+
+        // Main Pump Schedule
+        mainPumpSchedule: "جدول المضخة الرئيسية",
+        autoCycleMode: "دورة تلقائية",
+        continuousMode: "تشغيل مستمر 24/7",
+        pumpOnMin: "تشغيل (دقيقة)",
+        pumpOffMin: "إيقاف (دقيقة)",
+        saveScheduleBtn: "حفظ",
+        pumpScheduleSaved: "تم حفظ جدول المضخة الرئيسية!",
+        pumpScheduleFailed: "فشل حفظ جدول المضخة",
+
+        // Kalaa-Setup Hotspot References
+        kalaaHotspotWifiResetDone: "تم مسح شبكة الواي فاي! اتصل بشبكة Kalaa-Setup (كلمة المرور: password) لاختيار شبكة جديدة.",
+        kalaaHotspotFactoryResetDone: "تمت استعادة ضبط المصنع بالكامل! اتصل بشبكة Kalaa-Setup (كلمة المرور: password) للبدء من جديد.",
+        kalaaHotspotWifiConfirm: "هل أنت متأكد؟ سيتم مسح الواي فاي الحالي وإعادة تشغيل اللوحة على نقطة اتصال Kalaa-Setup (كلمة المرور: password).",
+        kalaaHotspotFactoryConfirm: "تحذير: سيتم مسح جميع معايرة المجسات والأهداف وشبكة الواي فاي وإعادة التشغيل على نقطة اتصال Kalaa-Setup!"
     }
 };
 

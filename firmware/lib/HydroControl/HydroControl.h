@@ -76,6 +76,15 @@ public:
     void enableAutomation(bool ph_enabled, bool ec_enabled);
     void setActiveCrop(const String& crop);
     void setPumpFlowRate(uint8_t index, float ml_per_sec);
+    void setPumpCycle(bool enabled, uint16_t on_min, uint16_t off_min);
+
+    // Volumetric Bottle Fuel Gauge (persisted to NVS)
+    void recordPumpUsage(uint8_t pump_index, unsigned long duration_ms);
+    void refillBottle(uint8_t pump_index, float capacity_ml = 250.0f);
+    float getBottleRemainingMl(uint8_t idx) const;
+    float getBottleCapacityMl(uint8_t idx) const;
+    float getBottlePercent(uint8_t idx) const;
+    bool isBottleLow(uint8_t idx) const;
     
     // Manual / Reset
     void resetControllers();
@@ -91,6 +100,9 @@ public:
 
     String getActiveCrop() const { return _active_crop; }
     float getPumpFlowRate(uint8_t index) const;
+    bool isPumpCycleEnabled() const { return _pump_cycle_enabled; }
+    uint16_t getPumpOnMin() const { return _pump_on_min; }
+    uint16_t getPumpOffMin() const { return _pump_off_min; }
     float getDailyPhDoseMl() const { return _safety.getDailyPhDoseMl(); }
     float getDailyEcDoseMl() const { return _safety.getDailyEcDoseMl(); }
     
@@ -114,7 +126,13 @@ private:
     bool _ec_enabled;
 
     String _active_crop;
-    float _pump_flow_rates[4]; // ml/sec per dosing pump (0:NutA, 1:NutB, 2:pH Down, 3:Aux)
+    float _pump_flow_rates[4];     // ml/sec per dosing pump (0:NutA, 1:NutB, 2:pH Down, 3:Aux)
+    float _bottle_remaining_ml[4]; // Volumetric fuel gauge remaining ml per bottle
+    float _bottle_capacity_ml[4];  // Volumetric fuel gauge capacity ml per bottle
+
+    bool _pump_cycle_enabled;
+    uint16_t _pump_on_min;
+    uint16_t _pump_off_min;
 
     // Non-blocking two-part Nutrient A -> 15s mixing pause -> Nutrient B state machine
     bool _pending_nutrient_b;

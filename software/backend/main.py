@@ -28,7 +28,18 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional, Union
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    WebSocket,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -71,6 +82,14 @@ OFFLINE_CHECK_INTERVAL_SEC: int = max(
 )
 
 FIRMWARE_DIR = os.path.join(os.path.dirname(__file__), "firmware_files")
+OTA_STORAGE_DIR = (
+    os.getenv("OTA_STORAGE_DIR", "").strip()
+    or ("/data/ota" if os.path.isdir("/data") else FIRMWARE_DIR)
+)
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://api.kalaa.sa").strip().rstrip("/")
+EXPECTED_LITTLEFS_SIZE = 983040  # 0xF0000 partition size (must match partitions.csv)
+MAX_OTA_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB hard safety cap per .bin upload
+ALLOWED_OTA_FILENAMES = frozenset({"firmware.bin", "littlefs.bin"})
 FLEET_UI_PATH = os.path.join(os.path.dirname(__file__), "fleet_ui.html")
 DEVICE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$")
 
@@ -767,20 +786,101 @@ def get_device_history(
     }
 
 
-@app.get("/api/v1/ota/manifest.json")
-def get_ota_manifest(request: Request):
-    """Serve current OTA manifest from firmware_files/manifest.json and/or environment variables."""
-    base_url = str(request.base_url).rstrip("/")
+def _get_public_base_url() -> str:
+    """Return configured PUBLIC_BASE_URL (defaults to https://api.kalaa.sa)."""
+    configured = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    return configured or PUBLIC_BASE_URL or "https://api.kalaa.sa"
+
+
+def _atomic_write_bytes(path: str, data: bytes) -> None:
+    """Write binary payload atomically so partial OTA files are never served."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp_path = f"{path}.{secrets.token_hex(6)}.tmp"
+    try:
+        with open(tmp_path, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        raise
+
+
+def _validate_ota_device_id(device_id: str) -> str:
+    """Strictly validate a device ID used in canary paths (zero path traversal)."""
+    cleaned = device_id.strip()
+    if (
+        not cleaned
+        or ".." in cleaned
+        or "/" in cleaned
+        or "\\" in cleaned
+        or not DEVICE_ID_PATTERN.match(cleaned)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid target_device_id: must be 2-64 chars using letters, digits, '.', '_', or '-'.",
+        )
+    return cleaned
+
+
+def _safe_canary_path(device_id: str, filename: str) -> str:
+    """Resolve a canary artifact path while strictly enforcing directory containment."""
+    clean_id = _validate_ota_device_id(device_id)
+    canary_root = os.path.realpath(os.path.join(OTA_STORAGE_DIR, "canary"))
+    candidate = os.path.realpath(os.path.join(canary_root, clean_id, filename))
+    if not candidate.startswith(canary_root + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid canary path.")
+    return candidate
+
+
+def _resolve_ota_manifest(
+    device_id: Optional[str] = None,
+    fw: Optional[str] = None,
+    fs: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Load canary manifest (if staged for device_id) or fleet manifest from OTA_STORAGE_DIR."""
+    base_url = _get_public_base_url()
+
+    # Check for device-specific canary manifest first
+    if isinstance(device_id, str) and device_id.strip():
+        clean_id = device_id.strip()
+        if ".." not in clean_id and "/" not in clean_id and "\\" not in clean_id and DEVICE_ID_PATTERN.match(clean_id):
+            # Record check-in if this device is registered in SQLite
+            database.record_device_ota_checkin(clean_id, fw_version=fw, fs_version=fs)
+
+            canary_manifest_path = _safe_canary_path(clean_id, "manifest.json")
+            if os.path.isfile(canary_manifest_path):
+                try:
+                    with open(canary_manifest_path, "r", encoding="utf-8") as fh:
+                        canary_data = json.load(fh)
+                    if isinstance(canary_data, dict):
+                        canary_manifest: Dict[str, Any] = {
+                            "fw_version": "2.1.0",
+                            "fs_version": "2.1.0",
+                            "fs_size": EXPECTED_LITTLEFS_SIZE,
+                            "fw_url": f"{base_url}/api/v1/ota/canary/{clean_id}/firmware.bin",
+                            "fs_url": f"{base_url}/api/v1/ota/canary/{clean_id}/littlefs.bin",
+                        }
+                        canary_manifest.update(canary_data)
+                        return canary_manifest
+                except Exception as exc:
+                    logger.error("Failed to read canary manifest %s: %s", canary_manifest_path, exc)
+
+    # Default / Fleet manifest
     manifest: Dict[str, Any] = {
-        "fw_version": "2.0.10",
-        "fs_version": "2.0.9",
+        "fw_version": "2.1.0",
+        "fs_version": "2.1.0",
+        "fs_size": EXPECTED_LITTLEFS_SIZE,
         "fw_url": f"{base_url}/api/v1/ota/firmware.bin",
         "fs_url": f"{base_url}/api/v1/ota/littlefs.bin",
         "harvest_id": 0,
     }
 
-    manifest_path = os.path.join(FIRMWARE_DIR, "manifest.json")
-    if os.path.exists(manifest_path):
+    manifest_path = os.path.join(OTA_STORAGE_DIR, "manifest.json")
+    if os.path.isfile(manifest_path):
         try:
             with open(manifest_path, "r", encoding="utf-8") as fh:
                 file_data = json.load(fh)
@@ -789,7 +889,7 @@ def get_ota_manifest(request: Request):
         except Exception as exc:
             logger.error("Failed to read %s: %s", manifest_path, exc)
 
-    # Environment variable overrides take highest precedence
+    # Environment variable overrides take highest precedence for fleet manifest
     if os.getenv("OTA_FW_VERSION"):
         manifest["fw_version"] = os.getenv("OTA_FW_VERSION")
     if os.getenv("OTA_FS_VERSION"):
@@ -807,11 +907,151 @@ def get_ota_manifest(request: Request):
     return manifest
 
 
+@app.post("/api/v1/admin/ota/upload")
+async def admin_upload_ota(
+    fw_version: str = Form(...),
+    fs_version: str = Form(...),
+    target_device_id: Optional[str] = Form(default=None),
+    firmware_bin: Optional[UploadFile] = File(default=None),
+    littlefs_bin: Optional[UploadFile] = File(default=None),
+    _: str = Depends(require_admin_key),
+):
+    """Upload OTA binaries & manifest for full fleet rollout or single-device canary staging."""
+    fw_ver = fw_version.strip()
+    fs_ver = fs_version.strip()
+    if not fw_ver or not fs_ver:
+        raise HTTPException(
+            status_code=400,
+            detail="Both fw_version and fs_version are required.",
+        )
+
+    clean_target_id: Optional[str] = None
+    if target_device_id and target_device_id.strip():
+        clean_target_id = _validate_ota_device_id(target_device_id)
+
+    fw_bytes: Optional[bytes] = None
+    fs_bytes: Optional[bytes] = None
+
+    # Read and strictly validate littlefs_bin BEFORE writing anything to disk
+    if littlefs_bin is not None and littlefs_bin.filename:
+        fs_bytes = await littlefs_bin.read()
+        if len(fs_bytes) != EXPECTED_LITTLEFS_SIZE:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Invalid littlefs.bin size: expected exactly {EXPECTED_LITTLEFS_SIZE} bytes "
+                    f"(0xF0000), received {len(fs_bytes)} bytes."
+                ),
+            )
+
+    if firmware_bin is not None and firmware_bin.filename:
+        fw_bytes = await firmware_bin.read()
+        if len(fw_bytes) == 0:
+            raise HTTPException(status_code=400, detail="Uploaded firmware.bin is empty.")
+        if len(fw_bytes) > MAX_OTA_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"firmware.bin exceeds {MAX_OTA_UPLOAD_BYTES} byte upload limit.",
+            )
+
+    if clean_target_id:
+        dest_dir = os.path.dirname(_safe_canary_path(clean_target_id, "manifest.json"))
+    else:
+        dest_dir = OTA_STORAGE_DIR
+    os.makedirs(dest_dir, exist_ok=True)
+
+    uploaded_files: List[str] = []
+    if fw_bytes is not None:
+        _atomic_write_bytes(os.path.join(dest_dir, "firmware.bin"), fw_bytes)
+        uploaded_files.append("firmware.bin")
+
+    if fs_bytes is not None:
+        _atomic_write_bytes(os.path.join(dest_dir, "littlefs.bin"), fs_bytes)
+        uploaded_files.append("littlefs.bin")
+
+    base_url = _get_public_base_url()
+    if clean_target_id:
+        has_canary_fw = os.path.isfile(os.path.join(dest_dir, "firmware.bin"))
+        has_canary_fs = os.path.isfile(os.path.join(dest_dir, "littlefs.bin"))
+        fw_url = (
+            f"{base_url}/api/v1/ota/canary/{clean_target_id}/firmware.bin"
+            if has_canary_fw
+            else f"{base_url}/api/v1/ota/firmware.bin"
+        )
+        fs_url = (
+            f"{base_url}/api/v1/ota/canary/{clean_target_id}/littlefs.bin"
+            if has_canary_fs
+            else f"{base_url}/api/v1/ota/littlefs.bin"
+        )
+    else:
+        fw_url = f"{base_url}/api/v1/ota/firmware.bin"
+        fs_url = f"{base_url}/api/v1/ota/littlefs.bin"
+
+    manifest: Dict[str, Any] = {
+        "fw_version": fw_ver,
+        "fs_version": fs_ver,
+        "fs_size": EXPECTED_LITTLEFS_SIZE,
+        "fw_url": fw_url,
+        "fs_url": fs_url,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    if clean_target_id:
+        manifest["canary_device_id"] = clean_target_id
+
+    _atomic_write_bytes(
+        os.path.join(dest_dir, "manifest.json"),
+        json.dumps(manifest, indent=2).encode("utf-8"),
+    )
+
+    logger.info(
+        "OTA release published (scope=%s, target=%s, fw=%s, fs=%s, files=%s)",
+        "canary" if clean_target_id else "fleet",
+        clean_target_id or "all",
+        fw_ver,
+        fs_ver,
+        uploaded_files,
+    )
+
+    return {
+        "status": "ok",
+        "scope": "canary" if clean_target_id else "fleet",
+        "target_device_id": clean_target_id,
+        "uploaded_files": uploaded_files,
+        "manifest": manifest,
+    }
+
+
+@app.get("/api/v1/ota/manifest.json")
+def get_ota_manifest(
+    request: Request,
+    device_id: Optional[str] = Query(default=None),
+    fw: Optional[str] = Query(default=None),
+    fs: Optional[str] = Query(default=None),
+):
+    """Serve current OTA manifest (canary if staged for device_id, else fleet) and record device check-in."""
+    return _resolve_ota_manifest(device_id=device_id, fw=fw, fs=fs)
+
+
+@app.get("/api/v1/ota/canary/{device_id}/{filename}")
+def download_canary_ota_binary(device_id: str, filename: str):
+    """Serve a staged canary OTA binary for a specific device with strict allowlist & path safety."""
+    if filename not in ALLOWED_OTA_FILENAMES:
+        raise HTTPException(status_code=404, detail="Unsupported OTA artifact filename.")
+    artifact_path = _safe_canary_path(device_id, filename)
+    if not os.path.isfile(artifact_path):
+        raise HTTPException(status_code=404, detail="Canary OTA binary not found.")
+    return FileResponse(
+        artifact_path,
+        media_type="application/octet-stream",
+        filename=filename,
+    )
+
+
 @app.get("/api/v1/ota/firmware.bin")
 def download_ota_firmware():
     """Serve the compiled ESP32 firmware binary for OTA updates."""
-    firmware_path = os.path.join(FIRMWARE_DIR, "firmware.bin")
-    if not os.path.exists(firmware_path):
+    firmware_path = os.path.join(OTA_STORAGE_DIR, "firmware.bin")
+    if not os.path.isfile(firmware_path):
         raise HTTPException(status_code=404, detail="Firmware binary not found.")
     return FileResponse(
         firmware_path,
@@ -823,8 +1063,8 @@ def download_ota_firmware():
 @app.get("/api/v1/ota/littlefs.bin")
 def download_ota_littlefs():
     """Serve the LittleFS web dashboard binary for OTA updates."""
-    fs_path = os.path.join(FIRMWARE_DIR, "littlefs.bin")
-    if not os.path.exists(fs_path):
+    fs_path = os.path.join(OTA_STORAGE_DIR, "littlefs.bin")
+    if not os.path.isfile(fs_path):
         raise HTTPException(status_code=404, detail="LittleFS binary not found.")
     return FileResponse(
         fs_path,
@@ -935,9 +1175,9 @@ def report_legacy_telemetry(report: LegacyTelemetryReport):
 @app.get("/api/firmware/check")
 def check_firmware(request: Request):
     """Legacy firmware check route (maps to v1 OTA manifest)."""
-    manifest = get_ota_manifest(request)
+    manifest = _resolve_ota_manifest()
     base_url = str(request.base_url).rstrip("/")
-    version = manifest.get("fw_version", "2.0.10")
+    version = manifest.get("fw_version", "2.1.0")
     return {
         "version": version,
         "url": f"{base_url}/api/firmware/download/{version}",
@@ -947,8 +1187,8 @@ def check_firmware(request: Request):
 @app.get("/api/firmware/download/{version}")
 def download_firmware(version: str):
     """Legacy firmware download route."""
-    firmware_path = os.path.join(FIRMWARE_DIR, "firmware.bin")
-    if not os.path.exists(firmware_path):
+    firmware_path = os.path.join(OTA_STORAGE_DIR, "firmware.bin")
+    if not os.path.isfile(firmware_path):
         raise HTTPException(status_code=404, detail="Firmware not found")
     return FileResponse(
         firmware_path,

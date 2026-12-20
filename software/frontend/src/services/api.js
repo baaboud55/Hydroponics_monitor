@@ -146,6 +146,35 @@ export const api = {
         return await response.json();
     },
 
+    // Mark nutrient/pH bottle as refilled (persisted to ESP32 NVS)
+    refillBottle: async (pumpIndex, capacityMl = 250) => {
+        const response = await fetch(`${API_BASE_URL}/api/bottles/refill`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pump_index: pumpIndex,
+                capacity_ml: capacityMl
+            })
+        });
+        if (!response.ok) throw new Error('Failed to mark bottle as refilled');
+        return await response.json();
+    },
+
+    // Update main circulation pump cycle schedule (auto cycle vs 24/7 continuous)
+    updatePumpCycle: async ({ enabled, on_min, off_min }) => {
+        const response = await fetch(`${API_BASE_URL}/api/config/pump_cycle`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                enabled: Boolean(enabled),
+                on_min: Number(on_min),
+                off_min: Number(off_min)
+            })
+        });
+        if (!response.ok) throw new Error('Failed to update main pump schedule');
+        return await response.json();
+    },
+
     // Reset PID controllers
     resetControllers: async () => {
         const response = await fetch(`${API_BASE_URL}/api/dosing/reset`, {
@@ -194,7 +223,7 @@ export const api = {
         return await response.json();
     },
 
-    // Reset WiFi credentials and reboot into HydroMisc-Setup AP
+    // Reset WiFi credentials and reboot into Kalaa-Setup AP
     resetWifi: async () => {
         const response = await fetch(`${API_BASE_URL}/api/system/reset_wifi`, {
             method: 'POST'

@@ -29,6 +29,8 @@ class TestKalaaFleetHub(unittest.TestCase):
         self._tmpdir = tempfile.TemporaryDirectory()
         self._orig_db_path = database.DB_PATH
         self._orig_admin_key = os.environ.get("ADMIN_API_KEY")
+        self._orig_ota_dir = main.OTA_STORAGE_DIR
+        self._orig_public_base_url = os.environ.get("PUBLIC_BASE_URL")
 
         database.DB_PATH = os.path.join(self._tmpdir.name, "test_kalaa.db")
         os.environ["ADMIN_API_KEY"] = TEST_ADMIN_KEY
@@ -40,10 +42,15 @@ class TestKalaaFleetHub(unittest.TestCase):
     def tearDown(self) -> None:
         self._client_cm.__exit__(None, None, None)
         database.DB_PATH = self._orig_db_path
+        main.OTA_STORAGE_DIR = self._orig_ota_dir
         if self._orig_admin_key is None:
             os.environ.pop("ADMIN_API_KEY", None)
         else:
             os.environ["ADMIN_API_KEY"] = self._orig_admin_key
+        if self._orig_public_base_url is None:
+            os.environ.pop("PUBLIC_BASE_URL", None)
+        else:
+            os.environ["PUBLIC_BASE_URL"] = self._orig_public_base_url
         self._tmpdir.cleanup()
 
     def _register_unit(self, device_id: str = "kalaa-riyadh-01", customer: str = "Al-Noor Farm"):
@@ -302,6 +309,129 @@ class TestKalaaFleetHub(unittest.TestCase):
         self.assertIn("text/html", resp.headers["content-type"])
         self.assertIn("Kalaa", resp.text)
         self.assertIn("X-Admin-Key", resp.text)
+        self.assertIn("/api/v1/admin/ota/upload", resp.text)
+
+    def test_ota_upload_validation_canary_and_device_checkin(self) -> None:
+        # Isolate OTA storage inside the temporary directory for this test
+        main.OTA_STORAGE_DIR = os.path.join(self._tmpdir.name, "ota_store")
+        os.environ["PUBLIC_BASE_URL"] = "https://api.kalaa.sa"
+
+        # Register canary and regular fleet units
+        self.assertEqual(self._register_unit("kalaa-canary-01", "Canary Lab").status_code, 201)
+        self.assertEqual(self._register_unit("kalaa-fleet-02", "Regular Farm").status_code, 201)
+
+        # 1) Missing X-Admin-Key -> 401
+        r_unauth = self.client.post(
+            "/api/v1/admin/ota/upload",
+            data={"fw_version": "2.1.0", "fs_version": "2.1.0"},
+        )
+        self.assertEqual(r_unauth.status_code, 401)
+
+        # 2) Wrong-sized littlefs.bin -> 400 Bad Request
+        r_bad_fs = self.client.post(
+            "/api/v1/admin/ota/upload",
+            headers={"X-Admin-Key": TEST_ADMIN_KEY},
+            data={"fw_version": "2.1.0", "fs_version": "2.1.0"},
+            files={
+                "littlefs_bin": ("littlefs.bin", b"\xFF" * 1024, "application/octet-stream"),
+            },
+        )
+        self.assertEqual(r_bad_fs.status_code, 400)
+        self.assertIn("983040", r_bad_fs.json()["detail"])
+        self.assertFalse(os.path.exists(os.path.join(main.OTA_STORAGE_DIR, "littlefs.bin")))
+
+        # 3) Exact 983040-byte littlefs.bin + firmware.bin -> 200 Fleet release
+        fleet_fw_bytes = b"KALAA_FW_2.1.0_PAYLOAD"
+        fleet_fs_bytes = b"\xAA" * main.EXPECTED_LITTLEFS_SIZE
+        r_fleet_up = self.client.post(
+            "/api/v1/admin/ota/upload",
+            headers={"X-Admin-Key": TEST_ADMIN_KEY},
+            data={"fw_version": "2.1.0", "fs_version": "2.1.0"},
+            files={
+                "firmware_bin": ("firmware.bin", fleet_fw_bytes, "application/octet-stream"),
+                "littlefs_bin": ("littlefs.bin", fleet_fs_bytes, "application/octet-stream"),
+            },
+        )
+        self.assertEqual(r_fleet_up.status_code, 200)
+        up_body = r_fleet_up.json()
+        self.assertEqual(up_body["scope"], "fleet")
+        self.assertEqual(up_body["manifest"]["fw_version"], "2.1.0")
+        self.assertEqual(up_body["manifest"]["fs_version"], "2.1.0")
+        self.assertEqual(up_body["manifest"]["fs_size"], 983040)
+        self.assertEqual(up_body["manifest"]["fw_url"], "https://api.kalaa.sa/api/v1/ota/firmware.bin")
+        self.assertEqual(up_body["manifest"]["fs_url"], "https://api.kalaa.sa/api/v1/ota/littlefs.bin")
+        self.assertIn("updated_at", up_body["manifest"])
+
+        # Verify uploaded fleet binaries are served
+        self.assertEqual(self.client.get("/api/v1/ota/firmware.bin").content, fleet_fw_bytes)
+        self.assertEqual(len(self.client.get("/api/v1/ota/littlefs.bin").content), 983040)
+
+        # 4) Canary release staged specifically for kalaa-canary-01
+        canary_fw_bytes = b"KALAA_FW_2.2.0_CANARY"
+        canary_fs_bytes = b"\xBB" * main.EXPECTED_LITTLEFS_SIZE
+        r_canary_up = self.client.post(
+            "/api/v1/admin/ota/upload",
+            headers={"X-Admin-Key": TEST_ADMIN_KEY},
+            data={
+                "fw_version": "2.2.0-rc1",
+                "fs_version": "2.2.0-rc1",
+                "target_device_id": "kalaa-canary-01",
+            },
+            files={
+                "firmware_bin": ("firmware.bin", canary_fw_bytes, "application/octet-stream"),
+                "littlefs_bin": ("littlefs.bin", canary_fs_bytes, "application/octet-stream"),
+            },
+        )
+        self.assertEqual(r_canary_up.status_code, 200)
+        c_body = r_canary_up.json()
+        self.assertEqual(c_body["scope"], "canary")
+        self.assertEqual(
+            c_body["manifest"]["fw_url"],
+            "https://api.kalaa.sa/api/v1/ota/canary/kalaa-canary-01/firmware.bin",
+        )
+        self.assertEqual(
+            c_body["manifest"]["fs_url"],
+            "https://api.kalaa.sa/api/v1/ota/canary/kalaa-canary-01/littlefs.bin",
+        )
+
+        # 5) Canary device polling manifest receives canary manifest AND updates SQLite check-in
+        before_dev = database.get_device("kalaa-canary-01")
+        self.assertIsNone(before_dev["last_seen_at"])
+
+        r_c_manifest = self.client.get(
+            "/api/v1/ota/manifest.json",
+            params={"device_id": "kalaa-canary-01", "fw": "2.0.10", "fs": "2.0.9"},
+        )
+        self.assertEqual(r_c_manifest.status_code, 200)
+        c_manifest = r_c_manifest.json()
+        self.assertEqual(c_manifest["fw_version"], "2.2.0-rc1")
+        self.assertEqual(c_manifest["fs_version"], "2.2.0-rc1")
+
+        after_dev = database.get_device("kalaa-canary-01")
+        self.assertIsNotNone(after_dev["last_seen_at"])
+        self.assertEqual(after_dev["firmware_version"], "2.0.10")
+        self.assertEqual(after_dev["fs_version"], "2.0.9")
+
+        # 6) Regular fleet device still receives fleet manifest (2.1.0)
+        r_f_manifest = self.client.get(
+            "/api/v1/ota/manifest.json",
+            params={"device_id": "kalaa-fleet-02", "fw": "2.0.10", "fs": "2.0.9"},
+        )
+        self.assertEqual(r_f_manifest.status_code, 200)
+        self.assertEqual(r_f_manifest.json()["fw_version"], "2.1.0")
+        self.assertEqual(r_f_manifest.json()["fs_version"], "2.1.0")
+
+        # 7) Canary binary downloads succeed for allowlisted filenames and reject others
+        r_c_fw = self.client.get("/api/v1/ota/canary/kalaa-canary-01/firmware.bin")
+        self.assertEqual(r_c_fw.status_code, 200)
+        self.assertEqual(r_c_fw.content, canary_fw_bytes)
+
+        r_c_fs = self.client.get("/api/v1/ota/canary/kalaa-canary-01/littlefs.bin")
+        self.assertEqual(r_c_fs.status_code, 200)
+        self.assertEqual(len(r_c_fs.content), 983040)
+
+        r_c_bad = self.client.get("/api/v1/ota/canary/kalaa-canary-01/manifest.json")
+        self.assertEqual(r_c_bad.status_code, 404)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,10 @@ import {
     XCircle,
     OctagonAlert,
     ChevronDown,
-    SlidersHorizontal
+    SlidersHorizontal,
+    Clock,
+    RotateCcw,
+    Save
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -20,6 +23,15 @@ export default function ControlPanel({ systemData }) {
     const [mainPump, setMainPump] = useState(Boolean(systemData?.main_pump));
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [activeBurstKey, setActiveBurstKey] = useState(null);
+    const [refillingIdx, setRefillingIdx] = useState(null);
+    const [bottleOverrides, setBottleOverrides] = useState({});
+    const [cycleEnabled, setCycleEnabled] = useState(
+        systemData?.pump_cycle?.enabled !== undefined ? Boolean(systemData.pump_cycle.enabled) : true
+    );
+    const [cycleOnMin, setCycleOnMin] = useState(String(systemData?.pump_cycle?.on_min ?? 5));
+    const [cycleOffMin, setCycleOffMin] = useState(String(systemData?.pump_cycle?.off_min ?? 30));
+    const [cycleDirty, setCycleDirty] = useState(false);
+    const [savingCycle, setSavingCycle] = useState(false);
     const [feedback, setFeedback] = useState(null); // { text, ok }
 
     useEffect(() => {
@@ -28,6 +40,18 @@ export default function ControlPanel({ systemData }) {
         if (Array.isArray(systemData.circulation_pumps)) setPumps([...systemData.circulation_pumps]);
         if (systemData.main_pump !== undefined) setMainPump(Boolean(systemData.main_pump));
     }, [systemData?.solenoids?.join(','), systemData?.circulation_pumps?.join(','), systemData?.main_pump]);
+
+    useEffect(() => {
+        if (!systemData?.pump_cycle || cycleDirty) return;
+        setCycleEnabled(Boolean(systemData.pump_cycle.enabled));
+        setCycleOnMin(String(systemData.pump_cycle.on_min ?? 5));
+        setCycleOffMin(String(systemData.pump_cycle.off_min ?? 30));
+    }, [
+        systemData?.pump_cycle?.enabled,
+        systemData?.pump_cycle?.on_min,
+        systemData?.pump_cycle?.off_min,
+        cycleDirty
+    ]);
 
     const showFeedback = (text, ok = true) => {
         setFeedback({ text, ok });
@@ -56,6 +80,52 @@ export default function ControlPanel({ systemData }) {
             showFeedback(t('emergencyStopped'), true);
         } catch {
             showFeedback('Emergency stop command failed', false);
+        }
+    };
+
+    const handleSavePumpCycle = async (e) => {
+        e.preventDefault();
+        const onMin = Math.max(1, Math.min(1440, parseInt(cycleOnMin, 10) || 5));
+        const offMin = Math.max(1, Math.min(1440, parseInt(cycleOffMin, 10) || 30));
+        setCycleOnMin(String(onMin));
+        setCycleOffMin(String(offMin));
+        setSavingCycle(true);
+        try {
+            await api.updatePumpCycle({
+                enabled: cycleEnabled,
+                on_min: onMin,
+                off_min: offMin
+            });
+            setCycleDirty(false);
+            showFeedback(t('pumpScheduleSaved'), true);
+        } catch {
+            showFeedback(t('pumpScheduleFailed'), false);
+        } finally {
+            setSavingCycle(false);
+        }
+    };
+
+    const handleRefillBottle = async (pumpIndex, pumpLabel) => {
+        setRefillingIdx(pumpIndex);
+        try {
+            await api.refillBottle(pumpIndex, 250);
+            setBottleOverrides((prev) => ({
+                ...prev,
+                [pumpIndex]: { remaining_ml: 250, capacity_ml: 250, pct: 100, low: false }
+            }));
+            setTimeout(() => {
+                setBottleOverrides((prev) => {
+                    if (!(pumpIndex in prev)) return prev;
+                    const next = { ...prev };
+                    delete next[pumpIndex];
+                    return next;
+                });
+            }, 3500);
+            showFeedback(`${pumpLabel}: ${t('refillBottleOk')}`, true);
+        } catch {
+            showFeedback(`${pumpLabel}: ${t('refillBottleFailed')}`, false);
+        } finally {
+            setRefillingIdx(null);
         }
     };
 
@@ -217,6 +287,96 @@ export default function ControlPanel({ systemData }) {
                         </button>
                     </div>
                 </div>
+
+                {/* Compact Main Pump Schedule Sub-Panel */}
+                <form
+                    onSubmit={handleSavePumpCycle}
+                    className="mt-4 pt-3.5 border-t border-[#E6E2D8] flex flex-col md:flex-row md:items-center justify-between gap-3"
+                >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A241E]">
+                            <Clock className="w-3.5 h-3.5 text-[#2D6A4F] shrink-0" />
+                            <span>{t('mainPumpSchedule')}</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setCycleEnabled((prev) => !prev);
+                                setCycleDirty(true);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                                cycleEnabled
+                                    ? 'bg-[#EAF3ED] text-[#1B4332] border-[#2D6A4F]/25'
+                                    : 'bg-[#FEF6EE] text-[#B86B35] border-[#B86B35]/30'
+                            }`}
+                        >
+                            <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                    cycleEnabled ? 'bg-[#15803D]' : 'bg-[#B86B35]'
+                                }`}
+                            />
+                            <span>{cycleEnabled ? t('autoCycleMode') : t('continuousMode')}</span>
+                        </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <label
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F6F4EF] border border-[#E6E2D8] text-xs transition-opacity ${
+                                cycleEnabled ? 'opacity-100' : 'opacity-50'
+                            }`}
+                        >
+                            <span className="text-[11px] font-semibold text-[#5C6B61] whitespace-nowrap">
+                                {t('pumpOnMin')}
+                            </span>
+                            <input
+                                type="number"
+                                min="1"
+                                max="1440"
+                                value={cycleOnMin}
+                                disabled={!cycleEnabled}
+                                onChange={(e) => {
+                                    setCycleOnMin(e.target.value);
+                                    setCycleDirty(true);
+                                }}
+                                dir="ltr"
+                                className="w-14 px-1.5 py-0.5 rounded bg-white border border-[#E6E2D8] text-xs font-bold text-[#1A241E] text-center tabular-nums focus:border-[#1B4332] outline-none disabled:bg-[#F2EFE9]"
+                            />
+                        </label>
+
+                        <label
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F6F4EF] border border-[#E6E2D8] text-xs transition-opacity ${
+                                cycleEnabled ? 'opacity-100' : 'opacity-50'
+                            }`}
+                        >
+                            <span className="text-[11px] font-semibold text-[#5C6B61] whitespace-nowrap">
+                                {t('pumpOffMin')}
+                            </span>
+                            <input
+                                type="number"
+                                min="1"
+                                max="1440"
+                                value={cycleOffMin}
+                                disabled={!cycleEnabled}
+                                onChange={(e) => {
+                                    setCycleOffMin(e.target.value);
+                                    setCycleDirty(true);
+                                }}
+                                dir="ltr"
+                                className="w-14 px-1.5 py-0.5 rounded bg-white border border-[#E6E2D8] text-xs font-bold text-[#1A241E] text-center tabular-nums focus:border-[#1B4332] outline-none disabled:bg-[#F2EFE9]"
+                            />
+                        </label>
+
+                        <button
+                            type="submit"
+                            disabled={savingCycle}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-bold transition-colors disabled:opacity-55 active:scale-95"
+                        >
+                            <Save className="w-3.5 h-3.5 shrink-0" />
+                            <span>{savingCycle ? t('saving') : t('saveScheduleBtn')}</span>
+                        </button>
+                    </div>
+                </form>
             </section>
 
             {/* PRECISION TIMED DOSING DECK */}
@@ -236,6 +396,22 @@ export default function ControlPanel({ systemData }) {
                         const livePump = systemData?.pumps?.[pump.idx];
                         const flowRate = livePump?.flow_rate_ml_s;
                         const isDosingNow = Boolean(livePump?.is_dosing);
+
+                        const rawBottles = Array.isArray(systemData?.bottles) ? systemData.bottles : [];
+                        const liveBottle =
+                            bottleOverrides[pump.idx] ||
+                            rawBottles.find((b) => b?.pump_index === pump.idx) ||
+                            rawBottles[pump.idx] ||
+                            { remaining_ml: 250, capacity_ml: 250, pct: 100, low: false };
+                        const capacityMl = Number(liveBottle.capacity_ml) > 0 ? Number(liveBottle.capacity_ml) : 250;
+                        const remainingMl = liveBottle.remaining_ml != null
+                            ? Math.max(0, Number(liveBottle.remaining_ml))
+                            : capacityMl;
+                        const bottlePct = liveBottle.pct != null
+                            ? Math.max(0, Math.min(100, Math.round(Number(liveBottle.pct))))
+                            : Math.max(0, Math.min(100, Math.round((remainingMl / capacityMl) * 100)));
+                        const isBottleLow = Boolean(liveBottle.low) || bottlePct < 15;
+                        const isRefilling = refillingIdx === pump.idx;
 
                         return (
                             <div
@@ -275,6 +451,32 @@ export default function ControlPanel({ systemData }) {
                                             </button>
                                         );
                                     })}
+                                </div>
+
+                                {/* Live Bottle Remaining + 1-Tap Refill */}
+                                <div className="pt-2.5 border-t border-[#E6E2D8]/80 space-y-2">
+                                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                                        <span className="font-medium text-[#5C6B61]">
+                                            {t('remainingVol')}
+                                        </span>
+                                        <span
+                                            className={`font-bold tabular-nums ${
+                                                isBottleLow ? 'text-[#BE123C]' : 'text-[#1A241E]'
+                                            }`}
+                                            dir="ltr"
+                                        >
+                                            {Math.round(remainingMl)} / {Math.round(capacityMl)} mL
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={isRefilling}
+                                        onClick={() => handleRefillBottle(pump.idx, pump.label)}
+                                        className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-[#EAF3ED] border border-[#E6E2D8] hover:border-[#2D6A4F]/35 text-[11px] font-bold text-[#1B4332] transition-colors flex items-center justify-center gap-1.5 disabled:opacity-55 active:scale-95"
+                                    >
+                                        <RotateCcw className={`w-3 h-3 shrink-0 ${isRefilling ? 'animate-spin' : ''}`} />
+                                        <span>{t('markRefilled250')}</span>
+                                    </button>
                                 </div>
                             </div>
                         );

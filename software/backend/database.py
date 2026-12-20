@@ -392,6 +392,34 @@ def record_device_telemetry(
         return int(row_id)
 
 
+def record_device_ota_checkin(
+    device_id: str,
+    fw_version: Optional[str] = None,
+    fs_version: Optional[str] = None,
+    timestamp: Optional[str] = None,
+) -> bool:
+    """Update last_seen_at, firmware_version, and fs_version when a registered device polls OTA."""
+    if not device_id:
+        return False
+    ts = timestamp or datetime.now(timezone.utc).isoformat()
+    fw_clean = fw_version.strip() if isinstance(fw_version, str) and fw_version.strip() else None
+    fs_clean = fs_version.strip() if isinstance(fs_version, str) and fs_version.strip() else None
+
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE devices
+            SET last_seen_at = ?,
+                firmware_version = COALESCE(?, firmware_version),
+                fs_version = COALESCE(?, fs_version)
+            WHERE device_id = ?
+            """,
+            (ts, fw_clean, fs_clean, device_id),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+
+
 def get_device_telemetry_history(
     device_id: str,
     start_time: Optional[str] = None,

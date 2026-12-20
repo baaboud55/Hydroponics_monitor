@@ -184,8 +184,14 @@ HydroControl::HydroControl(HydroSensors& sensors, HydroDosingPumps& pumps)
 
     _active_crop = "";
     for (int i = 0; i < 4; i++) {
-        _pump_flow_rates[i] = 1.0f; // Default 1.0 ml/sec
+        _pump_flow_rates[i] = 1.0f;      // Default 1.0 ml/sec
+        _bottle_capacity_ml[i] = 250.0f; // Default 250 ml bottle
+        _bottle_remaining_ml[i] = 250.0f;
     }
+
+    _pump_cycle_enabled = true;
+    _pump_on_min = 5;
+    _pump_off_min = 30;
 
     _pending_nutrient_b = false;
     _waiting_for_pump_a = false;
@@ -215,7 +221,27 @@ void HydroControl::loadConfig() {
         if (_pump_flow_rates[i] < 0.05f || _pump_flow_rates[i] > 50.0f) {
             _pump_flow_rates[i] = 1.0f;
         }
+        char capKey[8];
+        char remKey[8];
+        snprintf(capKey, sizeof(capKey), "cap_%d", i);
+        snprintf(remKey, sizeof(remKey), "rem_%d", i);
+        float cap = controlPrefs.getFloat(capKey, 250.0f);
+        if (cap < 50.0f || cap > 5000.0f) cap = 250.0f;
+        float rem = controlPrefs.getFloat(remKey, cap);
+        if (rem < 0.0f) rem = 0.0f;
+        if (rem > cap) rem = cap;
+        _bottle_capacity_ml[i] = cap;
+        _bottle_remaining_ml[i] = rem;
     }
+
+    _pump_cycle_enabled = controlPrefs.getBool("pc_en", true);
+    _pump_on_min = controlPrefs.getUShort("pc_on", 5);
+    _pump_off_min = controlPrefs.getUShort("pc_off", 30);
+    if (_pump_on_min < 1) _pump_on_min = 1;
+    if (_pump_on_min > 1440) _pump_on_min = 1440;
+    if (_pump_off_min < 1) _pump_off_min = 1;
+    if (_pump_off_min > 1440) _pump_off_min = 1440;
+
     controlPrefs.end();
 }
 
@@ -234,6 +260,20 @@ void HydroControl::saveConfig() {
     controlPrefs.putFloat("flow_1", _pump_flow_rates[1]);
     controlPrefs.putFloat("flow_2", _pump_flow_rates[2]);
     controlPrefs.putFloat("flow_3", _pump_flow_rates[3]);
+
+    for (int i = 0; i < 4; i++) {
+        char capKey[8];
+        char remKey[8];
+        snprintf(capKey, sizeof(capKey), "cap_%d", i);
+        snprintf(remKey, sizeof(remKey), "rem_%d", i);
+        controlPrefs.putFloat(capKey, _bottle_capacity_ml[i]);
+        controlPrefs.putFloat(remKey, _bottle_remaining_ml[i]);
+    }
+
+    controlPrefs.putBool("pc_en", _pump_cycle_enabled);
+    controlPrefs.putUShort("pc_on", _pump_on_min);
+    controlPrefs.putUShort("pc_off", _pump_off_min);
+
     controlPrefs.end();
 }
 
@@ -277,6 +317,69 @@ float HydroControl::getPumpFlowRate(uint8_t index) const {
     return _pump_flow_rates[index];
 }
 
+void HydroControl::setPumpCycle(bool enabled, uint16_t on_min, uint16_t off_min) {
+    if (on_min < 1) on_min = 1;
+    if (on_min > 1440) on_min = 1440;
+    if (off_min < 1) off_min = 1;
+    if (off_min > 1440) off_min = 1440;
+    _pump_cycle_enabled = enabled;
+    _pump_on_min = on_min;
+    _pump_off_min = off_min;
+}
+
+void HydroControl::recordPumpUsage(uint8_t pump_index, unsigned long duration_ms) {
+    if (pump_index > 3 || duration_ms == 0) return;
+    float used_ml = (duration_ms / 1000.0f) * getPumpFlowRate(pump_index);
+    _bottle_remaining_ml[pump_index] -= used_ml;
+    if (_bottle_remaining_ml[pump_index] < 0.0f) {
+        _bottle_remaining_ml[pump_index] = 0.0f;
+    }
+    char remKey[8];
+    snprintf(remKey, sizeof(remKey), "rem_%u", pump_index);
+    controlPrefs.begin("hydro_control", false);
+    controlPrefs.putFloat(remKey, _bottle_remaining_ml[pump_index]);
+    controlPrefs.end();
+}
+
+void HydroControl::refillBottle(uint8_t pump_index, float capacity_ml) {
+    if (pump_index > 3) return;
+    if (capacity_ml < 50.0f) capacity_ml = 50.0f;
+    if (capacity_ml > 5000.0f) capacity_ml = 5000.0f;
+    _bottle_capacity_ml[pump_index] = capacity_ml;
+    _bottle_remaining_ml[pump_index] = capacity_ml;
+
+    char capKey[8];
+    char remKey[8];
+    snprintf(capKey, sizeof(capKey), "cap_%u", pump_index);
+    snprintf(remKey, sizeof(remKey), "rem_%u", pump_index);
+    controlPrefs.begin("hydro_control", false);
+    controlPrefs.putFloat(capKey, _bottle_capacity_ml[pump_index]);
+    controlPrefs.putFloat(remKey, _bottle_remaining_ml[pump_index]);
+    controlPrefs.end();
+}
+
+float HydroControl::getBottleRemainingMl(uint8_t idx) const {
+    if (idx > 3) return 0.0f;
+    return _bottle_remaining_ml[idx];
+}
+
+float HydroControl::getBottleCapacityMl(uint8_t idx) const {
+    if (idx > 3) return 250.0f;
+    return _bottle_capacity_ml[idx];
+}
+
+float HydroControl::getBottlePercent(uint8_t idx) const {
+    if (idx > 3 || _bottle_capacity_ml[idx] <= 0.0f) return 0.0f;
+    float pct = (_bottle_remaining_ml[idx] / _bottle_capacity_ml[idx]) * 100.0f;
+    if (pct < 0.0f) pct = 0.0f;
+    if (pct > 100.0f) pct = 100.0f;
+    return pct;
+}
+
+bool HydroControl::isBottleLow(uint8_t idx) const {
+    return getBottlePercent(idx) < 15.0f;
+}
+
 void HydroControl::resetControllers() {
     _ph_controller.reset();
     _ec_controller.reset();
@@ -294,7 +397,12 @@ void HydroControl::factoryReset() {
     _active_crop = "";
     for (int i = 0; i < 4; i++) {
         _pump_flow_rates[i] = 1.0f;
+        _bottle_capacity_ml[i] = 250.0f;
+        _bottle_remaining_ml[i] = 250.0f;
     }
+    _pump_cycle_enabled = true;
+    _pump_on_min = 5;
+    _pump_off_min = 30;
     resetControllers();
     _safety.resetDailyDoses();
     saveConfig();
@@ -321,6 +429,7 @@ void HydroControl::update() {
                 Serial.printf("Dosing %.2f ml Nutrient B (pump 1, %lu ms)\n",
                               _pending_nutrient_b_ml, _pending_nutrient_b_duration_ms);
                 _pumps.dose(1, _pending_nutrient_b_duration_ms, 100);
+                recordPumpUsage(1, _pending_nutrient_b_duration_ms);
                 _safety.recordDose("ec", _pending_nutrient_b_ml);
                 _pending_nutrient_b = false;
             }
@@ -366,6 +475,7 @@ void HydroControl::update() {
                                 Serial.printf("Auto pH Down: pH=%.2f > %.2f, dosing %.2f ml (%lu ms) on pump 2\n",
                                               ph_current, _ph_target, actual_ml, duration_ms);
                                 _pumps.dose(2, duration_ms, 100); // pH Down pump is index 2, always 100% speed
+                                recordPumpUsage(2, duration_ms);
                                 _safety.recordDose("ph", actual_ml);
                                 return; // Only one pump action per cycle
                             } else {
@@ -411,6 +521,7 @@ void HydroControl::update() {
                                               ec_current, _ec_target, actualA_ml, durA_ms, actualB_ml, durB_ms);
                                 // Start Nutrient A now (always 100% speed)
                                 _pumps.dose(0, durA_ms, 100);
+                                recordPumpUsage(0, durA_ms);
                                 _safety.recordDose("ec", actualA_ml);
 
                                 // Queue Nutrient B to start 15s after Nutrient A finishes

@@ -1,6 +1,9 @@
 param(
     [string]$Version = "",
     [string]$LocalIp = "hydromonitor.local",
+    [string]$KalaaSaUrl = "",
+    [string]$AdminKey = $env:KALAA_ADMIN_KEY,
+    [string]$TargetDeviceId = "",
     [switch]$SkipFrontend = $false,
     [switch]$LocalOnly = $false,
     [switch]$NoPush = $false
@@ -37,10 +40,10 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = "$($parts[0]).$($parts[1]).$patch"
 }
 
-Write-Host "=== Building & Deploying Release v$Version ===" -ForegroundColor Cyan
+Write-Host "=== Kalaa Batch 1 Release Pipeline: v$Version ===" -ForegroundColor Cyan
 
 # 1. Stamp version into firmware/src/main.cpp
-Write-Host "`n[1/5] Stamping version $Version into firmware/src/main.cpp..."
+Write-Host "`n[1/6] Stamping version $Version into firmware/src/main.cpp..."
 $mainCpp = Get-Content $MainCppPath -Raw
 $mainCpp = $mainCpp -replace '#define FIRMWARE_VERSION "[^"]+"', "#define FIRMWARE_VERSION `"$Version`""
 $mainCpp = $mainCpp -replace 'String currentFsVersion = "[^"]+";', "String currentFsVersion = `"$Version`";"
@@ -48,49 +51,49 @@ Set-Content -Path $MainCppPath -Value $mainCpp -NoNewline
 
 # 2. Build Frontend + LittleFS if not skipped
 if (-not $SkipFrontend) {
-    Write-Host "`n[2/5] Building React Frontend..."
+    Write-Host "`n[2/6] Building Kalaa React Frontend (ESP32 + GitHub Pages)..."
     Push-Location (Join-Path $RepoRoot "software\frontend")
     cmd.exe /c npm run build
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Frontend npm run build failed!" }
+    cmd.exe /c npx vite build --config vite.config.ghpages.js
+    if ($LASTEXITCODE -ne 0) { Pop-Location; throw "GitHub Pages vite build failed!" }
     Pop-Location
 
-    Write-Host "`n[3/5] Packaging LittleFS binary (strictly 960KB layout)..."
+    if (-not (Test-Path (Join-Path $RepoRoot "firmware\data\index.html"))) {
+        throw "SAFETY ABORT: Uncompressed firmware/data/index.html is missing!"
+    }
+
+    Write-Host "`n[3/6] Packaging LittleFS binary (strictly 960KB / 983040 bytes)..."
     if (Test-Path $FsBinPath) { Remove-Item $FsBinPath -Force }
     Push-Location (Join-Path $RepoRoot "firmware")
     python -m platformio run --target buildfs
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw "PlatformIO buildfs failed!" }
     Pop-Location
 
-    # Strict Partition Size Guard for LittleFS
-    if (-not (Test-Path $FsBinPath)) {
-        throw "SAFETY ABORT: littlefs.bin was not generated!"
-    }
+    if (-not (Test-Path $FsBinPath)) { throw "SAFETY ABORT: littlefs.bin was not generated!" }
     $fsActualSize = (Get-Item $FsBinPath).Length
     if ($fsActualSize -ne $EXPECTED_FS_BYTES) {
-        throw "SAFETY ABORT: littlefs.bin size is $fsActualSize bytes, expected strictly $EXPECTED_FS_BYTES bytes (960KB)! Refusing to flash to prevent memory corruption."
+        throw "SAFETY ABORT: littlefs.bin size is $fsActualSize bytes, expected strictly $EXPECTED_FS_BYTES bytes (960KB)!"
     }
-    Write-Host "  [OK] littlefs.bin verified: $fsActualSize bytes (matches 0xF0000 partition)." -ForegroundColor Green
+    Write-Host "  [OK] littlefs.bin verified: $fsActualSize bytes." -ForegroundColor Green
 } else {
-    Write-Host "`n[2/5 & 3/5] Skipping Frontend & LittleFS build (-SkipFrontend specified)..."
+    Write-Host "`n[2/6 & 3/6] Skipping Frontend & LittleFS build (-SkipFrontend specified)..."
 }
 
 # 3. Compile Firmware binary
-Write-Host "`n[4/5] Compiling ESP32 Firmware binary..."
+Write-Host "`n[4/6] Compiling ESP32 Firmware binary..."
 if (Test-Path $FwBinPath) { Remove-Item $FwBinPath -Force }
 Push-Location (Join-Path $RepoRoot "firmware")
 python -m platformio run
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "PlatformIO firmware build failed!" }
 Pop-Location
 
-# Strict Partition Size Guard for Firmware
-if (-not (Test-Path $FwBinPath)) {
-    throw "SAFETY ABORT: firmware.bin was not generated!"
-}
+if (-not (Test-Path $FwBinPath)) { throw "SAFETY ABORT: firmware.bin was not generated!" }
 $fwActualSize = (Get-Item $FwBinPath).Length
 if ($fwActualSize -gt $MAX_FW_BYTES -or $fwActualSize -lt 100000) {
     throw "SAFETY ABORT: firmware.bin size ($fwActualSize bytes) is out of safe bounds (max $MAX_FW_BYTES bytes)!"
 }
-Write-Host "  [OK] firmware.bin verified: $fwActualSize bytes (fits within 0x180000 partition)." -ForegroundColor Green
+Write-Host "  [OK] firmware.bin verified: $fwActualSize bytes." -ForegroundColor Green
 
 # 4. Copy binaries to docs/ota/ and update manifest.json
 $OtaDir = Join-Path $RepoRoot "docs\ota"
@@ -105,10 +108,11 @@ $manifest.fw_version = $Version
 if (-not $SkipFrontend) {
     $manifest.fs_version = $Version
 }
+$manifest | Add-Member -NotePropertyName "fs_size" -NotePropertyValue $EXPECTED_FS_BYTES -Force
 $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path $ManifestPath
 
-# 5. Instant Local Flash if Dev Board is on the same WiFi
-Write-Host "`n[5/5] Checking if local dev board ($LocalIp) is reachable for instant flash..."
+# 5. Instant Local Flash if Dev Board is reachable
+Write-Host "`n[5/6] Checking if local dev board ($LocalIp) is reachable..."
 $localReachable = $false
 try {
     $resp = Invoke-WebRequest -Uri "http://$LocalIp/api/state" -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
@@ -116,25 +120,53 @@ try {
 } catch {}
 
 if ($localReachable) {
-    Write-Host "  Local board detected at $LocalIp! Flashing directly over HTTP (~8s)..." -ForegroundColor Cyan
-    if (-not $SkipFrontend) {
-        Write-Host "  -> Uploading littlefs.bin (960KB)..."
-        curl.exe --max-time 25 -F "update=@$FsBinPath" "http://$LocalIp/api/flash_fs"
-        Write-Host "`n  Waiting 6s for board to reboot after UI flash..."
-        Start-Sleep -Seconds 6
-    }
+    Write-Host "  Local board detected at $LocalIp! Flashing directly over HTTP..." -ForegroundColor Cyan
     Write-Host "  -> Uploading firmware.bin..."
-    curl.exe --max-time 25 -F "update=@$FwBinPath" "http://$LocalIp/api/flash_fw"
-    Write-Host "`n  [OK] Local dev board updated instantly!" -ForegroundColor Green
+    curl.exe --max-time 30 -sS -F "update=@$FwBinPath" "http://$LocalIp/api/flash_fw"
+    Write-Host "`n  Waiting 6s for board to reboot after firmware flash..."
+    Start-Sleep -Seconds 6
+    if (-not $SkipFrontend) {
+        Write-Host "  -> Uploading littlefs.bin (983,040 bytes)..."
+        curl.exe --max-time 30 -sS -F "update=@$FsBinPath" "http://$LocalIp/api/flash_fs"
+    }
+    Write-Host "`n  [OK] Local dev board updated to v$Version!" -ForegroundColor Green
 } else {
     Write-Host "  Local board not detected at $LocalIp (skipping direct local flash)." -ForegroundColor Yellow
 }
 
-# 6. Push to GitHub for Remote Customer Devices
+# 6. Upload to Kalaa.sa Production OTA Server (if configured)
+if (-not [string]::IsNullOrWhiteSpace($KalaaSaUrl) -and -not $LocalOnly) {
+    if ([string]::IsNullOrWhiteSpace($AdminKey)) {
+        throw "ADMIN KEY REQUIRED: Pass -AdminKey <key> or set env:KALAA_ADMIN_KEY when using -KalaaSaUrl."
+    }
+    $uploadEndpoint = "$($KalaaSaUrl.TrimEnd('/'))/api/v1/admin/ota/upload"
+    Write-Host "`n[6/6] Uploading OTA release v$Version to $uploadEndpoint..." -ForegroundColor Cyan
+    $curlArgs = @(
+        "--max-time", "60", "-sS", "-f",
+        "-H", "X-Admin-Key: $AdminKey",
+        "-F", "fw_version=$Version",
+        "-F", "fs_version=$($manifest.fs_version)",
+        "-F", "firmware_bin=@$FwBinPath"
+    )
+    if (-not $SkipFrontend -and (Test-Path $FsBinPath)) {
+        $curlArgs += @("-F", "littlefs_bin=@$FsBinPath")
+    }
+    if (-not [string]::IsNullOrWhiteSpace($TargetDeviceId)) {
+        Write-Host "  -> Staged CANARY target: $TargetDeviceId" -ForegroundColor Yellow
+        $curlArgs += @("-F", "target_device_id=$TargetDeviceId")
+    }
+    $curlArgs += $uploadEndpoint
+    & curl.exe @curlArgs
+    if ($LASTEXITCODE -ne 0) { throw "Upload to $uploadEndpoint failed!" }
+    Write-Host "`n  [OK] Release v$Version is LIVE on $KalaaSaUrl!" -ForegroundColor Green
+}
+
+# 7. Push fallback OTA + docs to GitHub
 if (-not $NoPush -and -not $LocalOnly) {
-    Write-Host "`nPushing OTA release v$Version to GitHub for remote devices..."
-    & $GitExe add "docs/ota/manifest.json" "docs/ota/firmware.bin" "docs/ota/littlefs.bin" "firmware/src/main.cpp"
-    & $GitExe commit -m "chore(ota): publish remote release v$Version"
-    & $GitExe push origin main
-    Write-Host "`n=== Release v$Version is LIVE on GitHub! ===" -ForegroundColor Green
+    Write-Host "`nPushing fallback OTA release v$Version to GitHub (master + main)..."
+    & $GitExe add "docs/ota/manifest.json" "docs/ota/firmware.bin" "docs/ota/littlefs.bin" "docs/app/" "firmware/src/main.cpp" "firmware/data/"
+    & $GitExe commit -m "chore(ota): publish Kalaa release v$Version"
+    & $GitExe push origin master
+    & $GitExe push origin HEAD:main
+    Write-Host "`n=== Release v$Version is LIVE across Kalaa Fleet! ===" -ForegroundColor Green
 }

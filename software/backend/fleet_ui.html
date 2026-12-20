@@ -1148,6 +1148,105 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* --- OTA Release Manager Panel --- */
+    .ota-panel {
+      margin-top: 24px;
+    }
+
+    .ota-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .ota-live-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-stone);
+    }
+
+    .ota-badges {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ota-ver-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--leaf-soft);
+      border: 1px solid #C8E2D5;
+      color: var(--forest);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .ota-ver-chip.chip-oak {
+      background: var(--oak-soft);
+      border-color: var(--oak-border);
+      color: #8A4B1E;
+    }
+
+    .ota-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .ota-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .file-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .file-input:focus {
+      outline: none;
+      border-color: var(--leaf);
+      background: var(--surface);
+    }
+
+    .ota-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+
+    .alert-box.success {
+      background: var(--leaf-soft);
+      border: 1px solid #C4DFD1;
+      color: var(--forest);
+    }
+
+    @media (max-width: 900px) {
+      .ota-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 1120px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1436,6 +1535,88 @@
           <button type="button" id="emptyProvisionBtn" class="btn btn-primary btn-sm" data-i18n="provisionNew">+ Provision New Unit</button>
         </div>
       </section>
+
+      <!-- Remote OTA Update Manager (api.kalaa.sa) -->
+      <section class="panel ota-panel" aria-labelledby="otaPanelTitle">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2 id="otaPanelTitle" class="panel-title" data-i18n="otaPanelTitle">Remote OTA Update Manager (api.kalaa.sa)</h2>
+            <span class="count-chip mono">0xF0000</span>
+          </div>
+          <button type="button" id="refreshOtaBtn" class="btn btn-secondary btn-sm">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+              <path d="M21 3v5h-5"/>
+            </svg>
+            <span data-i18n="otaReloadManifest">Reload Manifest</span>
+          </button>
+        </div>
+
+        <div class="ota-body">
+          <!-- Current Live Fleet Release -->
+          <div class="ota-live-strip">
+            <div class="ota-badges">
+              <span class="ota-ver-chip mono">
+                <span data-i18n="otaLiveFw">Fleet FW</span>
+                <strong id="otaLiveFwVer">--</strong>
+              </span>
+              <span class="ota-ver-chip chip-oak mono">
+                <span data-i18n="otaLiveFs">Fleet UI (LittleFS)</span>
+                <strong id="otaLiveFsVer">--</strong>
+              </span>
+            </div>
+            <div class="ota-meta mono" id="otaLiveUpdated">--</div>
+          </div>
+
+          <div id="otaFeedback" class="alert-box hidden" role="status"></div>
+
+          <!-- Upload Form -->
+          <form id="otaUploadForm" autocomplete="off">
+            <div class="ota-grid-3">
+              <div class="field-group">
+                <label class="field-label" for="otaFwVersion" data-i18n="otaFwVersionLabel">Firmware Version (fw_version) *</label>
+                <input id="otaFwVersion" name="fw_version" class="field-input mono" type="text" required placeholder="2.1.0" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="otaFsVersion" data-i18n="otaFsVersionLabel">UI / LittleFS Version (fs_version) *</label>
+                <input id="otaFsVersion" name="fs_version" class="field-input mono" type="text" required placeholder="2.1.0" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="otaTargetDeviceId" data-i18n="otaCanaryTargetLabel">Target Device ID (Optional Canary)</label>
+                <input id="otaTargetDeviceId" name="target_device_id" class="field-input mono" type="text" placeholder="kalaa-riyadh-01" />
+                <div class="field-hint" data-i18n="otaCanaryHint">Leave empty to deploy to the entire fleet, or enter one Device ID for staged canary testing.</div>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field-group">
+                <label class="field-label" for="otaFirmwareFile" data-i18n="otaFirmwareFileLabel">firmware.bin (ESP32 App)</label>
+                <input id="otaFirmwareFile" name="firmware_bin" class="file-input mono" type="file" accept=".bin" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="otaLittlefsFile" data-i18n="otaLittlefsFileLabel">littlefs.bin (Web UI Image)</label>
+                <input id="otaLittlefsFile" name="littlefs_bin" class="file-input mono" type="file" accept=".bin" />
+                <div class="field-hint" data-i18n="otaLittlefsSizeHint">Strictly validated: must be exactly 983,040 bytes (0xF0000).</div>
+              </div>
+            </div>
+
+            <div class="ota-actions-row">
+              <span class="field-hint" style="margin-top: 0;" data-i18n="otaUploadNote">Protected by X-Admin-Key · Writes atomic binaries and updates manifest.json.</span>
+              <button type="submit" id="otaUploadBtn" class="btn btn-primary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span id="otaUploadBtnText" data-i18n="otaPublishBtn">Publish OTA Release</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1677,6 +1858,26 @@
             PROBE_FAULT: 'Probe Fault',
             DEVICE_OFFLINE: 'Offline',
           },
+          otaPanelTitle: 'Remote OTA Update Manager (api.kalaa.sa)',
+          otaReloadManifest: 'Reload Manifest',
+          otaLiveFw: 'Fleet FW',
+          otaLiveFs: 'Fleet UI (LittleFS)',
+          otaUpdatedAt: 'Updated: {ts}',
+          otaFwVersionLabel: 'Firmware Version (fw_version) *',
+          otaFsVersionLabel: 'UI / LittleFS Version (fs_version) *',
+          otaCanaryTargetLabel: 'Target Device ID (Optional Canary)',
+          otaCanaryHint: 'Leave empty to deploy to the entire fleet, or enter one Device ID for staged canary testing.',
+          otaFirmwareFileLabel: 'firmware.bin (ESP32 App)',
+          otaLittlefsFileLabel: 'littlefs.bin (Web UI Image)',
+          otaLittlefsSizeHint: 'Strictly validated: must be exactly 983,040 bytes (0xF0000).',
+          otaUploadNote: 'Protected by X-Admin-Key · Writes atomic binaries and updates manifest.json.',
+          otaPublishBtn: 'Publish OTA Release',
+          otaPublishCanaryBtn: 'Stage Canary OTA',
+          otaUploading: 'Uploading OTA...',
+          otaSizeErr: 'littlefs.bin must be exactly 983,040 bytes (got {n} bytes). Upload blocked.',
+          otaSuccessFleet: 'Fleet OTA v{fw} / UI v{fs} published successfully!',
+          otaSuccessCanary: 'Canary OTA v{fw} / UI v{fs} staged for {id}!',
+          otaUploadErr: 'OTA upload failed: {msg}',
         },
         ar: {
           brandSubtitle: 'مركز عمليات أسطول كلأ',
@@ -1777,6 +1978,26 @@
             PROBE_FAULT: 'عطل حساس',
             DEVICE_OFFLINE: 'غير متصل',
           },
+          otaPanelTitle: 'مدير التحديثات عن بُعد OTA (api.kalaa.sa)',
+          otaReloadManifest: 'تحديث البيان',
+          otaLiveFw: 'إصدار الأسطول FW',
+          otaLiveFs: 'واجهة الأسطول UI',
+          otaUpdatedAt: 'آخر تحديث: {ts}',
+          otaFwVersionLabel: 'إصدار البرنامج (fw_version) *',
+          otaFsVersionLabel: 'إصدار الواجهة (fs_version) *',
+          otaCanaryTargetLabel: 'معرّف جهاز اختبار (Canary اختياري)',
+          otaCanaryHint: 'اتركه فارغاً للنشر على كامل الأسطول، أو أدخل معرّف وحدة واحدة للتجربة المحدودة.',
+          otaFirmwareFileLabel: 'ملف firmware.bin (برنامج ESP32)',
+          otaLittlefsFileLabel: 'ملف littlefs.bin (صورة الواجهة)',
+          otaLittlefsSizeHint: 'تحقق صارم: يجب أن يكون الحجم 983,040 بايت بالضبط (0xF0000).',
+          otaUploadNote: 'محمي بمفتاح X-Admin-Key · يحفظ الملفات ذرياً ويحدّث manifest.json.',
+          otaPublishBtn: 'نشر تحديث OTA',
+          otaPublishCanaryBtn: 'نشر تحديث Canary تجريبي',
+          otaUploading: 'جاري رفع التحديث...',
+          otaSizeErr: 'يجب أن يكون حجم littlefs.bin بالضبط 983,040 بايت (الحالي {n} بايت). تم رفض الرفع.',
+          otaSuccessFleet: 'تم نشر تحديث الأسطول FW v{fw} / UI v{fs} بنجاح!',
+          otaSuccessCanary: 'تم نشر تحديث Canary (FW v{fw} / UI v{fs}) للوحدة {id}!',
+          otaUploadErr: 'فشل رفع التحديث: {msg}',
         },
       };
 
@@ -1847,6 +2068,19 @@
         provisionAnotherBtn: document.getElementById('provisionAnotherBtn'),
         doneProvisionBtn: document.getElementById('doneProvisionBtn'),
         toastStack: document.getElementById('toastStack'),
+        refreshOtaBtn: document.getElementById('refreshOtaBtn'),
+        otaLiveFwVer: document.getElementById('otaLiveFwVer'),
+        otaLiveFsVer: document.getElementById('otaLiveFsVer'),
+        otaLiveUpdated: document.getElementById('otaLiveUpdated'),
+        otaFeedback: document.getElementById('otaFeedback'),
+        otaUploadForm: document.getElementById('otaUploadForm'),
+        otaFwVersion: document.getElementById('otaFwVersion'),
+        otaFsVersion: document.getElementById('otaFsVersion'),
+        otaTargetDeviceId: document.getElementById('otaTargetDeviceId'),
+        otaFirmwareFile: document.getElementById('otaFirmwareFile'),
+        otaLittlefsFile: document.getElementById('otaLittlefsFile'),
+        otaUploadBtn: document.getElementById('otaUploadBtn'),
+        otaUploadBtnText: document.getElementById('otaUploadBtnText'),
       };
 
       function t(key, vars = {}) {
@@ -1936,6 +2170,7 @@
         if (state.fleetData) {
           renderFleet(state.fleetData);
         }
+        updateOtaButtonLabel();
         updateSyncLabel();
       }
 
@@ -1958,7 +2193,121 @@
       function showDashboard() {
         els.authGate.classList.add('hidden');
         els.dashboardApp.classList.remove('hidden');
+        fetchOtaManifest();
         startAutoRefresh();
+      }
+
+      /* ================= OTA RELEASE MANAGER ================= */
+      const EXPECTED_LITTLEFS_BYTES = 983040;
+
+      function updateOtaButtonLabel() {
+        const isCanary = Boolean((els.otaTargetDeviceId.value || '').trim());
+        els.otaUploadBtnText.textContent = isCanary ? t('otaPublishCanaryBtn') : t('otaPublishBtn');
+      }
+
+      async function fetchOtaManifest() {
+        try {
+          const res = await fetch('/api/v1/ota/manifest.json', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const m = await res.json();
+          els.otaLiveFwVer.textContent = m.fw_version ? `v${m.fw_version}` : '--';
+          els.otaLiveFsVer.textContent = m.fs_version ? `v${m.fs_version}` : '--';
+          els.otaLiveUpdated.textContent = m.updated_at
+            ? t('otaUpdatedAt', { ts: m.updated_at })
+            : (m.fw_url || 'api.kalaa.sa');
+          if (!els.otaFwVersion.value && m.fw_version) {
+            els.otaFwVersion.value = m.fw_version;
+          }
+          if (!els.otaFsVersion.value && m.fs_version) {
+            els.otaFsVersion.value = m.fs_version;
+          }
+        } catch {
+          els.otaLiveFwVer.textContent = '--';
+          els.otaLiveFsVer.textContent = '--';
+          els.otaLiveUpdated.textContent = '--';
+        }
+      }
+
+      function showOtaFeedback(msg, isError = false) {
+        els.otaFeedback.textContent = msg;
+        els.otaFeedback.className = `alert-box ${isError ? 'error' : 'success'}`;
+      }
+
+      async function handleOtaUploadSubmit(e) {
+        e.preventDefault();
+        const key = getAdminKey();
+        if (!key) {
+          showGate();
+          return;
+        }
+
+        const fwVer = (els.otaFwVersion.value || '').trim();
+        const fsVer = (els.otaFsVersion.value || '').trim();
+        const targetId = (els.otaTargetDeviceId.value || '').trim();
+        const fwFile = els.otaFirmwareFile.files?.[0] || null;
+        const fsFile = els.otaLittlefsFile.files?.[0] || null;
+
+        if (fsFile && fsFile.size !== EXPECTED_LITTLEFS_BYTES) {
+          const msg = t('otaSizeErr', { n: fsFile.size.toLocaleString() });
+          showOtaFeedback(msg, true);
+          showToast(msg, true);
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('fw_version', fwVer);
+        formData.append('fs_version', fsVer);
+        if (targetId) formData.append('target_device_id', targetId);
+        if (fwFile) formData.append('firmware_bin', fwFile);
+        if (fsFile) formData.append('littlefs_bin', fsFile);
+
+        els.otaFeedback.classList.add('hidden');
+        els.otaUploadBtn.disabled = true;
+        els.otaUploadBtnText.textContent = t('otaUploading');
+
+        try {
+          const res = await fetch('/api/v1/admin/ota/upload', {
+            method: 'POST',
+            headers: { 'X-Admin-Key': key },
+            body: formData,
+          });
+
+          if (res.status === 401) {
+            clearAdminKey();
+            showGate(t('errUnauthorized'));
+            return;
+          }
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const detail = typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`;
+            const errMsg = t('otaUploadErr', { msg: detail });
+            showOtaFeedback(errMsg, true);
+            showToast(errMsg, true);
+            return;
+          }
+
+          const okMsg = targetId
+            ? t('otaSuccessCanary', { fw: fwVer, fs: fsVer, id: targetId })
+            : t('otaSuccessFleet', { fw: fwVer, fs: fsVer });
+          showOtaFeedback(okMsg, false);
+          showToast(okMsg, false);
+          els.otaFirmwareFile.value = '';
+          els.otaLittlefsFile.value = '';
+          if (!targetId) {
+            fetchOtaManifest();
+          }
+        } catch (err) {
+          const errMsg = t('otaUploadErr', { msg: err?.message || t('errNetwork') });
+          showOtaFeedback(errMsg, true);
+          showToast(errMsg, true);
+        } finally {
+          els.otaUploadBtn.disabled = false;
+          updateOtaButtonLabel();
+        }
       }
 
       async function fetchFleet(keyOverride = null) {
@@ -2593,6 +2942,11 @@
         if (state.provisioned?.device_api_key) copyText(state.provisioned.device_api_key);
       });
       els.copyCmdBtn.addEventListener('click', () => copyText(buildProvisionCommand()));
+
+      // OTA Release Manager events
+      els.refreshOtaBtn.addEventListener('click', fetchOtaManifest);
+      els.otaTargetDeviceId.addEventListener('input', updateOtaButtonLabel);
+      els.otaUploadForm.addEventListener('submit', handleOtaUploadSubmit);
 
       /* ================= BOOTSTRAP ================= */
       applyLanguage(state.lang);

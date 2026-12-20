@@ -1,7 +1,8 @@
 {
-    "fw_version":  "2.0.12",
-    "fs_version":  "2.0.12",
+    "fw_version":  "2.1.0",
+    "fs_version":  "2.1.0",
     "fw_url":  "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/firmware.bin",
     "fs_url":  "https://raw.githubusercontent.com/baaboud55/Hydroponics_monitor/main/docs/ota/littlefs.bin",
-    "harvest_id":  2
+    "harvest_id":  2,
+    "fs_size":  983040
 }

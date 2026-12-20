@@ -224,8 +224,40 @@ export default function SystemVisualizer({ plant, onSelectPlant, systemData }) {
     const waterOk = waterLevel == null ? true : Number(waterLevel) >= 20;
     const isGardenOptimal = phWithin && ecWithin && waterOk && phOk !== false && ecOk !== false;
 
-    const supportMessage =
-        lang === 'ar'
+    // Cartridge / Bottle levels (Nutrient A, Nutrient B, pH Down)
+    const rawBottles = Array.isArray(systemData?.bottles) ? systemData.bottles : [];
+    const cartridgeSpecs = [
+        { idx: 0, label: t('nutrientA'), barColor: 'bg-[#1B4332]', dotColor: 'bg-[#1B4332]' },
+        { idx: 1, label: t('nutrientB'), barColor: 'bg-[#0E7490]', dotColor: 'bg-[#0E7490]' },
+        { idx: 2, label: t('phDownShort'), barColor: 'bg-[#B86B35]', dotColor: 'bg-[#B86B35]' }
+    ];
+    const cartridges = cartridgeSpecs.map((spec) => {
+        const b = rawBottles.find((item) => item?.pump_index === spec.idx) || rawBottles[spec.idx] || {};
+        const capacityMl = Number(b.capacity_ml) > 0 ? Number(b.capacity_ml) : 250;
+        const remainingMl = b.remaining_ml != null && !Number.isNaN(Number(b.remaining_ml))
+            ? Math.max(0, Number(b.remaining_ml))
+            : capacityMl;
+        const pct = b.pct != null && !Number.isNaN(Number(b.pct))
+            ? Math.max(0, Math.min(100, Math.round(Number(b.pct))))
+            : Math.max(0, Math.min(100, Math.round((remainingMl / capacityMl) * 100)));
+        const isLow = Boolean(b.low) || pct < 15;
+        return {
+            ...spec,
+            capacityMl,
+            remainingMl,
+            pct,
+            isLow
+        };
+    });
+    const lowCartridges = cartridges.filter((c) => c.isLow);
+    const hasLowCartridge = lowCartridges.length > 0;
+
+    const lowListText = lowCartridges.map((c) => `${c.label} (${c.pct}%)`).join(', ');
+    const supportMessage = hasLowCartridge
+        ? lang === 'ar'
+            ? `مرحباً فريق كلأ! لدي عبوة منخفضة (${lowListText}) وأرغب في طلب إعادة تعبئة المغذيات (المحصول الحالي: ${activeCropName}).`
+            : `Hi Kalaa Harvest Club! My cartridge is running low (${lowListText}) and I'd like to order a refill (Active crop: ${activeCropName}).`
+        : lang === 'ar'
             ? `مرحباً فريق كلأ! أرغب في طلب إعادة تعبئة المغذيات أو الحوافظ أو الحصول على دعم (المحصول الحالي: ${activeCropName}).`
             : `Hi Kalaa Harvest Club! I'd like to order nutrient/pod refills or get support (Active crop: ${activeCropName}).`;
     const supportUrl = `https://wa.me/${KALAA_SUPPORT_WHATSAPP}?text=${encodeURIComponent(supportMessage)}`;
@@ -352,14 +384,79 @@ export default function SystemVisualizer({ plant, onSelectPlant, systemData }) {
                         </div>
                     )}
 
+                    {/* Live Cartridge Fuel Bars */}
+                    <div className="pt-2.5 border-t border-[#ECE4D6] space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C6B61]">
+                                {t('cartridgeLevels')}
+                            </span>
+                            {hasLowCartridge && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFE4E6] text-[#BE123C] border border-[#BE123C]/25 animate-pulse">
+                                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                                    <span>{t('lowCartridge')}</span>
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="space-y-2">
+                            {cartridges.map((c) => (
+                                <div key={c.idx} className="space-y-1">
+                                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                            <span
+                                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                                    c.isLow ? 'bg-[#BE123C] animate-pulse' : c.dotColor
+                                                }`}
+                                            />
+                                            <span className="font-semibold text-[#1A241E] truncate">
+                                                {c.label}
+                                            </span>
+                                            {c.isLow && (
+                                                <span className="px-1.5 py-0.2 rounded-full text-[9.5px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#D97706]/30 animate-pulse shrink-0">
+                                                    {t('lowCartridge')}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <span
+                                            className={`font-semibold tabular-nums shrink-0 ${
+                                                c.isLow ? 'text-[#BE123C]' : 'text-[#5C6B61]'
+                                            }`}
+                                            dir="ltr"
+                                        >
+                                            {c.pct}% · {Math.round(c.remainingMl)} mL
+                                        </span>
+                                    </div>
+                                    <div className="w-full h-1.5 rounded-full bg-[#ECEAE4] overflow-hidden" dir="ltr">
+                                        <div
+                                            className={`h-full rounded-full transition-all duration-500 ${
+                                                c.isLow
+                                                    ? 'bg-gradient-to-r from-[#D97706] to-[#BE123C]'
+                                                    : c.barColor
+                                            }`}
+                                            style={{ width: `${Math.max(3, c.pct)}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
                     <a
                         href={supportUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#2D6A4F] text-white font-bold text-xs sm:text-sm transition-colors shadow-sm"
+                        className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-colors shadow-sm ${
+                            hasLowCartridge
+                                ? 'bg-[#BE123C] hover:bg-[#9F1239] text-white ring-2 ring-[#BE123C]/20'
+                                : 'bg-[#1B4332] hover:bg-[#2D6A4F] text-white'
+                        }`}
                     >
-                        <MessageCircle className="w-4 h-4 shrink-0" />
-                        <span>{t('orderRefillCta')}</span>
+                        {hasLowCartridge ? (
+                            <AlertTriangle className="w-4 h-4 shrink-0 animate-pulse" />
+                        ) : (
+                            <MessageCircle className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{hasLowCartridge ? t('lowCartridgeOrderCta') : t('orderRefillCta')}</span>
                     </a>
                 </section>
             </div>

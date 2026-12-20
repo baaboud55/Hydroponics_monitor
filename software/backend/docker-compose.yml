@@ -1,0 +1,34 @@
+services:
+  kalaa-hub:
+    build: .
+    container_name: kalaa-hub
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: "8000"
+      DATABASE_PATH: /data/kalaa.db
+      OTA_STORAGE_DIR: /data/ota
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://api.kalaa.sa}
+    volumes:
+      - ./data:/data
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: kalaa-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - kalaa-hub
+
+volumes:
+  caddy_data:
+  caddy_config:
