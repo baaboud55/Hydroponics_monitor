@@ -46,6 +46,7 @@ const {
   circle,
   cuboid,
   cylinder,
+  cylinderElliptic,
   polygon,
   rectangle,
   roundedRectangle,
@@ -81,8 +82,10 @@ const LIP_H = 2.0;          // Inner magnet boss depth (Y_depth = +39.0..+41.0)
 const OPEN_W = 144.0;       // X: -72.0..+72.0 (MASSIVE 144 x 60 mm opening between boxes!)
 const OPEN_D = 60.0;        // Y_depth: -34.0..+26.0 (centered at Y = -4.0)
 const OPEN_CY = -4.0;
-const BOLT_X = 84.0;        // 2x M4 bolts at (+/-84.0, Y = -14.0) -> 9 mm behind Pump Panel!
+const BOLT_X = 84.0;        // 2x M4x20 bolts at (+/-84.0, Y = -14.0) -> 15.0 mm flat clamped stack!
 const BOLT_Y = -14.0;
+const PIN_X = 92.0;         // 2x integral front alignment pins/sockets at (+/-92.0, Y = +28.0) -> zero twist!
+const PIN_Y = 28.0;
 
 // ============================================================================
 // SHARED ZERO-SUPPORT GEOMETRY HELPERS
@@ -208,9 +211,11 @@ function addUprightMagnetBoss(additions, subtractions, mx, cz) {
 
 /**
  * Self-supporting 45-deg mating flange ring at the open top of print (Z_top = H_UP or H_LO)
- * forming the MASSIVE 144 x 60 mm WIDE-OPEN inter-box passage + 2x vertical M4 bolt bosses!
+ * forming the MASSIVE 144 x 60 mm WIDE-OPEN inter-box passage, 2x DEAD-FLAT 5.0 mm M4x20
+ * bolt seats (with Prusa/Voron 2-step zero-support bridge ceilings), AND 2x front corner
+ * alignment pads (integral tapered pins on Lower Housing, matching sockets on Upper Housing).
  */
-function addMatingFlangeAndBolts(additions, subtractions, outerShell, zTop) {
+function addMatingFlangeAndBolts(additions, subtractions, outerShell, zTop, isLowerHousing) {
   // 1. Rear wall 45-deg inward flange (from Y = -40.8 to Y = -34.0 = 6.8 mm overhang -> 6.8 mm 45-deg rise!)
   const rearRimYZ = [
     [-42.5, zTop - 10.8],
@@ -221,24 +226,20 @@ function addMatingFlangeAndBolts(additions, subtractions, outerShell, zTop) {
   ];
   additions.push(intersect(extrudeYZAlongX(rearRimYZ, -103.0, 103.0), outerShell));
 
-  // 2. Left & Right solid M4 Bolt Wings (X = +/-72.0..+/-103.0, Y = -24.0..+26.0? Wait:
-  //    Keep wings strictly in Y_depth = -25.0..-5.0 (7 mm BEHIND the Pump Panel at Y=+2..+6!)
-  //    AND narrow side rim X = +/-86..+/-103 in front of Y = -5!)
-  //    Check 45-deg overhang: from X = +/-99.8 inward to X = +/-72.0 = 27.8 mm -> 27.8 mm vertical rise!
-  //    At Lower Housing (zTop = 184): Z = 184 - 31.8 = 152.2 -> Y = -25..-5 clears pump motors (X<=72) & panel (Y>=2)!
-  //    At Upper Housing (zTop = 192): Z = 192 - 31.8 = 160.2 -> clears PCB (X<=56, Z<=152) by 16+ mm!
+  // 2. Left & Right solid M4 Bolt Wings with DEAD-FLAT 5.0 mm horizontal bolt/nut seats!
+  //    Stack thickness: 5.0 mm (Upper) + 5.0 mm (Oak Ring) + 5.0 mm (Lower) = 15.0 mm exact -> standard M4x20 mm bolt!
   for (const sx of [-1, 1]) {
     const xOut = sx * 102.0;
     const xWall = sx * 99.8;
     const xIn = sx * (OPEN_W / 2); // +/-72.0 mm
     const dX = Math.abs(xWall - xIn); // 27.8 mm
-    const zBase = zTop - 4.0 - dX;    // exact 45-deg underside!
+    const zBase = zTop - 5.0 - dX;    // exact 45-deg underside!
     const wingXZ =
       sx === -1
         ? [
             [xOut, zBase],
             [xWall, zBase],
-            [xIn, zTop - 4.0],
+            [xIn, zTop - 5.0],
             [xIn, zTop],
             [xOut, zTop],
           ]
@@ -247,20 +248,87 @@ function addMatingFlangeAndBolts(additions, subtractions, outerShell, zTop) {
             [xOut, zBase],
             [xOut, zTop],
             [xIn, zTop],
-            [xIn, zTop - 4.0],
+            [xIn, zTop - 5.0],
           ];
-    // Extrude strictly across Y_depth = -25.0..-4.0 (21 mm deep solid M4 bolt block, centered on BOLT_Y = -14!)
     additions.push(intersect(extrudeXZAlongY(wingXZ, -25.0, -4.0), outerShell));
 
-    // Vertical M4 clearance hole (Ø 4.4 mm straight down Z -> 100% circular, zero overhangs!)
+    // Dead-flat counterbore pocket for M4 bolt head / M4 nut (opens downward in print -> 5.0 mm flat flange!)
+    // Uses 2-layer sequential step-bridge (11x11 mm -> 4.6x11 mm x 0.4 mm -> Ø 4.4 mm hole) -> ZERO supports!
+    subtractions.push(
+      cuboid({
+        size: [11.0, 11.0, 32.0],
+        center: [sx * BOLT_X, BOLT_Y, zTop - 5.4 - 16.0], // Z = zTop-37.4 .. zTop-5.4
+      })
+    );
+    subtractions.push(
+      cuboid({
+        size: [4.6, 11.0, 0.8],
+        center: [sx * BOLT_X, BOLT_Y, zTop - 5.4], // 0.4 mm sequential bridge layer Z = zTop-5.4 .. zTop-5.0
+      })
+    );
+    // Vertical M4 clearance hole through the 5.0 mm flat flange (Ø 4.4 mm)
     subtractions.push(
       cylinder({
         radius: 4.4 / 2,
-        height: 40.0,
-        center: [sx * BOLT_X, BOLT_Y, zTop - 16.0],
+        height: 12.0,
+        center: [sx * BOLT_X, BOLT_Y, zTop - 2.5],
         segments: 36,
       })
     );
+
+    // 3. Front Corner Alignment Pad at (X = +/-92.0, Y = +28.0) with 45-deg underside -> ZERO supports!
+    //    Lower Housing grows 2x integral tapered alignment pins UP through the Oak Ring into Upper Housing sockets!
+    const xPadIn = sx * (PIN_X - 5.2); // +/-86.8 mm (clear outside 172 mm front opening!)
+    const dXPad = Math.abs(xWall - xPadIn); // 13.0 mm
+    const zPadBase = zTop - 6.0 - dXPad;
+    const padXZ =
+      sx === -1
+        ? [
+            [xOut, zPadBase],
+            [xWall, zPadBase],
+            [xPadIn, zTop - 6.0],
+            [xPadIn, zTop],
+            [xOut, zTop],
+          ]
+        : [
+            [xWall, zPadBase],
+            [xOut, zPadBase],
+            [xOut, zTop],
+            [xPadIn, zTop],
+            [xPadIn, zTop - 6.0],
+          ];
+    additions.push(intersect(extrudeXZAlongY(padXZ, PIN_Y - 5.2, PIN_Y + 5.2), outerShell));
+
+    if (isLowerHousing) {
+      // Integral alignment pin rising 7.5 mm above mating face (passes through 5 mm Oak Ring + 2.5 mm into Upper!)
+      additions.push(
+        cylinder({
+          radius: 5.4 / 2,
+          height: 7.5,
+          center: [sx * PIN_X, PIN_Y, zTop + 2.5], // Z = zTop-1.25 .. zTop+6.25 (5.5 mm shaft)
+          segments: 32,
+        })
+      );
+      additions.push(
+        cylinderElliptic({
+          center: [sx * PIN_X, PIN_Y, zTop + 6.25 + 1.0], // Tapered lead-in tip Z = zTop+6.25 .. zTop+8.25
+          height: 2.0,
+          startRadius: [5.4 / 2, 5.4 / 2],
+          endRadius: [3.8 / 2, 3.8 / 2],
+          segments: 32,
+        })
+      );
+    } else {
+      // Matching blind alignment socket opening at top of upside-down Upper Housing (Ø 6.0 x 5.0 mm deep)
+      subtractions.push(
+        cylinder({
+          radius: 6.0 / 2,
+          height: 6.0,
+          center: [sx * PIN_X, PIN_Y, zTop - 2.0], // Z = zTop-5.0 .. zTop+1.0 (clears 3.25 mm pin tip by 1.75 mm!)
+          segments: 32,
+        })
+      );
+    }
   }
 }
 
@@ -325,8 +393,8 @@ function generateUpperPcbHousing() {
     addUprightMagnetBoss(additions, subtractions, mx, 178.0);
   }
 
-  // 6. Wide-Open Inter-Box Mating Flange (144 x 60 mm opening!) + 2x M4 Bolt Wings at Z_print = 192.0
-  addMatingFlangeAndBolts(additions, subtractions, outerShell, H_UP);
+  // 6. Wide-Open Inter-Box Mating Flange (144 x 60 mm opening!) + 2x Flat M4 Bolt Seats + 2x Front Alignment Sockets
+  addMatingFlangeAndBolts(additions, subtractions, outerShell, H_UP, false);
 
   // 7. 2x Keyhole Wall-Mount Slots on Back Wall (X = +/-58.0, oriented right-side-up when flipped!)
   //    In Z_print (upside-down): narrow hanger slot toward Z_print = 0 (Z_print = 20..30),
@@ -432,12 +500,15 @@ function generateOakAccentRing() {
     segments: 36,
   });
 
-  // 2x M4 vertical clearance holes at (+/-84.0, -14.0)
+  // 2x M4 vertical clearance holes at (+/-84.0, -14.0) + 2x Front Alignment Pin Pass-Throughs at (+/-92.0, +28.0)
   const boltCuts = [-BOLT_X, BOLT_X].map((bx) =>
     circle({ radius: 4.4 / 2, center: [bx, BOLT_Y], segments: 32 })
   );
+  const pinCuts = [-PIN_X, PIN_X].map((px) =>
+    circle({ radius: 6.0 / 2, center: [px, PIN_Y], segments: 32 })
+  );
 
-  const ring2D = subtract(outer2D, innerCut2D, ...boltCuts);
+  const ring2D = subtract(outer2D, innerCut2D, ...boltCuts, ...pinCuts);
   return extrudeLinear({ height: T_OAK }, ring2D);
 }
 
@@ -577,8 +648,8 @@ function generateLowerDosingHousing() {
     addUprightMagnetBoss(additions, subtractions, mx, 172.0);
   }
 
-  // 8. Wide-Open Inter-Box Mating Flange (144 x 60 mm opening!) + 2x M4 Bolt Wings at Z_print = 184.0
-  addMatingFlangeAndBolts(additions, subtractions, outerShell, H_LO);
+  // 8. Wide-Open Inter-Box Mating Flange (144 x 60 mm opening!) + 2x Flat M4 Bolt Seats + 2x Integral Front Alignment Pins
+  addMatingFlangeAndBolts(additions, subtractions, outerShell, H_LO, true);
 
   // 9. PORT #2 — Single Middle Rear Motor & Tubing Exit on Back Wall (48 x 20 mm, 45-deg self-supporting arch!)
   //    Sits at Z_print = 148..170 mm (exact vertical mid-height behind the 3 pumps!)
@@ -587,9 +658,11 @@ function generateLowerDosingHousing() {
   subtractions.push(makeZipSlotY(-30.0, -D_OUT / 2 - 2.0, -D_OUT / 2 + WALL + 2.0, 3.2, 152.0, 165.0));
   subtractions.push(makeZipSlotY(30.0, -D_OUT / 2 - 2.0, -D_OUT / 2 + WALL + 2.0, 3.2, 152.0, 165.0));
 
+  // Clip main shell + internal corbels to outerShell, while preserving the 2x integral alignment pins rising above H_LO!
+  const outerClipEnvelope = roundedBoxZ(W_OUT, D_OUT, 0, H_LO + 12.0, R_MAC);
   body = union(body, ...additions);
   body = subtract(body, ...subtractions);
-  body = intersect(body, outerShell);
+  body = intersect(body, outerClipEnvelope);
   return body;
 }
 
