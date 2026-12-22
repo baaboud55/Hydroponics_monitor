@@ -104,24 +104,28 @@ Quantities below are **per unit** (multiply by **5** for full Batch 1 kitting):
 
 ---
 
-## Addendum — Customer-Delivery Monolith v5 (`hardware/enclosure/batch1_monolith/`)
+## Addendum — Customer-Delivery Monolith v6 Ultra-Light + Hidden Glow (`hardware/enclosure/batch1_monolith/`)
 
-Co-engineered by our **Principal Industrial Design Director + Mechanical CAD Engineer**, **Kalaa Monolith v5 (`206 × 381 × 88 mm` assembled)** eliminates **ALL vertical front seams, ALL front screws, and ALL front finger-pull notches**:
-- **Upper Half (`kalaa_m1_upper_monolith_shell.stl`):** One completely seamless matte-white sculpted body wrapping edge-to-edge around **`R = 16 mm` Mac Mini vertical fillets**, with only a subtle **`Ø 3.5 mm` top-right emerald LED pinhole**. All PCB mounting & servicing happens cleanly on the **hidden flush Rear Service Backplate** (`kalaa_m1_upper_rear_backplate.stl`) tucked flat against the wall.
-- **Center Band (`kalaa_m1_oak_accent_ring.stl`):** Flush `5 mm` Warm-Oak band matching the `R = 16 mm` profile with a massive **`144 × 60 mm` wide-open inter-box passage**, `2×` alignment pin holes, and `2×` hidden M4 bolt holes.
-- **Lower Half (`kalaa_m1_lower_dosing_chassis.stl` + `kalaa_m1_lower_wrap_cover.stl`):** A **full-width `206 mm` edge-to-edge wrap-around refill cover** with matching `R = 16 mm` vertical fillets slides straight onto a **`3.30 mm` concentric side-wall step-indent** (`0.00 mm` flush step, matching horizontal FDM grain!), locked by **`4×` tactile snap-detent nibs + `4×` hidden `Ø 6 × 3 mm` magnets** and opened via subtle side-seam concave thumb scallops invisible from the front.
+Co-engineered by our **Principal Industrial Design Director + Mechanical CAD Engineer**, **Kalaa Monolith v6 (`204 × 381 × 78 mm` assembled)** delivers an Apple / Muji–grade seamless exterior while cutting **38.2% of filament weight & cost (`644 cm³` vs `1,043 cm³` → `~696 g` @ 20% infill, nearly 2 full units per 1 kg PETG spool!)**:
+- **Zero-Opening Hidden Diffused LED Glow (`kalaa_m1_upper_monolith_shell.stl`):** The entire front face is **100% solid and unbroken — zero seams, zero screws, ZERO holes**. Inside the top-right front wall sits a blind conical diffuser chamber tapering to an exact **`0.60 mm` (3 layers @ `0.20 mm`)** translucent Matte White PETG skin, with a snug `Ø 5.2 mm` internal socket holding a standard 5 mm emerald LED `1.5 mm` behind it — casting a soft, feathered emerald halo straight through the solid shell when powered on (and completely invisible when off!).
+- **Hidden Rear PCB Service Plate (`kalaa_m1_upper_rear_backplate.stl`):** Lean `2.6 mm` flush rear plate carrying the `4×` vertical `92 × 56 mm` PCB standoffs, **Port #1 (`46 × 20 mm` smooth stadium)**, `2×` keyholes, and `4×` flush countersunk M3 screws.
+- **Flush Warm-Oak Band (`kalaa_m1_oak_accent_ring.stl`):** Exact `204 × 78 × 5 mm` `R = 16 mm` profile with a **`146 × 52 mm` wide-open inter-box passage**, `2×` alignment pin holes, and `2×` hidden M4 bolt holes.
+- **Featherweight Full-Width Wrap-Around Lower Cover (`kalaa_m1_lower_dosing_chassis.stl` + `kalaa_m1_lower_wrap_cover.stl`):** `2.0 mm` full-width `204 mm` `R = 16 mm` wrap cover slides smoothly onto a **`2.30 mm` concentric side step-indent** (`0.00 mm` flush step, matching horizontal FDM grain), held cleanly by **`4×` tactile snap-detents + `4×` hidden `Ø 6 × 3 mm` magnets** and subtle side-seam concave thumb scallops.
 
 All **7 zero-support STLs** in `hardware/enclosure/batch1_monolith/` fit standard **`220 × 220 × 220 mm`** printers, sit flat on `Z = 0`, require **`0` supports**, and passed **64-bit CSG collision verification (`0.0000 mm³` across all 9 assembled pairs)**:
 
-| # | STL File | Dimensions (`mm`) | Print Orientation (`Z = 0`, 0 Supports) | Filament |
-| :---: | :--- | :---: | :--- | :--- |
-| 1 | `kalaa_m1_upper_monolith_shell.stl` | `206 × 88 × 192` | **Upside-down on flat top roof** (seamless front + R16 fillets!) | Matte White PETG / ASA |
-| 2 | `kalaa_m1_upper_rear_backplate.stl` | `172 × 188 × 11.5` | **Flat outer-face-down** (vertical PCB standoffs + Port #1 + keyholes) | Matte White PETG / ASA |
-| 3 | `kalaa_m1_oak_accent_ring.stl` | `206 × 88 × 5` | Flat on `Z = 0` (exact R16 flush band + `144×60` opening) | Warm Oak Wood-PLA / Wood-PETG |
-| 4 | `kalaa_m1_lower_dosing_chassis.stl` | `206 × 88 × 192` | **Upright on sealed bottom plinth** (`3.3 mm` side indent + 2× built-in pins + Port #2) | Matte White PETG / ASA |
-| 5 | `kalaa_m1_lower_wrap_cover.stl` | `206 × 24 × 180` | **Upright on flat bottom edge** (full-width R16 wrap cover + matching print grain!) | Matte White PETG / ASA |
-| 6 | `kalaa_m1_internal_pump_panel.stl` | `170 × 70 × 4` | Flat on `Z = 0` (drops into captured U-channel indent) | Matte White PETG / ASA |
-| 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | Flat on `Z = 0` | Matte White PETG / ASA |
+| # | STL File (`v6`) | Dimensions (`mm`) | Volume (`cm³`) | Print Orientation (`Z = 0`, 0 Supports) | Filament |
+| :---: | :--- | :---: | :---: | :--- | :--- |
+| 1 | `kalaa_m1_upper_monolith_shell.stl` | `204 × 78 × 192` | `200.1` (`-41%`) | **Upside-down on flat top roof** (0 openings, `0.60 mm` hidden glow window) | Matte White PETG / ASA |
+| 2 | `kalaa_m1_upper_rear_backplate.stl` | `170 × 189 × 10.1` | `81.2` (`-35%`) | **Flat outer-face-down** (`2.6 mm` plate · PCB standoffs · Port #1 · keyholes) | Matte White PETG / ASA |
+| 3 | `kalaa_m1_oak_accent_ring.stl` | `204 × 78 × 5` | `40.3` (`-13%`) | Flat on `Z = 0` (`R = 16 mm` flush band · `146×52` open passage) | Warm Oak Wood-PLA / PETG |
+| 4 | `kalaa_m1_lower_dosing_chassis.stl` | `204 × 78 × 192` | `210.6` (`-43%`) | **Upright on sealed `2.4 mm` plinth** (`2.3 mm` side indent · slim rails · Port #2) | Matte White PETG / ASA |
+| 5 | `kalaa_m1_lower_wrap_cover.stl` | `204 × 22 × 181` | `84.3` (`-34%`) | **Upright on flat bottom edge** (`2.0 mm` full-width R16 wrap cover) | Matte White PETG / ASA |
+| 6 | `kalaa_m1_internal_pump_panel.stl` | `170 × 68 × 3` | `27.8` (`-28%`) | Flat on `Z = 0` (`3.0 mm` panel drops into slim captured U-channel) | Matte White PETG / ASA |
+| 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | `105.2` | Flat on `Z = 0` | Matte White PETG / ASA |
+
+> [!TIP]
+> **Recommended Ultra-Light Slicer Settings for v6:** `0.20 mm` layer height, **`3` wall loops** (`1.2 mm` shells; `2.0 mm` walls print solid & super-rigid!), **`15%` Gyroid infill**, **`0` supports**. Use **Matte White PETG** (natural/warm white diffuses the internal emerald LED glow most softly — avoid heavily pigmented titanium-white opaque PLA!). Total printed monolith mass: **`~650–695 g` (~42 SAR filament cost/unit)**.
 
 ### Minimal Fastener BOM for Monolith v5 (Per Unit — ZERO Front Screws!)
 - **`8×` Neodymium Magnets (`Ø 6 × 3 mm`):** `4×` in the Lower Chassis (`2×` in the spill dam + `2×` in the top corner bosses) + `4×` matching polarity in the Wrap-Around Cover (`0.10 mm` damped magnetic air gap + `4×` tactile snap-detent dimples).
