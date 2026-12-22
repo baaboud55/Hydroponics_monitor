@@ -104,29 +104,29 @@ Quantities below are **per unit** (multiply by **5** for full Batch 1 kitting):
 
 ---
 
-## Addendum — Approved Single Unified Monolith Kit v3 (`hardware/enclosure/batch1_monolith/`)
+## Addendum — Approved Single Unified Monolith Kit v4 (`hardware/enclosure/batch1_monolith/`)
 
-For the **approved Single Unified Kalaa Monolith v3 (`204 × 381 × 89 mm` assembled)** — featuring continuous **`12 mm` `45°` vertical sculptural chamfers**, **ZERO visible front screws** (both front covers snap on magnetically), only **`2×` hidden M4 joining bolts**, a wide **`56 × 35 mm` inter-box pass-through opening**, and the **2-Port Rear Exit Architecture** — print all 7 zero-support STLs from `hardware/enclosure/batch1_monolith/` (every file fits `≤ 220 × 220 mm` beds, flat on `Z = 0`, verified `0.0000 mm³` CSG collision across all 8 assembled pairs):
+For the **approved Mac Mini–Style Single Unified Kalaa Monolith v4 (`206 × 381 × 88 mm` assembled)** — featuring **true smooth `R = 16 mm` circular Mac Mini vertical fillets**, **ZERO visible front screws** (both flush-inset front covers snap on magnetically), only **`2×` hidden M4 joining bolts**, a **massive `144 × 60 mm` wide-open inter-box passage**, and the **2-Port Rear Exit Architecture** — print all 7 zero-support STLs from `hardware/enclosure/batch1_monolith/` (every file fits standard `220 × 220 × 220 mm` printers, sits flat on `Z = 0`, requires **`0` supports**, and is verified `0.0000 mm³` CSG collision across all 8 assembled pairs):
 
-| # | STL File | Dimensions (`mm`) | Filament |
-| :---: | :--- | :---: | :--- |
-| 1 | `kalaa_m1_upper_pcb_housing.stl` | `204 × 192 × 86` | Matte White PETG / ASA |
-| 2 | `kalaa_m1_upper_front_lid.stl` | `186 × 192 × 5` | Matte White PETG / ASA (face-down on PEI — 0 front screws!) |
-| 3 | `kalaa_m1_oak_accent_ring.stl` | `204 × 89 × 5` | Warm Oak Wood-PLA / Wood-PETG (flush chamfered band) |
-| 4 | `kalaa_m1_lower_dosing_housing.stl` | `204 × 184 × 86` | Matte White PETG / ASA |
-| 5 | `kalaa_m1_lower_refill_door.stl` | `186 × 184 × 5` | Matte White PETG / ASA (face-down on PEI — 0 front screws!) |
-| 6 | `kalaa_m1_internal_pump_panel.stl` | `174 × 70 × 4` | Matte White PETG / ASA |
-| 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | Matte White PETG / ASA |
+| # | STL File | Dimensions (`mm`) | Print Orientation (`Z = 0`, 0 Supports) | Filament |
+| :---: | :--- | :---: | :--- | :--- |
+| 1 | `kalaa_m1_upper_pcb_housing.stl` | `206 × 88 × 192` | **Upside-down on flat top roof** (R16 fillets print razor-smooth vertically!) | Matte White PETG / ASA |
+| 2 | `kalaa_m1_upper_front_lid.stl` | `171 × 188 × 5` | **Face-down on textured PEI** (0 front screws!) | Matte White PETG / ASA |
+| 3 | `kalaa_m1_oak_accent_ring.stl` | `206 × 88 × 5` | Flat on `Z = 0` (exact R16 flush band + `144×60` opening) | Warm Oak Wood-PLA / Wood-PETG |
+| 4 | `kalaa_m1_lower_dosing_housing.stl` | `206 × 88 × 184` | **Upright on sealed bottom floor** (R16 fillets print razor-smooth vertically!) | Matte White PETG / ASA |
+| 5 | `kalaa_m1_lower_refill_door.stl` | `171 × 180 × 5` | **Face-down on textured PEI** (0 front screws!) | Matte White PETG / ASA |
+| 6 | `kalaa_m1_internal_pump_panel.stl` | `170 × 70 × 4` | Flat on `Z = 0` (slides straight in through front opening) | Matte White PETG / ASA |
+| 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | Flat on `Z = 0` | Matte White PETG / ASA |
 
-### Minimal Fastener BOM for Unified Monolith v3 (Per Unit — ZERO Front Screws!)
+### Minimal Fastener BOM for Unified Monolith v4 (Per Unit — ZERO Front Screws!)
 - **`16×` Neodymium Magnets (`Ø 6 × 3 mm`):** `8×` for the screwless Upper Magnetic Lid (`4×` housing + `4×` lid) and `8×` for the screwless Lower Magnetic Refill Door (`4×` housing + `4×` door). Verify matching polarity before gluing!
-- **`2×` M4 × 20 mm Stainless Bolts + `2×` M4 Lock Nuts:** Clamp `Upper Housing` → `Oak Accent Ring` → `Lower Housing` cleanly together at `X = ±74, Z = 43 mm` (reduced from 4 bolts to 2!).
-- **`4×` M3 × 5 mm Heat-Set Brass Inserts + `4×` M3 × 8 mm Screws:** Strictly for the Hydromisc PCB standoffs inside (reduced from 8 inserts/screws to 4!).
+- **`2×` M4 × 20 mm Stainless Bolts + `2×` M4 Lock Nuts:** Clamp `Upper Housing` → `Oak Accent Ring` → `Lower Housing` seamlessly together at `(X = ±84, Y = -14 mm)` inside the rear bolt wings.
+- **`4×` M3 × 5 mm Heat-Set Brass Inserts + `4×` M3 × 8 mm Screws:** Strictly for the 4 Hydromisc PCB standoffs inside (zero lid inserts needed!).
 - **`6×` M3 × 10 mm Screws + Nuts:** Mount the 3 peristaltic pump heads onto `kalaa_m1_internal_pump_panel.stl`.
 
-### Quick 10-Minute Monolith v3 Assembly Order (Vertical Wall Orientation + 2-Port Rear Exits)
+### Quick 10-Minute Monolith v4 Assembly Order (R16 Mac Mini Shell + 144×60 Inter-Box Opening)
 1. **Prep Inserts & Magnets:** Press-fit the **`4×` M3 brass inserts** into the PCB standoffs of `kalaa_m1_upper_pcb_housing.stl`, and glue the **`16×` magnets** into both housings and both magnetic front covers (double-check polarity!).
-2. **Join Monolith Spine (`2×` M4 Bolts):** Sandwich the flush chamfered `kalaa_m1_oak_accent_ring.stl` between Upper and Lower Housings and tighten the **`2×` M4 joining bolts** (`Upper` stands **vertically** on top of `Lower`, total `204 × 381 × 89 mm`). Confirm the wide **`56 × 35 mm` inter-box opening** aligns cleanly straight through all three pieces.
-3. **Mount 3 Pumps & Route Middle Port #2 (`48 × 20 mm`):** Fasten the 3 peristaltic pumps onto `kalaa_m1_internal_pump_panel.stl`, route their 3 power wires upward through the wide **`56 × 35 mm` inter-box opening** into the Upper PCB Housing, drop-lock the `174 mm` pump panel straight through the chamfered front opening into its guide rails, snap the 3 silicone outlet tubes into the **3 top-edge pump panel notches**, and exit all **3 dosing tubes + Main Circulation Pump wire + 12V DC power cable** straight out **Port #2 (Middle Rear Exit at `X = 0, Y = +71 mm`)** — keeping the lower cartridge floor **100% sealed & leak-proof**.
-4. **Mount Vertical PCB & Route Top Port #1 (`46 × 20 mm`):** Fasten the `112 × 112 mm` Hydromisc PCB **vertically** onto the 4 standoffs (`92 × 56 mm` pitch) with BNC sensor connectors pointing **UP** and 12V DC / pump headers pointing **DOWN**. Connect the **pH BNC, EC BNC, DS18B20 water temp, float switch, and DHT21** connectors and exit all sensor cables straight out **Port #1 (Top Rear Exit at `X = 0, Y = +74 mm`)** directly toward the tank rim.
-5. **Snap Closed (Zero Tools!) & Load Cartridges:** Snap `kalaa_m1_upper_front_lid.stl` magnetically onto the upper bay (top-right emerald LED aligns cleanly), drop the 3 square `250 ml` cartridges (`A`, `B`, `pH` with `1 mm` cap breather pinholes) straight into the 100% sealed lower bays, snap on `kalaa_m1_lower_refill_door.stl`, hang via the 2 top keyhole slots (`X = ±58 mm`), and clip `kalaa_b1_bucket_bridge_and_probes.stl` onto the reservoir bucket!
+2. **Join Monolith Spine (`2×` M4 Bolts):** Flip `kalaa_m1_upper_pcb_housing.stl` right-side up onto `kalaa_m1_oak_accent_ring.stl` and `kalaa_m1_lower_dosing_housing.stl`, and tighten the **`2×` M4 joining bolts** (`206 × 381 × 88 mm` assembled). The **`144 × 60 mm` inter-box passage** stays wide open straight between both compartments.
+3. **Mount 3 Pumps & Route Middle Port #2 (`48 × 20 mm`):** Fasten the 3 peristaltic pumps onto `kalaa_m1_internal_pump_panel.stl`, pass their 3 power wires straight up through the **`144 × 60 mm` inter-box opening** into the Upper PCB Housing, drop-lock the `170 mm` pump panel straight in through the `172 mm` front opening, snap the 3 silicone outlet tubes into the **3 top-edge pump panel notches**, and exit all **3 dosing tubes + Main Circulation Pump wire + 12V DC power cable** straight out **Port #2 (Middle Rear Exit)** — keeping the lower cartridge floor **100% sealed & leak-proof**.
+4. **Mount Vertical PCB & Route Top Port #1 (`46 × 20 mm`):** Fasten the `112 × 112 mm` Hydromisc PCB **vertically** onto the 4 standoffs (`92 × 56 mm` pitch) with BNC connectors pointing **UP** and 12V DC / pump headers pointing **DOWN**. Connect **pH BNC, EC BNC, DS18B20 water temp, float switch, and DHT21** and exit all sensor cables straight out **Port #1 (Top Rear Exit)** directly toward the tank rim.
+5. **Snap Closed (Zero Tools!) & Load Cartridges:** Snap `kalaa_m1_upper_front_lid.stl` magnetically flush into the upper frame (emerald LED sits at top-right), slide the 3 square `250 ml` cartridges (`A`, `B`, `pH` with `1 mm` cap breather pinholes) straight into the 100% sealed lower bays, snap on `kalaa_m1_lower_refill_door.stl`, hang via the 2 top keyhole slots (`X = ±58 mm`), and clip `kalaa_b1_bucket_bridge_and_probes.stl` onto the reservoir bucket!
