@@ -106,15 +106,15 @@ Quantities below are **per unit** (multiply by **5** for full Batch 1 kitting):
 
 ## Addendum — Approved Single Unified Monolith Kit v4 (`hardware/enclosure/batch1_monolith/`)
 
-For the **approved Mac Mini–Style Single Unified Kalaa Monolith v4 (`206 × 381 × 88 mm` assembled)** — featuring **true smooth `R = 16 mm` circular Mac Mini vertical fillets**, **ZERO visible front screws** (both flush-inset front covers snap on magnetically), only **`2×` hidden M4 joining bolts**, a **massive `144 × 60 mm` wide-open inter-box passage**, and the **2-Port Rear Exit Architecture** — print all 7 zero-support STLs from `hardware/enclosure/batch1_monolith/` (every file fits standard `220 × 220 × 220 mm` printers, sits flat on `Z = 0`, requires **`0` supports**, and is verified `0.0000 mm³` CSG collision across all 8 assembled pairs):
+For the **approved Mac Mini–Style Single Unified Kalaa Monolith v4 (`212 × 381 × 88 mm` assembled)** — featuring **true smooth `R = 16 mm` circular Mac Mini vertical fillets**, **ZERO visible front screws** (both flush-inset front covers nest inside **`3.5 mm` full-height recessed step-indents** with inner shear-lock perimeter lips + hidden neodymium magnets), **`2×` built-in front alignment pins + `2×` dead-flat hidden M4×20 bolts**, a **massive `148 × 60 mm` wide-open inter-box passage**, a **captured vertical U-channel pump bracket indent**, and the **2-Port Rear Exit Architecture** — print all 7 zero-support STLs from `hardware/enclosure/batch1_monolith/` (every file fits standard `220 × 220 × 220 mm` printers, sits flat on `Z = 0`, requires **`0` supports**, and is verified `0.0000 mm³` CSG collision across all 8 assembled pairs):
 
 | # | STL File | Dimensions (`mm`) | Print Orientation (`Z = 0`, 0 Supports) | Filament |
 | :---: | :--- | :---: | :--- | :--- |
-| 1 | `kalaa_m1_upper_pcb_housing.stl` | `206 × 88 × 192` | **Upside-down on flat top roof** (R16 fillets print razor-smooth vertically!) | Matte White PETG / ASA |
-| 2 | `kalaa_m1_upper_front_lid.stl` | `171 × 188 × 5` | **Face-down on textured PEI** (0 front screws!) | Matte White PETG / ASA |
-| 3 | `kalaa_m1_oak_accent_ring.stl` | `206 × 88 × 5` | Flat on `Z = 0` (exact R16 flush band + `144×60` opening) | Warm Oak Wood-PLA / Wood-PETG |
-| 4 | `kalaa_m1_lower_dosing_housing.stl` | `206 × 88 × 184` | **Upright on sealed bottom floor** (R16 fillets print razor-smooth vertically!) | Matte White PETG / ASA |
-| 5 | `kalaa_m1_lower_refill_door.stl` | `171 × 180 × 5` | **Face-down on textured PEI** (0 front screws!) | Matte White PETG / ASA |
+| 1 | `kalaa_m1_upper_pcb_housing.stl` | `212 × 88 × 192` | **Upside-down on flat top roof** (R16 fillets + `3.5 mm` door step-indent!) | Matte White PETG / ASA |
+| 2 | `kalaa_m1_upper_front_lid.stl` | `178 × 188 × 5` | **Face-down on textured PEI** (0 front screws + inner shear-lock lip!) | Matte White PETG / ASA |
+| 3 | `kalaa_m1_oak_accent_ring.stl` | `212 × 88 × 5` | Flat on `Z = 0` (exact R16 flush band + `148×60` opening + 2× pin & M4 holes) | Warm Oak Wood-PLA / Wood-PETG |
+| 4 | `kalaa_m1_lower_dosing_housing.stl` | `212 × 88 × 192` | **Upright on sealed bottom floor** (R16 fillets + 2× built-in alignment pins + captured pump channel!) | Matte White PETG / ASA |
+| 5 | `kalaa_m1_lower_refill_door.stl` | `178 × 180 × 5` | **Face-down on textured PEI** (0 front screws + inner shear-lock lip!) | Matte White PETG / ASA |
 | 6 | `kalaa_m1_internal_pump_panel.stl` | `170 × 70 × 4` | Flat on `Z = 0` (slides straight in through front opening) | Matte White PETG / ASA |
 | 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | Flat on `Z = 0` | Matte White PETG / ASA |
 

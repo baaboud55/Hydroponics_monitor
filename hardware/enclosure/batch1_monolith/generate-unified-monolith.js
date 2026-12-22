@@ -61,9 +61,9 @@ const OUT_DIR = __dirname;
 const SEG = 56;
 
 // ============================================================================
-// MASTER MONOLITH DIMENSIONS (206.0 x 381.0 x 88.0 mm — Mac Mini R16 Fillets)
+// MASTER MONOLITH DIMENSIONS (212.0 x 381.0 x 88.0 mm — Mac Mini R16 Fillets)
 // ============================================================================
-const W_OUT = 206.0;      // X: -103.0..+103.0
+const W_OUT = 212.0;      // X: -106.0..+106.0 (flat front face X: -90..+90 = 180 mm)
 const D_OUT = 88.0;       // Y_depth: -44.0 (BACK) .. +44.0 (FRONT)
 const R_MAC = 16.0;       // Smooth Mac Mini vertical corner fillet radius!
 const WALL = 3.2;         // Side, back, front cheek wall thickness
@@ -73,18 +73,21 @@ const T_OAK = 5.0;        // Flush Warm-Oak accent ring height
 const H_LO = 184.0;       // Lower housing height
 const H_TOTAL = H_LO + T_OAK + H_UP; // 381.0 mm
 
-const FRONT_OPEN_W = 172.0; // X: -86.0..+86.0 (clears 170 mm pump panel & all 3 bottles!)
-const LID_W = 171.2;        // 0.4 mm crisp uniform shadow reveal per side!
-const FACE_T = 3.0;         // Front lid/door outer panel thickness (Y_depth = +41.0..+44.0)
-const LIP_H = 2.0;          // Inner magnet boss depth (Y_depth = +39.0..+41.0)
+const DOOR_RECESS_W = 179.0; // Outer 3.0 mm deep recessed pocket for flush door (X: -89.5..+89.5)
+const FRONT_OPEN_W = 172.0;  // Inner clear opening behind 3.5 mm vertical step-indent (X: -86.0..+86.0 -> clears 170mm panel & 3 bottles!)
+const LID_W = 178.2;         // 0.4 mm crisp uniform shadow reveal inside 179.0 mm door recess!
+const LID_LIP_W = 171.2;     // 0.4 mm snug shear-lock lip inside 172.0 mm inner indent opening!
+const FACE_T = 3.0;          // Front lid/door outer panel thickness (Y_depth = +41.0..+44.0)
+const LIP_H = 2.0;           // Inner alignment lip & magnet boss depth (Y_depth = +39.0..+41.0)
+const MAG_X = 77.5;          // 4x hidden magnets at +/-77.5 mm (cleanly inside +/-83.6 inner lip!)
 
 // Inter-box opening & 2x hidden M4 bolt positions (identical across Upper, Oak, Lower!)
-const OPEN_W = 144.0;       // X: -72.0..+72.0 (MASSIVE 144 x 60 mm opening between boxes!)
+const OPEN_W = 148.0;       // X: -74.0..+74.0 (MASSIVE 148 x 60 mm opening between boxes!)
 const OPEN_D = 60.0;        // Y_depth: -34.0..+26.0 (centered at Y = -4.0)
 const OPEN_CY = -4.0;
-const BOLT_X = 84.0;        // 2x M4x20 bolts at (+/-84.0, Y = -14.0) -> 15.0 mm flat clamped stack!
+const BOLT_X = 87.0;        // 2x M4x20 bolts at (+/-87.0, Y = -14.0) -> 15.0 mm flat clamped stack!
 const BOLT_Y = -14.0;
-const PIN_X = 92.0;         // 2x integral front alignment pins/sockets at (+/-92.0, Y = +28.0) -> zero twist!
+const PIN_X = 95.0;         // 2x integral front alignment pins/sockets at (+/-95.0, Y = +28.0) -> zero twist!
 const PIN_Y = 28.0;
 
 // ============================================================================
@@ -179,9 +182,9 @@ function makeZipSlotY(cx, yStart, yEnd, width, zBot, zTop) {
 function addUprightMagnetBoss(additions, subtractions, mx, cz) {
   const sx = Math.sign(mx);
   const BOSS_R = 5.0; // OD 10.0 mm
-  const xOuter = sx * 96.0; // Anchored into the curved R16 side/cheek wall
-  const xInner = mx - sx * BOSS_R; // +/-74.0 mm
-  const spanX = Math.abs(sx * 86.0 - xInner); // 12.0 mm overhang inward from +/-86 cheek
+  const xOuter = sx * (W_OUT / 2 - 4.0); // Anchored cleanly into curved side/cheek wall
+  const xInner = mx - sx * BOSS_R;       // +/-72.5 mm
+  const spanX = Math.abs(sx * (FRONT_OPEN_W / 2) - xInner); // 13.5 mm inward from +/-86 indent wall
   const zTop = cz + BOSS_R;
   const zBot = cz - BOSS_R;
   const zCorbelBot = zBot - spanX; // Exact 45-deg underside slope!
@@ -191,13 +194,13 @@ function addUprightMagnetBoss(additions, subtractions, mx, cz) {
     sx === -1
       ? [
           [xOuter, zCorbelBot],
-          [sx * 86.0, zCorbelBot],
+          [sx * (FRONT_OPEN_W / 2), zCorbelBot],
           [xInner, zBot],
           [xInner, zTop],
           [xOuter, zTop],
         ]
       : [
-          [sx * 86.0, zCorbelBot],
+          [sx * (FRONT_OPEN_W / 2), zCorbelBot],
           [xOuter, zCorbelBot],
           [xOuter, zTop],
           [xInner, zTop],
@@ -224,15 +227,15 @@ function addMatingFlangeAndBolts(additions, subtractions, outerShell, zTop, isLo
     [-34.0, zTop],
     [-42.5, zTop],
   ];
-  additions.push(intersect(extrudeYZAlongX(rearRimYZ, -103.0, 103.0), outerShell));
+  additions.push(intersect(extrudeYZAlongX(rearRimYZ, -W_OUT / 2, W_OUT / 2), outerShell));
 
   // 2. Left & Right solid M4 Bolt Wings with DEAD-FLAT 5.0 mm horizontal bolt/nut seats!
   //    Stack thickness: 5.0 mm (Upper) + 5.0 mm (Oak Ring) + 5.0 mm (Lower) = 15.0 mm exact -> standard M4x20 mm bolt!
   for (const sx of [-1, 1]) {
-    const xOut = sx * 102.0;
-    const xWall = sx * 99.8;
-    const xIn = sx * (OPEN_W / 2); // +/-72.0 mm
-    const dX = Math.abs(xWall - xIn); // 27.8 mm
+    const xOut = sx * (W_OUT / 2 - 1.0);
+    const xWall = sx * (W_OUT / 2 - WALL);
+    const xIn = sx * (OPEN_W / 2); // +/-74.0 mm
+    const dX = Math.abs(xWall - xIn); // 28.8 mm
     const zBase = zTop - 5.0 - dX;    // exact 45-deg underside!
     const wingXZ =
       sx === -1
@@ -344,16 +347,33 @@ function generateUpperPcbHousing() {
   // 2. Inner cavity starting above solid top roof (Z_print = 3.6..194)
   const innerCavity = roundedBoxZ(W_OUT - 2 * WALL, D_OUT - 2 * WALL, END_CAP, H_UP + 2.0, R_MAC - WALL);
 
-  // 3. Front inset lid opening (X = -86..+86, Z_print = 3.6..194, Y_depth = +36..+46)
-  const frontOpening = cuboid({
+  // 3. Stepped Front Recessed Door Pocket + 3.5 mm Vertical Step-Indent Rabbet Ledge (ZERO supports!):
+  //    - Outer 3.0 mm pocket (Y_depth = +41.0..+46.0, width 179.0 mm -> flush door sits inside!)
+  //    - Inner clear opening (Y_depth = +36.0..+41.0, width 172.0 mm -> 3.5 mm vertical step-indent backing both door edges!)
+  const doorPocket = cuboid({
+    size: [DOOR_RECESS_W, 6.0, H_UP - END_CAP + 4.0],
+    center: [0, D_OUT / 2 - FACE_T + 3.0, END_CAP + (H_UP - END_CAP + 4.0) / 2],
+  });
+  const frontInnerOpening = cuboid({
     size: [FRONT_OPEN_W, 12.0, H_UP - END_CAP + 4.0],
-    center: [0, D_OUT / 2, END_CAP + (H_UP - END_CAP + 4.0) / 2],
+    center: [0, D_OUT / 2 - 2.0, END_CAP + (H_UP - END_CAP + 4.0) / 2],
   });
 
-  let body = subtract(outerShell, innerCavity, frontOpening);
+  let body = subtract(outerShell, innerCavity, doorPocket, frontInnerOpening);
 
   const additions = [];
   const subtractions = [];
+
+  // 3b. Full-Height Vertical Step-Indent Rabbet Strips (X = +/-86.0..+/-96.0, Y_depth = +37.8..+40.8)
+  //     Prints 100% vertically -> ZERO supports! Gives a light-tight, splash-tight 3.5 mm stop shelf behind both vertical door edges!
+  for (const sx of [-1, 1]) {
+    additions.push(
+      cuboid({
+        size: [10.0, 3.0, H_UP - END_CAP],
+        center: [sx * (FRONT_OPEN_W / 2 + 5.0), 39.3, END_CAP + (H_UP - END_CAP) / 2],
+      })
+    );
+  }
 
   // 4. 4x Hydromisc PCB Standoffs (112 x 112 mm PCB, 92.0 x 56.0 mm pitch)
   //    Centered at Z_world = 285 -> Z_print = 381 - 285 = 96.0 mm -> Z_print = 68.0 & 124.0 mm!
@@ -387,8 +407,8 @@ function generateUpperPcbHousing() {
     }
   }
 
-  // 5. 4x Hidden Front-Lid Magnetic Corner Bosses (X = +/-79.0, Z_print = 22.0 & 178.0) -> ZERO FRONT SCREWS!
-  for (const mx of [-79.0, 79.0]) {
+  // 5. 4x Hidden Front-Lid Magnetic Corner Bosses (X = +/-77.5, Z_print = 22.0 & 178.0) -> ZERO FRONT SCREWS!
+  for (const mx of [-MAG_X, MAG_X]) {
     addUprightMagnetBoss(additions, subtractions, mx, 22.0);
     addUprightMagnetBoss(additions, subtractions, mx, 178.0);
   }
@@ -426,29 +446,41 @@ function generateUpperPcbHousing() {
 }
 
 // ============================================================================
-// PART 2: kalaa_m1_upper_front_lid.stl (171.2 x 187.6 x 5.0 mm)
-// ZERO FRONT SCREWS! Prints flat face-down on Z = 0, inset flush in R16 frame!
+// PART 2: kalaa_m1_upper_front_lid.stl (178.2 x 187.6 x 5.0 mm)
+// ZERO FRONT SCREWS! Prints flat face-down on Z = 0, nests into 3.5 mm step-indent!
 // ============================================================================
 function generateUpperFrontLid() {
-  const W = LID_W;   // 171.2 mm (X: -85.6..+85.6)
+  const W = LID_W;   // 178.2 mm (X: -89.1..+89.1 -> nests flush inside 179.0 mm outer recess!)
   const L = 187.6;   // Y: -93.8..+93.8 (maps to Z_world = 189.4..377.0, center 283.2)
 
   // 1. Sleek flat matte front panel (Z_lid = 0..3.0, subtle 1.5 mm corner radius)
   const faceplate = roundedBoxZ(W, L, 0, FACE_T, 1.5, 0, 0, 24);
 
-  // 2. 4x Hidden Inner Magnet Bosses (X = +/-79.0, matching housing Z_world = 203.0 & 359.0!)
-  //    Y_lid = Z_world - 283.2 -> -80.2 & +75.8 mm!
+  // 2. Inner Shear-Lock Alignment Frame (Z_lid = 2.5..5.0, nests 0.4 mm inside 172 mm inner opening -> ZERO slide!)
+  const lipW = LID_LIP_W; // 171.2 mm (X: -85.6..+85.6)
+  const lipL = L - 2.0;   // 185.6 mm
+  const lipT = 2.0;
+  const lipOuter = roundedBoxZ(lipW, lipL, FACE_T - 0.5, FACE_T + LIP_H, 1.5, 0, 0, 20);
+  const lipInner = roundedBoxZ(lipW - 2 * lipT, lipL - 2 * lipT, FACE_T - 1.0, FACE_T + LIP_H + 1.0, 1.0, 0, 0, 20);
+  let alignLip = subtract(lipOuter, lipInner);
+  // Relieve bottom lip behind discreet finger-pull scoop (X = -21..+21)
+  alignLip = subtract(
+    alignLip,
+    cuboid({ size: [42.0, 12.0, LIP_H + 2.0], center: [0, -lipL / 2, FACE_T + LIP_H / 2] })
+  );
+
+  // 3. 4x Hidden Inner Magnet Bosses (X = +/-77.5, matching housing Z_world = 203.0 & 359.0!)
   const magnetPos = [
-    [-79.0, -80.2],
-    [79.0, -80.2],
-    [79.0, 75.8],
-    [-79.0, 75.8],
+    [-MAG_X, -80.2],
+    [MAG_X, -80.2],
+    [MAG_X, 75.8],
+    [-MAG_X, 75.8],
   ];
   const magnetBosses = magnetPos.map(([mx, my]) =>
     cylinder({ radius: 9.8 / 2, height: LIP_H + 0.5, center: [mx, my, FACE_T - 0.5 + (LIP_H + 0.5) / 2], segments: SEG })
   );
 
-  // 3. Top-Right Emerald Status LED Collar (prints face-down -> X_lid = -62.0 flips to X_world = +62.0!)
+  // 4. Top-Right Emerald Status LED Collar (prints face-down -> X_lid = -62.0 flips to TOP-RIGHT!)
   const ledX = -62.0;
   const ledY = 355.0 - 283.2; // +71.8 mm
   const ledCollar = cylinder({
@@ -458,7 +490,7 @@ function generateUpperFrontLid() {
     segments: SEG,
   });
 
-  let lid = union(faceplate, ledCollar, ...magnetBosses);
+  let lid = union(faceplate, alignLip, ledCollar, ...magnetBosses);
 
   const cuts = [];
 
@@ -523,51 +555,63 @@ function generateLowerDosingHousing() {
   // 2. Inner cavity above 100% sealed waterproof bottom floor (Z_print = 3.6..186)
   const innerCavity = roundedBoxZ(W_OUT - 2 * WALL, D_OUT - 2 * WALL, END_CAP, H_LO + 2.0, R_MAC - WALL);
 
-  // 3. Front inset refill-door opening (X = -86..+86, Z_print = 3.6..186, Y_depth = +36..+46)
-  const frontOpening = cuboid({
+  // 3. Stepped Front Recessed Door Pocket + 3.5 mm Vertical Step-Indent Rabbet Ledge (ZERO supports!)
+  const doorPocket = cuboid({
+    size: [DOOR_RECESS_W, 6.0, H_LO - END_CAP + 4.0],
+    center: [0, D_OUT / 2 - FACE_T + 3.0, END_CAP + (H_LO - END_CAP + 4.0) / 2],
+  });
+  const frontInnerOpening = cuboid({
     size: [FRONT_OPEN_W, 12.0, H_LO - END_CAP + 4.0],
-    center: [0, D_OUT / 2, END_CAP + (H_LO - END_CAP + 4.0) / 2],
+    center: [0, D_OUT / 2 - 2.0, END_CAP + (H_LO - END_CAP + 4.0) / 2],
   });
 
-  let body = subtract(outerShell, innerCavity, frontOpening);
+  let body = subtract(outerShell, innerCavity, doorPocket, frontInnerOpening);
 
   const additions = [];
   const subtractions = [];
 
-  // 4. Built-in 14.4 mm Tall Front Spill-Containment Dam Lip (grows straight UP from floor -> 0 supports!)
-  //    Sits cleanly behind the 3.0 mm refill door (door = Y +41..+44; dam = Y +36.8..+40.0 -> 1.0 mm gap!)
-  additions.push(
-    cuboid({
-      size: [W_OUT - 2 * WALL + 2.0, 3.2, 18.0], // Z_print = 0..18.0 mm (14.4 mm above 3.6 mm floor!)
-      center: [0, 38.4, 9.0],
-    })
-  );
-
-  // 5. 2x Internal Vertical Cartridge Divider Ribs (X = +/-29 mm, grow straight UP from floor -> 0 supports!)
-  //    Creates 3x clean 55+ mm wide x 77 mm deep cartridge bays for square 250 ml HDPE bottles!
-  for (const rx of [-29.0, 29.0]) {
+  // 3b. Full-Height Vertical Step-Indent Rabbet Strips (X = +/-86.0..+/-96.0, Y_depth = +37.8..+40.8)
+  for (const sx of [-1, 1]) {
     additions.push(
       cuboid({
-        size: [3.0, 77.6, 84.0], // Y_depth = -40.8..+36.8, Z_print = 0..84.0
-        center: [rx, -2.0, 42.0],
+        size: [10.0, 3.0, H_LO - END_CAP],
+        center: [sx * (FRONT_OPEN_W / 2 + 5.0), 39.3, END_CAP + (H_LO - END_CAP) / 2],
       })
     );
   }
 
-  // 6. Internal Vertical Drop-Lock Guide Rails for 170.0 x 70.0 x 4.0 mm 3-Pump Panel
-  //    Panel sits at X = -85.0..+85.0, Y_depth = +2.2..+6.2 mm, Z_print = 104.0..174.0 mm!
-  //    (43.0 mm rear motor/wiring chamber behind it; 34.8 mm front pump-head room in front of it!)
-  //    Supported from below by 45-deg self-supporting side corbels (Z_print = 86..104) -> ZERO supports!
+  // 4. Built-in 14.4 mm Tall Front Spill-Containment Dam Lip (grows straight UP from floor -> 0 supports!)
+  //    Sits cleanly behind the door inner alignment lip (lip = Y +39..+41; dam = Y +35.0..+38.2 -> 0.8 mm gap!)
+  additions.push(
+    cuboid({
+      size: [W_OUT - 2 * WALL + 2.0, 3.2, 18.0], // Z_print = 0..18.0 mm (14.4 mm above 3.6 mm floor!)
+      center: [0, 36.6, 9.0],
+    })
+  );
+
+  // 5. 2x Internal Vertical Cartridge Divider Ribs (X = +/-29 mm, grow straight UP from floor -> 0 supports!)
+  //    Creates 3x clean 55+ mm wide x 76 mm deep cartridge bays for square 250 ml HDPE bottles!
+  for (const rx of [-29.0, 29.0]) {
+    additions.push(
+      cuboid({
+        size: [3.0, 75.8, 84.0], // Y_depth = -40.8..+35.0, Z_print = 0..84.0
+        center: [rx, -2.9, 42.0],
+      })
+    );
+  }
+
+  // 6. Deep Captured Vertical U-Channel Indent + Detent Lock for 170.0 x 70.0 x 4.0 mm 3-Pump Panel
+  //    Panel sits captured inside a 4.4 mm wide x 4.6 mm deep recessed channel on both sides!
   for (const sx of [-1, 1]) {
-    const xOut = sx * 101.5;
-    const xWall = sx * 99.8;
+    const xOut = sx * (W_OUT / 2 - 1.5);
+    const xWall = sx * (W_OUT / 2 - WALL);
     const xSlotEdge = sx * 85.4;  // 0.4 mm clearance outside +/-85.0 panel
-    const xSeatInner = sx * 81.6; // 3.4 mm rear support shelf behind panel
-    const xEarInner = sx * 81.8;  // Front retention lip overlaps panel by 3.2 mm
-    const dXSeat = Math.abs(xWall - xSeatInner); // 18.2 mm -> 45-deg corbel from Z = 104 - 18.2 = 85.8!
+    const xSeatInner = sx * 80.8; // Deep 4.2 mm rear support ledge behind panel
+    const xEarInner = sx * 81.2;  // Front retention indent overlaps panel by 3.8 mm
+    const dXSeat = Math.abs(xWall - xSeatInner);
     const zCorbelBot = 104.0 - dXSeat;
 
-    // a) Rear vertical support rail + 45-deg lower corbel (Y_depth = -2.0..+2.0, Z = 85.8..176.0)
+    // a) Deep rear vertical channel wall + 45-deg lower corbel (Y_depth = -2.0..+2.0)
     const rearRailXZ =
       sx === -1
         ? [
@@ -586,8 +630,7 @@ function generateLowerDosingHousing() {
           ];
     additions.push(extrudeXZAlongY(rearRailXZ, -2.0, 2.0));
 
-    // b) Outer side locator wall + bottom stop shelf (Y_depth = +2.0..+10.4)
-    //    Bottom stop shelf at Z_print = 100.0..104.0 (with 45-deg underside to 85.8) seats panel at Z = 104.0!
+    // b) Bottom stop shelf (Z = 100..104) with 45-deg underside -> seats panel dead-level at Z = 104.0!
     const stopShelfXZ =
       sx === -1
         ? [
@@ -606,7 +649,7 @@ function generateLowerDosingHousing() {
           ];
     additions.push(extrudeXZAlongY(stopShelfXZ, 2.0, 10.4));
 
-    // Outer locator wall (X = +/-85.4..+/-101.5, Y_depth = +2.0..+10.4, Z = 104..176)
+    // Outer channel backing wall (X = +/-85.4..+/-104.5, Y_depth = +2.0..+10.4, Z = 104..176)
     additions.push(
       cuboid({
         size: [Math.abs(xOut - xSlotEdge), 8.4, 72.0],
@@ -614,27 +657,27 @@ function generateLowerDosingHousing() {
       })
     );
 
-    // c) Front Retention Ears (Y_depth = +6.4..+10.4 -> exact 4.4 mm slot Y = +2.0..+6.4!)
-    //    Lower ear: Z = 104.0..108.5 (sits directly on stop shelf -> ZERO overhang!)
-    //    Upper ear: Z = 163.0..168.5 with 45-deg underside corbel (from X = +/-85.4, Z = 159.4 -> +/-81.8, Z = 163.0!)
+    // c) Front Captured U-Channel Retention Lips (Y_depth = +6.4..+10.4 -> exact 4.4 mm vertical slot!)
+    //    Lower deep capture pocket (Z = 104.0..112.0 = 8 mm deep lock pocket so panel can never vibrate out!)
+    //    Upper bayonet lock ear (Z = 163.0..168.5 with 45-deg underside corbel -> ZERO supports!)
     additions.push(
       cuboid({
-        size: [Math.abs(xOut - xEarInner), 4.0, 4.5],
-        center: [sx * ((Math.abs(xOut) + Math.abs(xEarInner)) / 2), 8.4, 106.25],
+        size: [Math.abs(xOut - xEarInner), 4.0, 8.0],
+        center: [sx * ((Math.abs(xOut) + Math.abs(xEarInner)) / 2), 8.4, 108.0],
       })
     );
     const upperEarXZ =
       sx === -1
         ? [
-            [xOut, 159.4],
-            [xSlotEdge, 159.4],
+            [xOut, 158.8],
+            [xSlotEdge, 158.8],
             [xEarInner, 163.0],
             [xEarInner, 168.5],
             [xOut, 168.5],
           ]
         : [
-            [xSlotEdge, 159.4],
-            [xOut, 159.4],
+            [xSlotEdge, 158.8],
+            [xOut, 158.8],
             [xOut, 168.5],
             [xEarInner, 168.5],
             [xEarInner, 163.0],
@@ -642,8 +685,8 @@ function generateLowerDosingHousing() {
     additions.push(extrudeXZAlongY(upperEarXZ, 6.4, 10.4));
   }
 
-  // 7. 4x Hidden Front-Door Magnetic Corner Bosses (X = +/-79.0, Z_print = 28.0 & 172.0) -> ZERO FRONT SCREWS!
-  for (const mx of [-79.0, 79.0]) {
+  // 7. 4x Hidden Front-Door Magnetic Corner Bosses (X = +/-77.5, Z_print = 28.0 & 172.0) -> ZERO FRONT SCREWS!
+  for (const mx of [-MAG_X, MAG_X]) {
     addUprightMagnetBoss(additions, subtractions, mx, 28.0);
     addUprightMagnetBoss(additions, subtractions, mx, 172.0);
   }
@@ -667,29 +710,41 @@ function generateLowerDosingHousing() {
 }
 
 // ============================================================================
-// PART 5: kalaa_m1_lower_refill_door.stl (171.2 x 179.6 x 5.0 mm)
-// ZERO FRONT SCREWS! Prints flat face-down on Z = 0, inset flush in R16 frame!
+// PART 5: kalaa_m1_lower_refill_door.stl (178.2 x 179.6 x 5.0 mm)
+// ZERO FRONT SCREWS! Prints flat face-down on Z = 0, nests into 3.5 mm step-indent!
 // ============================================================================
 function generateLowerRefillDoor() {
-  const W = LID_W;   // 171.2 mm (X: -85.6..+85.6)
+  const W = LID_W;   // 178.2 mm (X: -89.1..+89.1 -> nests flush inside 179.0 mm outer recess!)
   const L = 179.6;   // Y: -89.8..+89.8 (maps to Z_world = 4.0..183.6, center 93.8)
 
   // 1. Sleek flat matte front panel (Z_lid = 0..3.0)
   const faceplate = roundedBoxZ(W, L, 0, FACE_T, 1.5, 0, 0, 24);
 
-  // 2. 4x Hidden Inner Magnet Bosses (X = +/-79.0, matching housing Z_world = 28.0 & 172.0!)
-  //    Y_door = Z_world - 93.8 -> -65.8 & +78.2 mm!
+  // 2. Inner Shear-Lock Alignment Frame (Z_lid = 2.5..5.0, nests 0.4 mm inside 172 mm inner opening -> ZERO slide!)
+  const lipW = LID_LIP_W; // 171.2 mm (X: -85.6..+85.6)
+  const lipL = L - 2.0;   // 177.6 mm
+  const lipT = 2.0;
+  const lipOuter = roundedBoxZ(lipW, lipL, FACE_T - 0.5, FACE_T + LIP_H, 1.5, 0, 0, 20);
+  const lipInner = roundedBoxZ(lipW - 2 * lipT, lipL - 2 * lipT, FACE_T - 1.0, FACE_T + LIP_H + 1.0, 1.0, 0, 0, 20);
+  let alignLip = subtract(lipOuter, lipInner);
+  // Relieve top lip behind finger-pull scoop (X = -21..+21)
+  alignLip = subtract(
+    alignLip,
+    cuboid({ size: [42.0, 12.0, LIP_H + 2.0], center: [0, lipL / 2, FACE_T + LIP_H / 2] })
+  );
+
+  // 3. 4x Hidden Inner Magnet Bosses (X = +/-77.5, matching housing Z_world = 28.0 & 172.0!)
   const magnetPos = [
-    [-79.0, -65.8],
-    [79.0, -65.8],
-    [79.0, 78.2],
-    [-79.0, 78.2],
+    [-MAG_X, -65.8],
+    [MAG_X, -65.8],
+    [MAG_X, 78.2],
+    [-MAG_X, 78.2],
   ];
   const magnetBosses = magnetPos.map(([mx, my]) =>
     cylinder({ radius: 9.8 / 2, height: LIP_H + 0.5, center: [mx, my, FACE_T - 0.5 + (LIP_H + 0.5) / 2], segments: SEG })
   );
 
-  let door = union(faceplate, ...magnetBosses);
+  let door = union(faceplate, alignLip, ...magnetBosses);
 
   const cuts = [];
 
@@ -736,14 +791,14 @@ function generateInternalPumpPanel() {
     }
   }
 
-  // 2. 2x Side Bayonet Entry Notches (Left & Right edges, Y = +17.5..+24.5, 3.8 mm deep to +/-81.2)
-  //    Clears the upper front retention ears (+/-81.8, Z = 163..168.5) during straight-in insertion,
-  //    then drops 5.5 mm onto the bottom stop shelf (Z = 104.0)!
+  // 2. 2x Side Bayonet Entry Notches (Left & Right edges, Y = +17.5..+24.5, 4.4 mm deep to +/-80.6)
+  //    Clears the deeper upper front retention lip (+/-81.2, Z = 163..168.5) during straight-in insertion,
+  //    then drops 5.5 mm into the 8 mm deep bottom capture pocket (Z = 104..112)!
   for (const sx of [-1, 1]) {
     cuts2D.push(
       rectangle({
-        size: [5.8, 7.0],
-        center: [sx * (W / 2 - 3.8 + 5.8 / 2), 21.0],
+        size: [6.4, 7.0],
+        center: [sx * (W / 2 - 4.4 + 6.4 / 2), 21.0],
       })
     );
   }
