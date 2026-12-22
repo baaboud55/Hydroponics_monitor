@@ -100,3 +100,33 @@ Quantities below are **per unit** (multiply by **5** for full Batch 1 kitting):
 2. **10s Flow Calibration:** Open **Calibration → Pump Flow Calibration**. Prime all 3 lines, place each outlet into a graduated cylinder, click **"Run 10s Test Burst"** for **Pump A**, **Pump B**, and **Pump pH**, enter **Measured Volume (mL)**, and click **Save Flow Rate**.
 3. **Cartridge Counter Reset:** Click **"Refilled 250 mL"** so the cartridge volume tracker starts at a full `250 mL`.
 4. **Cloud Bind & 48h QA:** Provision the unit on `https://api.kalaa.sa/admin` (see [`kalaa_sa_server_setup.md`](file:///d:/Github/Hydromonitor/docs/kalaa_sa_server_setup.md)), complete the 2-point probe calibration + 48-hour wet-bench test in [`kalaa_qa_protocol.md`](file:///d:/Github/Hydromonitor/docs/kalaa_qa_protocol.md), then run **Reset WiFi** before boxing for the customer.
+
+
+---
+
+## Addendum — Approved Single Unified Monolith Kit (`hardware/enclosure/batch1_monolith/`)
+
+For the **approved Single Unified Kalaa Monolith (`190 × 381 × 86 mm` assembled)** — where the PCB, all 3 peristaltic pumps, and all 3 square `250 ml` cartridges live inside **one single seamless matte-white + warm-oak appliance** — print all 7 zero-support STLs from `hardware/enclosure/batch1_monolith/` (every file fits `≤ 220 × 220 mm` beds, flat on `Z = 0`, verified `0.0000 mm³` CSG collision):
+
+| # | STL File | Dimensions (`mm`) | Filament |
+| :---: | :--- | :---: | :--- |
+| 1 | `kalaa_m1_upper_pcb_housing.stl` | `190 × 192 × 86` | Matte White PETG / ASA |
+| 2 | `kalaa_m1_upper_front_lid.stl` | `190 × 192 × 5` | Matte White PETG / ASA (face-down on PEI) |
+| 3 | `kalaa_m1_oak_accent_ring.stl` | `190 × 86 × 5` | Warm Oak Wood-PLA / Wood-PETG |
+| 4 | `kalaa_m1_lower_dosing_housing.stl` | `190 × 184 × 86` | Matte White PETG / ASA |
+| 5 | `kalaa_m1_lower_refill_door.stl` | `190 × 184 × 5` | Matte White PETG / ASA (face-down on PEI) |
+| 6 | `kalaa_m1_internal_pump_panel.stl` | `182 × 70 × 4` | Matte White PETG / ASA |
+| 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | Matte White PETG / ASA |
+
+### Additional Hardware for Unified Monolith (Per Unit)
+- **`8×` Neodymium Magnets (`Ø 6 × 3 mm`):** Glue `4×` into the Lower Housing corner corbels and `4×` (matching polarity!) into the Lower Refill Door pockets using CA/epoxy glue.
+- **`4×` M4 × 20 mm Stainless Bolts + `4×` M4 Lock Nuts (or Brass Inserts):** Clamp `Upper Housing` → `Oak Accent Ring` → `Lower Housing` seamlessly together.
+- **`8×` M3 × 5 mm Heat-Set Brass Inserts + `8×` M3 × 8 mm Screws:** `4×` for the Hydromisc PCB standoffs + `4×` for the Upper Front Lid.
+- **`6×` M3 × 10 mm Screws + Nuts:** Mount the 3 peristaltic pump heads onto `kalaa_m1_internal_pump_panel.stl` before sliding it down into the Lower Housing internal guide rails.
+
+### Quick 10-Minute Monolith Assembly Order
+1. Press-fit the `8×` M3 brass inserts into `kalaa_m1_upper_pcb_housing.stl` and glue the `8×` magnets into the lower housing & refill door (verify polarity before gluing!).
+2. Sandwich `kalaa_m1_oak_accent_ring.stl` between Upper and Lower Housings and tighten the `4×` M4 joining bolts.
+3. Mount the 3 peristaltic pumps onto `kalaa_m1_internal_pump_panel.stl`, route their 3 power wires upward through the rear 45° gable pass-through into the Upper PCB Housing, and drop-lock the pump panel into the Lower Housing guide rails.
+4. Mount the `112×112 mm` Hydromisc PCB onto the 4 standoffs, connect all top BNC plugs + bottom DC/pump plugs, route sensor cables through the internal side clips down through the rear pass-through and out the Lower Housing's `Ø 20 mm` rear umbilical port alongside the 3 extended silicone outlet tubes inside the `16 mm` white braided sleeve.
+5. Screw on `kalaa_m1_upper_front_lid.stl`, drop the 3 square `250 ml` cartridges (`A`, `B`, `pH` with `1 mm` cap breather pinholes) into the lower bays, snap on `kalaa_m1_lower_refill_door.stl`, and clip `kalaa_b1_bucket_bridge_and_probes.stl` onto the reservoir bucket!
