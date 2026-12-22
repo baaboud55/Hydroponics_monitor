@@ -293,8 +293,9 @@ function generateUpperPcbHousing() {
     }
   }
 
-  // 7. 2x Keyhole Wall-Mount Slots on Back Wall (X = +/-45, Y = +64..+74)
-  for (const kx of [-45.0, 45.0]) {
+  // 7. 2x Keyhole Wall-Mount Slots on Back Wall (X = +/-56, Y = +64..+75)
+  //    Shifted cleanly outward so the center top plenum hosts Port #1 (Top Sensor Exit)
+  for (const kx of [-56.0, 56.0]) {
     subtractions.push(
       cylinder({
         radius: 8.8 / 2,
@@ -305,6 +306,14 @@ function generateUpperPcbHousing() {
     );
     subtractions.push(makePillSlotZ(kx, 69.0, 4.4, 12.0, -1.0, FLOOR + 1.5, 24));
   }
+
+  // 8. PORT #1 — Single Top Rear Sensor Cable Exit on Back Wall (Z = 0..3.2):
+  //    46.0 x 20.0 mm rounded stadium centered at (X = 0, Y = +74.0) directly behind the
+  //    PCB's top BNC (pH/EC) and digital sensor headers + 2x flanking zip-tie strain-relief slots.
+  //    Lets probe cables exit straight at tank-rim height with zero 180-deg hairpin bends or pump EMI!
+  subtractions.push(makePillSlotZ(0.0, 74.0, 46.0, 20.0, -1.0, FLOOR + 1.5, 32));
+  subtractions.push(makePillSlotZ(-29.0, 74.0, 3.0, 10.0, -1.0, FLOOR + 1.5, 20));
+  subtractions.push(makePillSlotZ(29.0, 74.0, 3.0, 10.0, -1.0, FLOOR + 1.5, 20));
 
   body = union(body, ...additions);
   body = subtract(body, ...subtractions);
@@ -698,18 +707,14 @@ function generateLowerDosingHousing() {
     makeGablePassThroughY(0.0, L / 2 - TOP_WALL - 2.0, L / 2 + 2.0, 24.0, FLOOR, FLOOR + 2.0)
   );
 
-  // 8. ONE Clean Rear-Bottom Umbilical Exit Port on Flat Back Wall (Z = 0..3.2):
-  //    Ø 20.0 mm bore at (X = +66, Y = -62) + 2x flanking zip-tie anchor slots -> ZERO overhangs!
-  subtractions.push(
-    cylinder({
-      radius: 20.0 / 2,
-      height: FLOOR + 2.0,
-      center: [66.0, -62.0, FLOOR / 2],
-      segments: SEG,
-    })
-  );
-  subtractions.push(makePillSlotZ(66.0, -76.5, 8.0, 3.0, -1.0, FLOOR + 1.5, 20));
-  subtractions.push(makePillSlotZ(66.0, -47.5, 8.0, 3.0, -1.0, FLOOR + 1.5, 20));
+  // 8. PORT #2 — Single Middle Rear Motor & Tubing Exit on Back Wall (Z = 0..3.2):
+  //    48.0 x 20.0 mm rounded stadium centered at (X = 0, Y = +71.0) — exact vertical mid-height
+  //    of the 381 mm assembled monolith, directly behind the 3 peristaltic pumps and right below
+  //    the upper-to-lower wire pass-through! Exits all 3 silicone dosing tubes + Main Pump wire
+  //    + 12V DC cable at shortest reach while keeping the lower cartridge tray 100% sealed & leak-proof!
+  subtractions.push(makePillSlotZ(0.0, 71.0, 48.0, 20.0, -1.0, FLOOR + 1.5, 32));
+  subtractions.push(makePillSlotZ(-30.0, 71.0, 3.0, 10.0, -1.0, FLOOR + 1.5, 20));
+  subtractions.push(makePillSlotZ(30.0, 71.0, 3.0, 10.0, -1.0, FLOOR + 1.5, 20));
 
   body = union(body, ...additions);
   body = subtract(body, ...subtractions);
@@ -883,8 +888,8 @@ function generateInternalPumpPanel() {
 
   // 4. 3x Right-Edge Silicone Tube Pass-Through Notches (Ø 4.8 mm at X = +84.4 mm)
   //    Cleanly inside the X = +88.2 rear guide rail with 3.6 mm snap-in entry mouths
-  //    guiding all 3 outlet tubes cleanly toward the rear-right Ø 20 mm umbilical exit!
-  for (const ny of [-23.0, -12.0, 10.0]) {
+  //    guiding all 3 outlet tubes cleanly behind the pump panel to the Middle Port #2 exit!
+  for (const ny of [-14.0, -2.0, 10.0]) {
     cuts2D.push(
       circle({
         radius: 4.8 / 2,
