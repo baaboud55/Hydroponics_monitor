@@ -762,6 +762,94 @@ html, body, #root {
   border-left: 3px solid var(--kalaa-forest);
 }
 
+/* Built-In File, Markdown, Brochure & Image Viewer Modal */
+.hq-viewer-modal {
+  background: var(--kalaa-surface);
+  border: 1px solid var(--kalaa-border);
+  border-radius: 16px;
+  width: min(980px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.hq-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--kalaa-border);
+  background: var(--kalaa-surface-soft);
+}
+
+.hq-viewer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.hq-md-doc {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--kalaa-text);
+}
+
+.hq-md-doc h1 { font-size: 21px; margin: 4px 0 12px; border-bottom: 1px solid var(--kalaa-border); padding-bottom: 6px; }
+.hq-md-doc h2 { font-size: 17px; margin: 18px 0 8px; color: var(--kalaa-sage); }
+.hq-md-doc h3 { font-size: 14.5px; margin: 14px 0 6px; }
+.hq-md-doc p { margin: 8px 0; }
+.hq-md-doc ul, .hq-md-doc ol { margin: 8px 0; padding-left: 22px; }
+.hq-md-doc li { margin: 4px 0; }
+.hq-md-doc blockquote {
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-left: 3px solid var(--kalaa-sage);
+  background: var(--kalaa-sage-soft);
+  border-radius: 6px;
+}
+.hq-md-doc code {
+  background: var(--kalaa-surface-soft);
+  border: 1px solid var(--kalaa-border);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.hq-md-doc hr { border: none; border-top: 1px solid var(--kalaa-border); margin: 16px 0; }
+
+.hq-md-table-wrap { overflow-x: auto; margin: 12px 0; }
+.hq-md-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.hq-md-table th, .hq-md-table td {
+  border: 1px solid var(--kalaa-border);
+  padding: 7px 10px;
+  text-align: left;
+}
+.hq-md-table th { background: var(--kalaa-surface-soft); font-weight: 700; }
+
+.hq-code-view {
+  background: var(--kalaa-surface-soft);
+  border: 1px solid var(--kalaa-border);
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.hq-html-preview {
+  background: #FFFFFF;
+  color: #1A1C1B;
+  border: 1px solid var(--kalaa-border);
+  border-radius: 12px;
+  padding: 20px;
+  overflow-x: auto;
+}
+
 @media (max-width: 1020px) {
   .hq-triage-layout {
     grid-template-columns: 240px minmax(0, 1fr) 260px;

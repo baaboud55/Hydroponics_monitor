@@ -24,6 +24,8 @@ import {
   Image as ImageIcon,
   X,
   HelpCircle,
+  ExternalLink,
+  FolderOpen,
 } from 'lucide-react';
 
 const DEPT_LABELS = {
@@ -62,6 +64,169 @@ function fileToBase64(file) {
   });
 }
 
+function formatBytes(bytes) {
+  if (!bytes && bytes !== 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function renderInlineMd(text) {
+  const parts = [];
+  const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let last = 0;
+  let m;
+  let k = 0;
+  while ((m = regex.exec(text)) !== null) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith('**')) {
+      parts.push(<strong key={k++}>{tok.slice(2, -2)}</strong>);
+    } else if (tok.startsWith('`')) {
+      parts.push(<code key={k++}>{tok.slice(1, -1)}</code>);
+    }
+    last = m.index + tok.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+function renderMarkdownBlocks(md) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const blocks = [];
+  let i = 0;
+  let key = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.trim().startsWith('```')) {
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++;
+      blocks.push(
+        <pre key={key++} className="hq-code-view">
+          <code>{codeLines.join('\n')}</code>
+        </pre>
+      );
+      continue;
+    }
+    if (line.trim().startsWith('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1])) {
+      const parseRow = (r) =>
+        r
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim());
+      const headers = parseRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        rows.push(parseRow(lines[i]));
+        i++;
+      }
+      blocks.push(
+        <div key={key++} className="hq-md-table-wrap">
+          <table className="hq-md-table">
+            <thead>
+              <tr>
+                {headers.map((h, idx) => (
+                  <th key={idx}>{renderInlineMd(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rIdx) => (
+                <tr key={rIdx}>
+                  {row.map((cell, cIdx) => (
+                    <td key={cIdx}>{renderInlineMd(cell)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+    if (/^###\s+/.test(line)) {
+      blocks.push(<h3 key={key++}>{renderInlineMd(line.replace(/^###\s+/, ''))}</h3>);
+      i++;
+      continue;
+    }
+    if (/^##\s+/.test(line)) {
+      blocks.push(<h2 key={key++}>{renderInlineMd(line.replace(/^##\s+/, ''))}</h2>);
+      i++;
+      continue;
+    }
+    if (/^#\s+/.test(line)) {
+      blocks.push(<h1 key={key++}>{renderInlineMd(line.replace(/^#\s+/, ''))}</h1>);
+      i++;
+      continue;
+    }
+    if (/^---+$/.test(line.trim())) {
+      blocks.push(<hr key={key++} />);
+      i++;
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      const qLines = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        qLines.push(lines[i].replace(/^>\s?/, ''));
+        i++;
+      }
+      blocks.push(<blockquote key={key++}>{renderInlineMd(qLines.join(' '))}</blockquote>);
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[-*]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={key++}>
+          {items.map((it, idx) => (
+            <li key={idx}>{renderInlineMd(it)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*\d+\.\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ol key={key++}>
+          {items.map((it, idx) => (
+            <li key={idx}>{renderInlineMd(it)}</li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    blocks.push(<p key={key++}>{renderInlineMd(line)}</p>);
+    i++;
+  }
+  return blocks;
+}
+
+function sanitizeHtmlForPreview(rawHtml) {
+  return String(rawHtml || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+}
+
 export default function KalaaHqApp() {
   const appRef = useRef(null);
   const rulingFileRef = useRef(null);
@@ -93,6 +258,8 @@ export default function KalaaHqApp() {
 
   const [previews, setPreviews] = useState({});
   const [lightboxSrc, setLightboxSrc] = useState(null);
+  const [viewerFile, setViewerFile] = useState(null);
+  const [viewerLoading, setViewerLoading] = useState(false);
 
   const [directiveModal, setDirectiveModal] = useState(false);
   const [dirDept, setDirDept] = useState('all');
@@ -416,21 +583,43 @@ export default function KalaaHqApp() {
   };
 
   const openWorkspaceFile = async (relPath) => {
-    const cleanRoot = repoDir.replace(/\\/g, '/').replace(/\/$/, '');
-    const uri = `file:///${cleanRoot}/${relPath.replace(/^\/+/, '')}`;
-    if (!appRef.current) return;
+    if (!appRef.current || !relPath) return;
+    setViewerLoading(true);
+    setViewerFile({ name: relPath.split('/').pop(), path: relPath, loading: true });
     try {
-      const r = await appRef.current.request(
-        { method: 'com.google.antigravity/toggle-aux-pane', params: { tabType: 'fileView', uri } },
-        z.object({ isError: z.boolean().optional() }).passthrough()
-      );
-      if (r?.isError) {
-        await navigator.clipboard?.writeText(`${cleanRoot}/${relPath}`).catch(() => {});
-        showToast(`Path copied: ${relPath}`);
+      const res = await appRef.current.callServerTool({
+        name: 'app_read_file',
+        arguments: { relative_path: relPath },
+      });
+      const sc = res?.structuredContent;
+      if (sc?.found) {
+        setViewerFile(sc);
+      } else {
+        setViewerFile(null);
+        showToast(`File not found: ${relPath}`);
       }
-    } catch {
-      await navigator.clipboard?.writeText(`${cleanRoot}/${relPath}`).catch(() => {});
-      showToast(`Path copied: ${relPath}`);
+    } catch (e) {
+      setViewerFile(null);
+      showToast(`Could not load file: ${e.message || e}`);
+    } finally {
+      setViewerLoading(false);
+    }
+  };
+
+  const openExternal = async (relPath, revealInFolder = false) => {
+    if (!appRef.current || !relPath) return;
+    try {
+      const res = await appRef.current.callServerTool({
+        name: 'app_open_external',
+        arguments: { relative_path: relPath, reveal_in_folder: revealInFolder },
+      });
+      if (res?.structuredContent?.ok) {
+        showToast(revealInFolder ? 'Opened folder in Windows Explorer' : 'Opened in default Windows app');
+      } else {
+        showToast('Could not open file externally');
+      }
+    } catch (e) {
+      showToast(`Open failed: ${e.message || e}`);
     }
   };
 
@@ -1273,6 +1462,124 @@ export default function KalaaHqApp() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* In-App File, Document, Brochure & Image Viewer Modal */}
+      {viewerFile && (
+        <div className="hq-modal-backdrop" onClick={() => setViewerFile(null)}>
+          <div className="hq-viewer-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="hq-viewer-header">
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {viewerFile.name}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--kalaa-text-muted)', fontFamily: 'monospace' }}>
+                  {viewerFile.path}
+                  {viewerFile.size ? ` · ${formatBytes(viewerFile.size)}` : ''}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => openExternal(viewerFile.path, false)}
+                >
+                  <ExternalLink size={12} />
+                  Open in Windows
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => openExternal(viewerFile.path, true)}
+                >
+                  <FolderOpen size={12} />
+                  Show in Folder
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => copyPrompt(viewerFile.absPath || `${repoDir}/${viewerFile.path}`)}
+                >
+                  <Copy size={12} />
+                  Copy Path
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setViewerFile(null)}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+
+            <div className="hq-viewer-body">
+              {viewerLoading || viewerFile.loading ? (
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--kalaa-text-muted)' }}>
+                  Loading file preview...
+                </div>
+              ) : viewerFile.kind === 'image' ? (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: 12 }}>
+                  <img
+                    src={viewerFile.dataUrl}
+                    alt={viewerFile.name}
+                    style={{ maxWidth: '100%', maxHeight: '72vh', borderRadius: 10, objectFit: 'contain' }}
+                  />
+                </div>
+              ) : viewerFile.kind === 'markdown' ? (
+                <div className="hq-md-doc">{renderMarkdownBlocks(viewerFile.content)}</div>
+              ) : viewerFile.kind === 'html' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ fontSize: 12, color: 'var(--kalaa-text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Live HTML preview inside Kalaa HQ (click "Open in Windows" for full print / PDF layout).</span>
+                  </div>
+                  <div
+                    className="hq-html-preview"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtmlForPreview(viewerFile.content) }}
+                  />
+                </div>
+              ) : viewerFile.kind === 'code' ? (
+                <pre className="hq-code-view" style={{ margin: 0 }}>
+                  <code>{viewerFile.content}</code>
+                </pre>
+              ) : viewerFile.kind === 'directory' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--kalaa-text-muted)' }}>
+                    Folder Contents ({viewerFile.entries?.length || 0} items)
+                  </div>
+                  {(viewerFile.entries || []).map((entry) => (
+                    <button
+                      key={entry}
+                      className="hq-option-btn"
+                      onClick={() => openWorkspaceFile(`${viewerFile.path.replace(/\/$/, '')}/${entry}`)}
+                    >
+                      <FileText size={13} />
+                      <span>{entry}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ padding: 36, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                  <FileText size={42} color="var(--kalaa-sage)" />
+                  <div style={{ fontWeight: 800, fontSize: 15 }}>{viewerFile.name}</div>
+                  <div style={{ fontSize: 12.5, color: 'var(--kalaa-text-muted)', maxWidth: 420 }}>
+                    Binary file ({viewerFile.ext || 'file'} · {formatBytes(viewerFile.size)}). Click below to open it directly in your Windows app (3D Slicer / Viewer / PDF Reader) or reveal it in File Explorer.
+                  </div>
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <button className="btn btn-primary" onClick={() => openExternal(viewerFile.path, false)}>
+                      <ExternalLink size={14} />
+                      Open in Windows App
+                    </button>
+                    <button className="btn btn-outline" onClick={() => openExternal(viewerFile.path, true)}>
+                      <FolderOpen size={14} />
+                      Show in Folder
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

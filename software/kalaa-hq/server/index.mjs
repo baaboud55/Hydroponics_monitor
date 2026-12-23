@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -130,7 +131,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '1.3.0' },
+  { name: 'kalaa-hq', version: '1.4.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -682,6 +683,138 @@ server.registerTool(
     }
     if (changed) saveState(state);
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: { state } };
+  }
+);
+
+server.registerTool(
+  'app_read_file',
+  {
+    title: 'App: Read Workspace File for In-App Viewer',
+    description: 'Reads a workspace document, markdown, HTML, code, or image file safely inside REPO_DIR so the CEO can view it right inside Kalaa HQ.',
+    inputSchema: { relative_path: z.string().min(1) },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async ({ relative_path }) => {
+    const cleanRel = relative_path.replace(/\\/g, '/').replace(/^\/+/, '');
+    const resolved = path.resolve(REPO_DIR, cleanRel);
+    const repoResolved = path.resolve(REPO_DIR);
+    if (!resolved.toLowerCase().startsWith(repoResolved.toLowerCase()) || !fs.existsSync(resolved)) {
+      return {
+        content: [{ type: 'text', text: 'File not found' }],
+        structuredContent: { found: false, path: cleanRel },
+      };
+    }
+    const stat = fs.statSync(resolved);
+    if (stat.isDirectory()) {
+      const entries = fs.readdirSync(resolved).slice(0, 100);
+      return {
+        content: [{ type: 'text', text: 'ok' }],
+        structuredContent: {
+          found: true,
+          kind: 'directory',
+          name: path.basename(resolved),
+          path: cleanRel,
+          absPath: resolved,
+          entries,
+        },
+      };
+    }
+    const ext = path.extname(resolved).toLowerCase();
+    const imgExts = {
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.svg': 'image/svg+xml',
+      '.gif': 'image/gif',
+    };
+    if (imgExts[ext]) {
+      const b64 = fs.readFileSync(resolved).toString('base64');
+      return {
+        content: [{ type: 'text', text: 'ok' }],
+        structuredContent: {
+          found: true,
+          kind: 'image',
+          name: path.basename(resolved),
+          path: cleanRel,
+          absPath: resolved,
+          size: stat.size,
+          dataUrl: `data:${imgExts[ext]};base64,${b64}`,
+        },
+      };
+    }
+    const textExts = new Set([
+      '.md', '.txt', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
+      '.json', '.csv', '.css', '.h', '.hpp', '.c', '.cpp', '.ino', '.py', '.ini',
+      '.yml', '.yaml', '.xml', '.sql', '.sh', '.ps1', '.env',
+    ]);
+    if (textExts.has(ext) && stat.size <= 600 * 1024) {
+      const raw = fs.readFileSync(resolved, 'utf8');
+      const kind = ext === '.md' ? 'markdown' : ext === '.html' || ext === '.htm' ? 'html' : 'code';
+      return {
+        content: [{ type: 'text', text: 'ok' }],
+        structuredContent: {
+          found: true,
+          kind,
+          ext,
+          name: path.basename(resolved),
+          path: cleanRel,
+          absPath: resolved,
+          size: stat.size,
+          content: raw,
+        },
+      };
+    }
+    return {
+      content: [{ type: 'text', text: 'ok' }],
+      structuredContent: {
+        found: true,
+        kind: 'binary',
+        ext,
+        name: path.basename(resolved),
+        path: cleanRel,
+        absPath: resolved,
+        size: stat.size,
+      },
+    };
+  }
+);
+
+server.registerTool(
+  'app_open_external',
+  {
+    title: 'App: Open Workspace File in Native OS App or Folder',
+    description: 'Opens a file strictly inside REPO_DIR with the user OS default app (browser, 3D viewer, PDF reader) or reveals it in File Explorer.',
+    inputSchema: {
+      relative_path: z.string().min(1),
+      reveal_in_folder: z.boolean().default(false),
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async ({ relative_path, reveal_in_folder = false }) => {
+    const cleanRel = relative_path.replace(/\\/g, '/').replace(/^\/+/, '');
+    const resolved = path.resolve(REPO_DIR, cleanRel);
+    const repoResolved = path.resolve(REPO_DIR);
+    if (!resolved.toLowerCase().startsWith(repoResolved.toLowerCase()) || !fs.existsSync(resolved)) {
+      return { content: [{ type: 'text', text: 'File not found' }], structuredContent: { ok: false } };
+    }
+    const winPath = path.win32.normalize(resolved);
+    try {
+      if (process.platform === 'win32') {
+        if (reveal_in_folder) {
+          spawn('explorer.exe', [`/select,${winPath}`], { detached: true, stdio: 'ignore' }).unref();
+        } else {
+          spawn('cmd.exe', ['/c', 'start', '', winPath], { detached: true, stdio: 'ignore' }).unref();
+        }
+      } else if (process.platform === 'darwin') {
+        spawn('open', reveal_in_folder ? ['-R', resolved] : [resolved], { detached: true, stdio: 'ignore' }).unref();
+      } else {
+        spawn('xdg-open', [reveal_in_folder ? path.dirname(resolved) : resolved], { detached: true, stdio: 'ignore' }).unref();
+      }
+      return { content: [{ type: 'text', text: 'opened' }], structuredContent: { ok: true, absPath: resolved } };
+    } catch (e) {
+      return { content: [{ type: 'text', text: String(e?.message || e) }], structuredContent: { ok: false } };
+    }
   }
 );
 
