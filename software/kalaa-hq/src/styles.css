@@ -342,6 +342,15 @@ html, body, #root {
 .badge-modified { background: var(--kalaa-oak-soft); color: var(--kalaa-oak); }
 .badge-rejected { background: var(--kalaa-danger-soft); color: var(--kalaa-danger); }
 .badge-pending { background: var(--kalaa-oak-soft); color: var(--kalaa-oak); }
+.badge-reply { background: rgba(45, 106, 79, 0.22); color: var(--kalaa-sage); border: 1px solid rgba(45, 106, 79, 0.4); }
+
+.hq-unread-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--kalaa-sage);
+  display: inline-block;
+}
 
 /* Center Stage */
 .hq-stage-pane {
@@ -741,6 +750,16 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.hq-thread-msg.is-ceo {
+  border-left: 3px solid var(--kalaa-oak);
+}
+
+.hq-thread-msg.is-employee {
+  background: var(--kalaa-sage-soft);
+  border-color: rgba(45, 106, 79, 0.35);
+  border-left: 3px solid var(--kalaa-forest);
 }
 
 @media (max-width: 1020px) {

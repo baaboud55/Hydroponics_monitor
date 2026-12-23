@@ -45,6 +45,9 @@ function ensureState() {
   for (const d of st.decisions || []) {
     if (!Array.isArray(d.thread)) d.thread = [];
   }
+  for (const dir of st.directives || []) {
+    if (!Array.isArray(dir.thread)) dir.thread = [];
+  }
   return st;
 }
 
@@ -94,7 +97,10 @@ function buildDispatchPrompt(decision, action, chosenOption, ceoNote, attachment
     `Ruling: ${action.toUpperCase()}${chosenOption ? ` — Selected Option: "${chosenOption}"` : ''}`,
     ceoNote ? `CEO Message: ${ceoNote}` : null,
     ...attachLines,
-    `Instructions: Act on this CEO ruling immediately, inspect any attached images/files, update Kalaa HQ via update_department, and submit any follow-up approval via propose_decision.`,
+    `CRITICAL — How to reply to the CEO:`,
+    `1. Inspect any attached images/files above and do the requested work.`,
+    `2. ALWAYS call reply_to_ceo on the kalaa-hq MCP server with decision_id="${decision.id}", your role name, a clear concise answer in message, and any images/files you generated in attachments so your reply appears directly inside the CEO's Kalaa HQ card.`,
+    `3. Also call update_department to keep department status current (and propose_decision if a new CEO approval is required).`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -124,7 +130,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '1.2.0' },
+  { name: 'kalaa-hq', version: '1.3.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -294,6 +300,93 @@ server.registerTool(
     return {
       content: [{ type: 'text', text: JSON.stringify({ pendingDecisions, recentLedger, openDirectives }, null, 2) }],
       structuredContent: { pendingDecisions, recentLedger, openDirectives },
+    };
+  }
+);
+
+// 6. Model-Callable: Employee / Department Reply Directly Back into CEO HQ
+server.registerTool(
+  'reply_to_ceo',
+  {
+    title: 'Reply Directly to CEO in Kalaa HQ',
+    description:
+      'Post a department employee reply, answer, or deliverable (with optional image/file attachments) directly back into a Kalaa CEO HQ decision card or directive thread so the CEO sees it immediately without hunting through chats.',
+    inputSchema: {
+      decision_id: z.string().optional(),
+      directive_id: z.string().optional(),
+      role: z.string().min(2),
+      message: z.string().min(2),
+      attachments: z
+        .array(
+          z.object({
+            name: z.string(),
+            path: z.string(),
+          })
+        )
+        .default([]),
+      updated_recommendation: z.string().optional(),
+      mark_directive_done: z.boolean().optional(),
+    },
+  },
+  async ({
+    decision_id,
+    directive_id,
+    role,
+    message,
+    attachments = [],
+    updated_recommendation,
+    mark_directive_done = false,
+  }) => {
+    const state = ensureState();
+    const now = new Date().toISOString();
+    const normalizedAttachments = attachments.map((a) => {
+      const cleanPath = a.path.replace(/\\/g, '/').replace(/^d:\/Github\/Hydromonitor\//i, '');
+      const ext = path.extname(cleanPath).toLowerCase();
+      return {
+        name: a.name,
+        path: cleanPath,
+        is_image: ['.png', '.jpg', '.jpeg', '.webp', '.svg'].includes(ext),
+      };
+    });
+
+    const msgObj = {
+      id: `emp-${Date.now()}`,
+      sender: role,
+      is_employee: true,
+      action: 'employee_reply',
+      text: message,
+      attachments: normalizedAttachments,
+      timestamp: now,
+    };
+
+    if (directive_id) {
+      const dir = (state.directives || []).find((d) => d.id === directive_id);
+      if (!dir) return { content: [{ type: 'text', text: `Directive ${directive_id} not found` }], isError: true };
+      if (!Array.isArray(dir.thread)) dir.thread = [];
+      dir.thread.push(msgObj);
+      dir.unread_reply = true;
+      if (mark_directive_done) dir.status = 'done';
+      saveState(state);
+      return {
+        content: [{ type: 'text', text: `Posted reply from "${role}" into CEO HQ directive ${directive_id}.` }],
+        structuredContent: { ok: true, directive_id, message: msgObj },
+      };
+    }
+
+    const dec = decision_id
+      ? state.decisions.find((d) => d.id === decision_id)
+      : state.decisions.find((d) => d.status === 'pending') || state.decisions[0];
+    if (!dec) return { content: [{ type: 'text', text: `Decision ${decision_id || '(latest)'} not found` }], isError: true };
+
+    if (!Array.isArray(dec.thread)) dec.thread = [];
+    dec.thread.push(msgObj);
+    dec.unread_reply = true;
+    if (updated_recommendation) dec.recommendation = updated_recommendation;
+    saveState(state);
+
+    return {
+      content: [{ type: 'text', text: `Posted reply from "${role}" into CEO HQ card ${dec.id} ("${dec.title}").` }],
+      structuredContent: { ok: true, decision_id: dec.id, message: msgObj },
     };
   }
 );
@@ -514,6 +607,7 @@ server.registerTool(
       instructions,
       priority,
       attachments,
+      thread: [],
       status: 'open',
       created_at: new Date().toISOString(),
     };
@@ -529,7 +623,10 @@ server.registerTool(
         : `CEO Directive (${dir.id}) for [${department}]: ${title}`,
       instructions,
       ...attachLines,
-      'Execute this directive, inspect any attached images/files, update Kalaa HQ via update_department, and submit any approval needed via propose_decision.',
+      `CRITICAL — How to reply to the CEO:`,
+      `1. Execute this directive and inspect any attached images/files.`,
+      `2. ALWAYS call reply_to_ceo on the kalaa-hq MCP server with directive_id="${dir.id}", your role name, a clear concise answer in message, and any generated images/files in attachments so your reply appears directly inside Kalaa CEO HQ.`,
+      `3. Call update_department (and propose_decision if a new CEO approval is needed).`,
     ].join('\n');
 
     let launchedConversation = null;
@@ -552,6 +649,39 @@ server.registerTool(
       content: [{ type: 'text', text: `Created directive ${dir.id}` }],
       structuredContent: { state, directive: dir, dispatchPrompt, launchedConversation },
     };
+  }
+);
+
+server.registerTool(
+  'app_mark_read',
+  {
+    title: 'App: Mark Decision or Directive Reply Read',
+    description: 'Clears the unread_reply indicator when the CEO opens a card.',
+    inputSchema: {
+      decision_id: z.string().optional(),
+      directive_id: z.string().optional(),
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async ({ decision_id, directive_id }) => {
+    const state = ensureState();
+    let changed = false;
+    if (decision_id) {
+      const dec = state.decisions.find((d) => d.id === decision_id);
+      if (dec && dec.unread_reply) {
+        dec.unread_reply = false;
+        changed = true;
+      }
+    }
+    if (directive_id) {
+      const dir = (state.directives || []).find((d) => d.id === directive_id);
+      if (dir && dir.unread_reply) {
+        dir.unread_reply = false;
+        changed = true;
+      }
+    }
+    if (changed) saveState(state);
+    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { state } };
   }
 );
 

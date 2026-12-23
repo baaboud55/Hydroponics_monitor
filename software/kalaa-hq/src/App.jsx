@@ -171,6 +171,15 @@ export default function KalaaHqApp() {
     })();
   }, [loadState, showToast]);
 
+  // Silent background poll every 5s so employee replies appear live without clicking Sync
+  useEffect(() => {
+    if (!connected) return undefined;
+    const timer = setInterval(() => {
+      loadState(false);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [connected, loadState]);
+
   const selectedDecision = state?.decisions?.find((d) => d.id === selectedId) || null;
 
   const fetchPreviewPath = useCallback(async (relPath) => {
@@ -187,6 +196,20 @@ export default function KalaaHqApp() {
       // Ignore missing preview
     }
   }, []);
+
+  // Mark unread employee reply as read when the CEO views this card
+  useEffect(() => {
+    if (!selectedDecision?.unread_reply || !appRef.current) return;
+    appRef.current
+      .callServerTool({
+        name: 'app_mark_read',
+        arguments: { decision_id: selectedDecision.id },
+      })
+      .then((res) => {
+        if (res?.structuredContent?.state) setState(res.structuredContent.state);
+      })
+      .catch(() => {});
+  }, [selectedDecision?.id, selectedDecision?.unread_reply]);
 
   // Reset form & fetch previews (both card previews and thread attachment thumbnails)
   useEffect(() => {
@@ -582,9 +605,17 @@ export default function KalaaHqApp() {
                       onClick={() => setSelectedId(d.id)}
                     >
                       <div className="hq-queue-meta">
-                        <span className={`badge badge-${d.status === 'pending' ? d.urgency : d.status}`}>
-                          {d.status === 'pending' ? `${d.urgency.toUpperCase()} PRIORITY` : d.status.toUpperCase()}
-                        </span>
+                        <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <span className={`badge badge-${d.status === 'pending' ? d.urgency : d.status}`}>
+                            {d.status === 'pending' ? `${d.urgency.toUpperCase()} PRIORITY` : d.status.toUpperCase()}
+                          </span>
+                          {d.unread_reply && (
+                            <span className="badge badge-reply">
+                              <span className="hq-unread-dot" />
+                              NEW REPLY
+                            </span>
+                          )}
+                        </div>
                         <span className="badge badge-dept">{DEPT_LABELS[d.department] || d.department}</span>
                       </div>
                       <div className="hq-queue-title">{d.title}</div>
@@ -678,53 +709,68 @@ export default function KalaaHqApp() {
                     </div>
                   )}
 
-                  {/* Topic Discussion & Attachments Thread */}
+                  {/* Topic Discussion & Attachments Thread (Two-Way CEO <-> Employee Chat) */}
                   {(selectedDecision.thread || []).length > 0 && (
                     <div className="hq-stage-card">
                       <h3 className="hq-section-title">
-                        <MessageSquare size={13} /> CEO Discussion &amp; Attached Files ({selectedDecision.thread.length})
+                        <MessageSquare size={13} /> CEO ↔ Department Thread ({selectedDecision.thread.length})
                       </h3>
                       <div className="hq-thread-list">
-                        {selectedDecision.thread.map((msg) => (
-                          <div key={msg.id} className="hq-thread-msg">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                <strong style={{ fontSize: 12 }}>{msg.sender}</strong>
-                                <span className={`badge badge-${msg.action === 'asked_dept' ? 'pending' : msg.action}`}>
-                                  {msg.action.replace('_', ' ').toUpperCase()}
+                        {selectedDecision.thread.map((msg) => {
+                          const isEmp = Boolean(msg.is_employee || msg.action === 'employee_reply');
+                          return (
+                            <div key={msg.id} className={`hq-thread-msg ${isEmp ? 'is-employee' : 'is-ceo'}`}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                                <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                                  <strong style={{ fontSize: 12 }}>{msg.sender}</strong>
+                                  <span
+                                    className={`badge badge-${
+                                      isEmp ? 'reply' : msg.action === 'asked_dept' ? 'pending' : msg.action
+                                    }`}
+                                  >
+                                    {isEmp ? 'EMPLOYEE ANSWER' : msg.action.replace('_', ' ').toUpperCase()}
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: 11, color: 'var(--kalaa-text-subtle)' }}>
+                                  {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                               </div>
-                              <span style={{ fontSize: 11, color: 'var(--kalaa-text-subtle)' }}>
-                                {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
+                              {msg.chosen_option && (
+                                <div style={{ fontSize: 11.5, color: 'var(--kalaa-sage)', fontWeight: 600 }}>
+                                  Option: {msg.chosen_option}
+                                </div>
+                              )}
+                              <div style={{ fontSize: 12.5, whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+                              {msg.attachments?.length > 0 && (
+                                <div className="hq-attach-chips">
+                                  {msg.attachments.map((att) => (
+                                    <div
+                                      key={att.path}
+                                      className="hq-attach-chip"
+                                      style={{ cursor: 'pointer' }}
+                                      onClick={() =>
+                                        att.is_image && previews[att.path]
+                                          ? setLightboxSrc(previews[att.path])
+                                          : openWorkspaceFile(att.path)
+                                      }
+                                    >
+                                      {att.is_image && previews[att.path] ? (
+                                        <img
+                                          src={previews[att.path]}
+                                          alt={att.name}
+                                          className="hq-attach-thumb"
+                                        />
+                                      ) : (
+                                        <FileText size={13} />
+                                      )}
+                                      <span>{att.name}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            {msg.chosen_option && (
-                              <div style={{ fontSize: 11.5, color: 'var(--kalaa-sage)', fontWeight: 600 }}>
-                                Option: {msg.chosen_option}
-                              </div>
-                            )}
-                            <div style={{ fontSize: 12.5 }}>{msg.text}</div>
-                            {msg.attachments?.length > 0 && (
-                              <div className="hq-attach-chips">
-                                {msg.attachments.map((att) => (
-                                  <div key={att.path} className="hq-attach-chip">
-                                    {att.is_image && previews[att.path] ? (
-                                      <img
-                                        src={previews[att.path]}
-                                        alt={att.name}
-                                        className="hq-attach-thumb"
-                                        onClick={() => setLightboxSrc(previews[att.path])}
-                                      />
-                                    ) : (
-                                      <FileText size={13} />
-                                    )}
-                                    <span>{att.name}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1106,6 +1152,16 @@ export default function KalaaHqApp() {
                                 <Paperclip size={11} />
                                 {att.name}
                               </span>
+                            ))}
+                          </div>
+                        )}
+                        {(d.thread || []).length > 0 && (
+                          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {d.thread.map((m) => (
+                              <div key={m.id} className="hq-thread-msg is-employee" style={{ padding: '7px 10px' }}>
+                                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--kalaa-sage)' }}>{m.sender}</div>
+                                <div style={{ fontSize: 12, whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                              </div>
                             ))}
                           </div>
                         )}
