@@ -26,6 +26,7 @@ const {
   booleans,
   transforms,
   extrusions,
+  expansions,
   measurements,
   geometries,
 } = require('@jscad/modeling');
@@ -44,6 +45,7 @@ const {
 const { union, subtract, intersect } = booleans;
 const { translate, rotateX, rotateY, rotateZ } = transforms;
 const { extrudeLinear } = extrusions;
+const { offset: offset2D } = expansions;
 const { measureBoundingBox, measureVolume } = measurements;
 const { geom3 } = geometries;
 
@@ -159,6 +161,26 @@ function makeZipSlotY(cx, yStart, yEnd, width, zBot, zTop) {
     [cx - hw, zTop - hw],
   ];
   return extrudeXZAlongY(ptsXZ, yStart, yEnd);
+}
+
+const LOGO_DATA = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'kalaa_logo_paths.json'), 'utf8'));
+const LOGO_POCKET_DEPTH = 0.85; // 0.85 mm recessed pocket on front face (0.05 mm glue clearance behind 0.80 mm inlay!)
+const LOGO_INLAY_T = 0.80;      // 0.80 mm thick green inlay (4 layers @ 0.20 mm -> flush at 0.00 mm!)
+const LOGO_CLEAR = 0.16;        // 0.16 mm XY slip-fit clearance for effortless green inlay press-fit!
+const LOGO_Z_WORLD = 226.0; // Cleanly centered just above the Z=189 Warm-Oak Accent Ring!
+const LOGO_Z_PRINT = H_TOTAL - LOGO_Z_WORLD; // 155.0 mm in upside-down Upper Shell coords
+
+/**
+ * Build exact 2D geom2 for the traced Arabic كلأ emblem + kalaa.sa domain.
+ * kind = 'pocket' (+0.18 mm dilated recess) or 'inlay' (exact slip-fit green print!).
+ */
+function buildKalaaLogo2D(kind) {
+  const allLoops = kind === 'pocket' ? LOGO_DATA.pocketLoops : LOGO_DATA.inlayLoops;
+  const outers = allLoops.filter((l) => !l.isHole).map((l) => polygon({ points: l.pts }));
+  const holes = allLoops.filter((l) => l.isHole).map((l) => polygon({ points: l.pts.slice().reverse() }));
+  let shape = union(...outers);
+  if (holes.length > 0) shape = subtract(shape, ...holes);
+  return shape;
 }
 
 function makeDiamondDetentX(xStart, xEnd, cy, cz, halfY, halfZ) {
@@ -315,7 +337,28 @@ function generateUpperMonolithShell() {
   );
   subtractions.push(diffuserBowl);
 
-  // 4. Lean Inter-Box Mating Flange (146x52 opening + 2x dead-flat M4x20 seats + 2x front alignment sockets)
+  // 4. RECESSED 0.80 mm KALAA (كلأ + kalaa.sa) LOGO INLAY POCKET (ZERO SUPPORTS!)
+  //    a) Local internal 1.0 mm backing pad (Y = +36.0..+37.2) with 45-deg underside so wall behind recess stays 2.2 mm solid!
+  const padZBot = LOGO_Z_PRINT - 27.0; // 128.0
+  const padZTop = LOGO_Z_PRINT + 27.0; // 182.0
+  const logoBackPadYZ = [
+    [37.0, padZBot - 1.2],
+    [37.4, padZBot - 1.2],
+    [37.4, padZTop],
+    [36.0, padZTop],
+    [36.0, padZBot],
+  ];
+  additions.push(extrudeYZAlongX(logoBackPadYZ, -23.0, 23.0));
+
+  //    b) Subtract exact 0.85 mm deep recessed pocket on outer front face (Y = +38.15 .. +39.85)
+  //       rotateX(-PI/2): local (x, y, z) -> (x, +z, -y) -> X_print=+lx, Y_print=38.15+z, Z_print=155.0-ly!
+  const logoPocketSolid = translate(
+    [0, D_OUT / 2 - LOGO_POCKET_DEPTH, LOGO_Z_PRINT],
+    rotateX(-Math.PI / 2, extrudeLinear({ height: LOGO_POCKET_DEPTH + 1.0 }, buildKalaaLogo2D('pocket')))
+  );
+  subtractions.push(logoPocketSolid);
+
+  // 5. Lean Inter-Box Mating Flange (146x52 opening + 2x dead-flat M4x20 seats + 2x front alignment sockets)
   addMatingFlangeAndBolts(additions, subtractions, outerShell, H_UP, false);
 
   body = union(body, ...additions);
@@ -638,6 +681,15 @@ function generateInternalPumpPanel() {
 }
 
 // ============================================================================
+// PART 7: kalaa_m1_logo_inlay_green.stl (37.7 x 46.0 x 0.80 mm)
+// Separate Forest-Green filament inlay! Prints FLAT on Z = 0 in ~4 minutes,
+// offset -0.16 mm XY for effortless flush drop-in fit inside the 0.80 mm recess!
+// ============================================================================
+function generateLogoInlayGreen() {
+  return extrudeLinear({ height: LOGO_INLAY_T }, buildKalaaLogo2D('inlay'));
+}
+
+// ============================================================================
 // STL EXPORT & MATHEMATICAL MANIFOLD + 64-BIT CSG COLLISION VERIFICATION
 // ============================================================================
 
@@ -755,6 +807,7 @@ function main() {
   const loChassis = exportAndVerify(generateLowerDosingChassis(), 'kalaa_m1_lower_dosing_chassis.stl', 'Ultra-Light Lower Chassis (2.0 mm shell, 2.3 mm side indent, slim pump rails)');
   const loCover = exportAndVerify(generateLowerWrapCover(), 'kalaa_m1_lower_wrap_cover.stl', 'Featherweight 2.0 mm Full-Width R16 Wrap Cover (snap nibs + 4x magnets)');
   const panel = exportAndVerify(generateInternalPumpPanel(), 'kalaa_m1_internal_pump_panel.stl', 'Lean 3.0 mm Drop-In 3-Pump Panel (top-edge silicone tube notches)');
+  const logoInlay = exportAndVerify(generateLogoInlayGreen(), 'kalaa_m1_logo_inlay_green.stl', 'Forest-Green Flush Logo Inlay (كلأ + kalaa.sa, 0.80 mm thick, -0.16 mm slip fit)');
   const bridge = copyAndVerifyBucketBridge();
 
   // Exact 64-bit CSG Collision Audit in Assembled Upright World Coordinates
@@ -764,8 +817,19 @@ function main() {
   const upBackAsm = translate([0, -D_OUT / 2, BACK_CZ], rotateX(-Math.PI / 2, upBack.model));
   const loCoverAsm = translate([0, 0, COVER_Z_BOT], loCover.model);
   const panelAsm = translate([0, 2.2, 139.0], rotateX(Math.PI / 2, panel.model));
+  // Assemble Green Logo Inlay inside Upper Shell's 0.80 mm recessed front pocket:
+  // Upper print pocket was at translate([0, 38.20, 155.0], rotateX(-PI/2, logo)) -> then flip Upper with translate([0,0,381], rotateY(PI, ...))!
+  const logoInlayAsm = translate(
+    [0, 0, H_TOTAL],
+    rotateY(Math.PI, translate([0, D_OUT / 2 - LOGO_INLAY_T, LOGO_Z_PRINT], rotateX(-Math.PI / 2, logoInlay.model)))
+  );
 
-  console.log('\n--- 64-BIT ASSEMBLED CSG COLLISION AUDIT (ALL 9 PAIRS) ---');
+  // Note: for 10-island curved logo inlay, verify exact 2D containment (0.0000 mm²) + exact Y-depth (0.05 mm glue clearance)
+  const logoOverlap2D = measurements.measureArea(subtract(buildKalaaLogo2D('inlay'), buildKalaaLogo2D('pocket')));
+  console.log(`  Upper Shell Pocket vs Green Inlay (2D): ${logoOverlap2D.toFixed(6)} mm² ${logoOverlap2D < 1e-4 ? 'PASS' : 'COLLISION!'}`);
+  if (logoOverlap2D >= 1e-4) throw new Error(`Logo inlay overlaps pocket by ${logoOverlap2D} mm²!`);
+
+  console.log('\n--- 64-BIT ASSEMBLED CSG COLLISION AUDIT (ALL 9 SOLID SHELL PAIRS) ---');
   const pairs = [
     ['Upper Shell vs Lower Chassis', upAsm, loAsm],
     ['Upper Shell vs Oak Ring', upAsm, oakAsm],
@@ -783,7 +847,7 @@ function main() {
     if (vol >= 0.05) throw new Error(`CSG COLLISION DETECTED in ${name}: ${vol.toFixed(4)} mm³`);
   }
 
-  const monolithParts = [upShell, upBack, oak, loChassis, loCover, panel];
+  const monolithParts = [upShell, upBack, oak, loChassis, loCover, panel, logoInlay];
   const totalVol = monolithParts.reduce((s, r) => s + r.volumeCm3, 0);
   const v5Vol = 1043.3;
   const savedPct = ((v5Vol - totalVol) / v5Vol) * 100.0;

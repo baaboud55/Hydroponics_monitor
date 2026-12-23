@@ -116,13 +116,14 @@ All **7 zero-support STLs** in `hardware/enclosure/batch1_monolith/` fit standar
 
 | # | STL File (`v6`) | Dimensions (`mm`) | Volume (`cm³`) | Print Orientation (`Z = 0`, 0 Supports) | Filament |
 | :---: | :--- | :---: | :---: | :--- | :--- |
-| 1 | `kalaa_m1_upper_monolith_shell.stl` | `204 × 78 × 192` | `200.1` (`-41%`) | **Upside-down on flat top roof** (0 openings, `0.60 mm` hidden glow window) | Matte White PETG / ASA |
+| 1 | `kalaa_m1_upper_monolith_shell.stl` | `204 × 78 × 192` | `202.3` (`-40%`) | **Upside-down on flat top roof** (0 openings, `0.85 mm` recessed `كلأ` + `kalaa.sa` pocket, `0.60 mm` glow window) | Matte White PETG / ASA |
 | 2 | `kalaa_m1_upper_rear_backplate.stl` | `170 × 189 × 10.1` | `81.2` (`-35%`) | **Flat outer-face-down** (`2.6 mm` plate · PCB standoffs · Port #1 · keyholes) | Matte White PETG / ASA |
 | 3 | `kalaa_m1_oak_accent_ring.stl` | `204 × 78 × 5` | `40.3` (`-13%`) | Flat on `Z = 0` (`R = 16 mm` flush band · `146×52` open passage) | Warm Oak Wood-PLA / PETG |
 | 4 | `kalaa_m1_lower_dosing_chassis.stl` | `204 × 78 × 192` | `210.6` (`-43%`) | **Upright on sealed `2.4 mm` plinth** (`2.3 mm` side indent · slim rails · Port #2) | Matte White PETG / ASA |
 | 5 | `kalaa_m1_lower_wrap_cover.stl` | `204 × 22 × 181` | `84.3` (`-34%`) | **Upright on flat bottom edge** (`2.0 mm` full-width R16 wrap cover) | Matte White PETG / ASA |
 | 6 | `kalaa_m1_internal_pump_panel.stl` | `170 × 68 × 3` | `27.8` (`-28%`) | Flat on `Z = 0` (`3.0 mm` panel drops into slim captured U-channel) | Matte White PETG / ASA |
-| 7 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | `105.2` | Flat on `Z = 0` | Matte White PETG / ASA |
+| 7 | `kalaa_m1_logo_inlay_green.stl` | `38 × 46.5 × 0.8` | `0.3` | **Flat on `Z = 0`** (`0.80 mm` thick, `0.18 mm` slip fit — glue flush into front pocket!) | **Forest Green PETG / PLA** |
+| 8 | `kalaa_b1_bucket_bridge_and_probes.stl` | `165 × 142 × 56` | `105.2` | Flat on `Z = 0` | Matte White PETG / ASA |
 
 > [!TIP]
 > **Recommended Ultra-Light Slicer Settings for v6:** `0.20 mm` layer height, **`3` wall loops** (`1.2 mm` shells; `2.0 mm` walls print solid & super-rigid!), **`15%` Gyroid infill**, **`0` supports**. Use **Matte White PETG** (natural/warm white diffuses the internal emerald LED glow most softly — avoid heavily pigmented titanium-white opaque PLA!). Total printed monolith mass: **`~650–695 g` (~42 SAR filament cost/unit)**.
