@@ -20,6 +20,10 @@ import {
   ZoomIn,
   RotateCcw,
   Check,
+  Paperclip,
+  Image as ImageIcon,
+  X,
+  HelpCircle,
 } from 'lucide-react';
 
 const DEPT_LABELS = {
@@ -42,22 +46,48 @@ const APPROVED_VAULT = [
   { name: '48-Hour Hardware QA & Calibration Protocol', dept: 'hardware_firmware', path: 'docs/kalaa_qa_protocol.md' },
 ];
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve({
+        dataUrl: result,
+        base64: comma >= 0 ? result.slice(comma + 1) : result,
+      });
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function KalaaHqApp() {
   const appRef = useRef(null);
+  const rulingFileRef = useRef(null);
+  const dirFileRef = useRef(null);
+
   const [connected, setConnected] = useState(false);
   const [canMessage, setCanMessage] = useState(false);
+  const [canAutoDispatch, setCanAutoDispatch] = useState(false);
   const [state, setState] = useState(null);
   const [repoDir, setRepoDir] = useState('d:/Github/Hydromonitor');
   const [esp, setEsp] = useState(null);
   const [pingingEsp, setPingingEsp] = useState(false);
 
+  const [showGuide, setShowGuide] = useState(true);
   const [tab, setTab] = useState('decisions');
   const [queueFilter, setQueueFilter] = useState('pending');
   const [selectedId, setSelectedId] = useState(null);
   const [chosenOption, setChosenOption] = useState('');
   const [ceoNote, setCeoNote] = useState('');
+  const [rulingAttachments, setRulingAttachments] = useState([]);
+  const [draggingRuling, setDraggingRuling] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
   const [dispatchPrompt, setDispatchPrompt] = useState('');
+  const [launchedConvId, setLaunchedConvId] = useState('');
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -68,10 +98,11 @@ export default function KalaaHqApp() {
   const [dirDept, setDirDept] = useState('all');
   const [dirTitle, setDirTitle] = useState('');
   const [dirBody, setDirBody] = useState('');
+  const [dirAttachments, setDirAttachments] = useState([]);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3200);
+    setTimeout(() => setToast(''), 3600);
   }, []);
 
   const loadState = useCallback(async (includeEsp = false) => {
@@ -86,6 +117,7 @@ export default function KalaaHqApp() {
       if (sc?.state) {
         setState(sc.state);
         if (sc.repoDir) setRepoDir(sc.repoDir);
+        setCanAutoDispatch(Boolean(sc.canAutoDispatch));
         if (includeEsp) setEsp(sc.esp);
         setSelectedId((prev) => {
           if (prev && sc.state.decisions.some((d) => d.id === prev)) return prev;
@@ -100,9 +132,9 @@ export default function KalaaHqApp() {
     }
   }, [showToast]);
 
-  // Connect MCP App SDK strictly registering handlers BEFORE connect()
+  // Register MCP App handlers BEFORE connect()
   useEffect(() => {
-    const app = new App({ name: 'Kalaa CEO HQ', version: '1.0.0' }, {});
+    const app = new App({ name: 'Kalaa CEO HQ', version: '1.2.0' }, {});
     appRef.current = app;
 
     app.ontoolinput = () => {};
@@ -141,29 +173,90 @@ export default function KalaaHqApp() {
 
   const selectedDecision = state?.decisions?.find((d) => d.id === selectedId) || null;
 
-  // Reset form & fetch previews when selected decision changes
+  const fetchPreviewPath = useCallback(async (relPath) => {
+    if (!relPath || !appRef.current) return;
+    try {
+      const res = await appRef.current.callServerTool({
+        name: 'app_get_preview',
+        arguments: { relative_path: relPath },
+      });
+      if (res?.structuredContent?.found) {
+        setPreviews((prev) => (prev[relPath] ? prev : { ...prev, [relPath]: res.structuredContent.dataUrl }));
+      }
+    } catch {
+      // Ignore missing preview
+    }
+  }, []);
+
+  // Reset form & fetch previews (both card previews and thread attachment thumbnails)
   useEffect(() => {
     if (!selectedDecision) return;
     setChosenOption(selectedDecision.chosen_option || selectedDecision.options?.[0] || '');
-    setCeoNote(selectedDecision.ceo_note || '');
+    setCeoNote('');
+    setRulingAttachments([]);
     setDispatchPrompt('');
+    setLaunchedConvId('');
 
-    const imgs = selectedDecision.preview_images || [];
-    imgs.forEach(async (img) => {
-      if (previews[img.path] || !appRef.current) return;
-      try {
-        const res = await appRef.current.callServerTool({
-          name: 'app_get_preview',
-          arguments: { relative_path: img.path },
-        });
-        if (res?.structuredContent?.found) {
-          setPreviews((prev) => ({ ...prev, [img.path]: res.structuredContent.dataUrl }));
-        }
-      } catch {
-        // Ignore missing preview gracefully
-      }
+    (selectedDecision.preview_images || []).forEach((img) => {
+      if (!previews[img.path]) fetchPreviewPath(img.path);
     });
-  }, [selectedDecision?.id]);
+    (selectedDecision.thread || []).forEach((m) => {
+      (m.attachments || []).forEach((a) => {
+        if (a.is_image && !previews[a.path]) fetchPreviewPath(a.path);
+      });
+    });
+  }, [selectedDecision?.id, selectedDecision?.thread?.length]);
+
+  // Upload one or more files (from file input, drag-drop, or Ctrl+V clipboard paste)
+  const uploadFiles = async (fileList, targetSetter) => {
+    if (!fileList || fileList.length === 0 || !appRef.current) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(fileList)) {
+        if (file.size > 6 * 1024 * 1024) {
+          showToast(`${file.name} exceeds 6 MB limit`);
+          continue;
+        }
+        const { base64, dataUrl } = await fileToBase64(file);
+        const res = await appRef.current.callServerTool({
+          name: 'app_upload_attachment',
+          arguments: {
+            filename: file.name || `pasted_${Date.now()}.png`,
+            mime_type: file.type || 'application/octet-stream',
+            base64_data: base64,
+          },
+        });
+        const att = res?.structuredContent?.attachment;
+        if (att) {
+          if (att.is_image) {
+            setPreviews((prev) => ({ ...prev, [att.path]: dataUrl }));
+          }
+          targetSetter((prev) => [...prev, att]);
+        }
+      }
+      showToast('Attached file(s) saved to Kalaa HQ');
+    } catch (e) {
+      showToast(`Upload failed: ${e.message || e}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handlePasteFiles = (e, targetSetter) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const item of items) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault();
+      uploadFiles(files, targetSetter);
+    }
+  };
 
   const handleDecision = async (action) => {
     if (!selectedDecision || !appRef.current) return;
@@ -176,12 +269,36 @@ export default function KalaaHqApp() {
           action,
           chosen_option: chosenOption,
           ceo_note: ceoNote.trim(),
+          attachments: rulingAttachments.map(({ name, path, mime_type, is_image }) => ({
+            name,
+            path,
+            mime_type,
+            is_image,
+          })),
+          auto_launch_agent: true,
         },
       });
       const sc = res?.structuredContent;
       if (sc?.state) setState(sc.state);
-      if (sc?.dispatchPrompt) setDispatchPrompt(sc.dispatchPrompt);
-      showToast(`Decision ${action.toUpperCase()} & saved to Kalaa HQ Ledger`);
+      setCeoNote('');
+      setRulingAttachments([]);
+
+      if (sc?.launchedConversation?.id) {
+        setLaunchedConvId(sc.launchedConversation.id);
+        setDispatchPrompt(sc.dispatchPrompt || '');
+        showToast(`Ruling saved & live AI department agent started!`);
+      } else if (sc?.dispatchPrompt) {
+        setDispatchPrompt(sc.dispatchPrompt);
+        if (canMessage) {
+          await appRef.current.sendMessage({
+            role: 'user',
+            content: [{ type: 'text', text: sc.dispatchPrompt }],
+          });
+          showToast(`Ruling saved & sent straight to your active Antigravity chat!`);
+        } else {
+          showToast(`Ruling saved! Click "Copy Command" or tell any chat: "Execute my Kalaa HQ rulings"`);
+        }
+      }
     } catch (e) {
       showToast(`Failed: ${e.message || e}`);
     } finally {
@@ -216,25 +333,34 @@ export default function KalaaHqApp() {
           title: dirTitle.trim(),
           instructions: dirBody.trim(),
           priority: 'high',
+          attachments: dirAttachments.map(({ name, path, mime_type, is_image }) => ({
+            name,
+            path,
+            mime_type,
+            is_image,
+          })),
         },
       });
       const sc = res?.structuredContent;
       if (sc?.state) setState(sc.state);
-      if (sc?.dispatchPrompt) {
+      if (sc?.launchedConversation?.id) {
+        showToast('Directive saved & live AI department conversation launched!');
+      } else if (sc?.dispatchPrompt) {
         setDispatchPrompt(sc.dispatchPrompt);
         if (canMessage) {
           await appRef.current.sendMessage({
             role: 'user',
             content: [{ type: 'text', text: sc.dispatchPrompt }],
           });
-          showToast('Directive dispatched to active Antigravity chat!');
+          showToast('Directive dispatched straight to active chat!');
         } else {
           navigator.clipboard?.writeText(sc.dispatchPrompt).catch(() => {});
-          showToast('Directive logged & /teamwork prompt copied!');
+          showToast('Directive saved & prompt copied — paste into any chat!');
         }
       }
       setDirTitle('');
       setDirBody('');
+      setDirAttachments([]);
       setDirectiveModal(false);
     } finally {
       setSubmitting(false);
@@ -246,7 +372,7 @@ export default function KalaaHqApp() {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-      showToast('Copied /teamwork dispatch prompt to clipboard');
+      showToast('Copied! Paste into any Antigravity chat to execute.');
     } catch {
       showToast('Select & copy prompt text manually');
     }
@@ -260,7 +386,7 @@ export default function KalaaHqApp() {
         content: [{ type: 'text', text }],
         ...(asNewThread ? { _meta: { 'com.google.antigravity/message': { target: 'new' } } } : {}),
       });
-      showToast(asNewThread ? 'Dispatched to new background /teamwork thread!' : 'Sent ruling to active chat!');
+      showToast(asNewThread ? 'Started new background department thread!' : 'Sent straight to active chat!');
     } catch (e) {
       showToast(`Send failed: ${e.message || e}`);
     }
@@ -277,7 +403,7 @@ export default function KalaaHqApp() {
       );
       if (r?.isError) {
         await navigator.clipboard?.writeText(`${cleanRoot}/${relPath}`).catch(() => {});
-        showToast(`Path copied (open in editor): ${relPath}`);
+        showToast(`Path copied: ${relPath}`);
       }
     } catch {
       await navigator.clipboard?.writeText(`${cleanRoot}/${relPath}`).catch(() => {});
@@ -306,7 +432,9 @@ export default function KalaaHqApp() {
               Kalaa CEO HQ
               <span className="hq-phase-pill">{state?.company?.phase || 'Batch 1'}</span>
             </div>
-            <div className="hq-brand-sub">Executive Command Center · kalaa.sa · Single Source of Truth</div>
+            <div className="hq-brand-sub">
+              Executive Command Center · {canAutoDispatch || canMessage ? 'Live Agent Dispatch Active' : 'Synced to Repo · Open in Side Pane (+) for 1-Click Chat Send'}
+            </div>
           </div>
         </div>
 
@@ -327,6 +455,10 @@ export default function KalaaHqApp() {
         </nav>
 
         <div className="hq-topbar-actions">
+          <button className="btn btn-outline btn-sm" onClick={() => setShowGuide((v) => !v)} title="How to use Kalaa HQ">
+            <HelpCircle size={13} />
+            How to Use
+          </button>
           <button
             className="btn btn-outline btn-sm"
             onClick={() => loadState(true)}
@@ -343,6 +475,7 @@ export default function KalaaHqApp() {
             className="btn btn-primary btn-sm"
             onClick={() => {
               setDirDept('all');
+              setDirAttachments([]);
               setDirectiveModal(true);
             }}
           >
@@ -351,6 +484,33 @@ export default function KalaaHqApp() {
           </button>
         </div>
       </header>
+
+      {/* Clear 3-Step CEO Quick-Start Guide */}
+      {showGuide && (
+        <div className="hq-guide-banner">
+          <div className="hq-guide-step">
+            <span className="hq-guide-num">1</span>
+            <div>
+              <strong>Review on Left &amp; Center:</strong> Click any pending card to see the department debate, SAR cost, and zoomed visual previews.
+            </div>
+          </div>
+          <div className="hq-guide-step">
+            <span className="hq-guide-num">2</span>
+            <div>
+              <strong>Rule &amp; Attach Files on Right:</strong> Pick an option, type notes, <strong>paste (Ctrl+V) or attach images/PDFs</strong>, then click <strong>Approve / Modify / Ask Dept</strong>.
+            </div>
+          </div>
+          <div className="hq-guide-step">
+            <span className="hq-guide-num">3</span>
+            <div>
+              <strong>Departments Execute Automatically:</strong> Every ruling &amp; attached file saves to <code>company/hq_state.json</code>. {canAutoDispatch || canMessage ? 'Your click dispatches a live AI department immediately!' : 'Open HQ in a chat Side Pane (+) for 1-click live send, or say "Execute my Kalaa HQ decisions" in any chat!'}
+            </div>
+          </div>
+          <button className="btn btn-outline btn-sm" onClick={() => setShowGuide(false)} title="Hide guide">
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       {/* Executive KPI Strip */}
       <section className="hq-kpi-strip">
@@ -370,16 +530,12 @@ export default function KalaaHqApp() {
         </div>
         <div className="hq-kpi-card">
           <span className="hq-kpi-label">Unit Economics (SAR)</span>
-          <span className="hq-kpi-value">
-            {kpis.target_unit_price_sar ?? 1499} SAR
-          </span>
+          <span className="hq-kpi-value">{kpis.target_unit_price_sar ?? 1499} SAR</span>
           <span className="hq-kpi-sub">B1 COGS {kpis.batch1_cogs_sar ?? 1095} → B2 {kpis.batch2_target_cogs_sar ?? 498} SAR</span>
         </div>
         <div className="hq-kpi-card">
           <span className="hq-kpi-label">Harvest Club Refills</span>
-          <span className="hq-kpi-value">
-            {kpis.monthly_sub_sar ?? 169} SAR/mo
-          </span>
+          <span className="hq-kpi-value">{kpis.monthly_sub_sar ?? 169} SAR/mo</span>
           <span className="hq-kpi-sub">&gt;{kpis.refill_margin_pct ?? 85}% gross margin (KSA raw mix)</span>
         </div>
         <div className="hq-kpi-card">
@@ -442,7 +598,7 @@ export default function KalaaHqApp() {
               </div>
             </aside>
 
-            {/* CENTER PANE: Context, Debate & Visual Previews */}
+            {/* CENTER PANE: Context, Visual Previews, Debate & CEO Thread */}
             <section className="hq-stage-pane">
               {!selectedDecision ? (
                 <div className="hq-stage-card" style={{ textAlign: 'center', padding: 40, color: 'var(--kalaa-text-muted)' }}>
@@ -522,6 +678,57 @@ export default function KalaaHqApp() {
                     </div>
                   )}
 
+                  {/* Topic Discussion & Attachments Thread */}
+                  {(selectedDecision.thread || []).length > 0 && (
+                    <div className="hq-stage-card">
+                      <h3 className="hq-section-title">
+                        <MessageSquare size={13} /> CEO Discussion &amp; Attached Files ({selectedDecision.thread.length})
+                      </h3>
+                      <div className="hq-thread-list">
+                        {selectedDecision.thread.map((msg) => (
+                          <div key={msg.id} className="hq-thread-msg">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                <strong style={{ fontSize: 12 }}>{msg.sender}</strong>
+                                <span className={`badge badge-${msg.action === 'asked_dept' ? 'pending' : msg.action}`}>
+                                  {msg.action.replace('_', ' ').toUpperCase()}
+                                </span>
+                              </div>
+                              <span style={{ fontSize: 11, color: 'var(--kalaa-text-subtle)' }}>
+                                {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                            {msg.chosen_option && (
+                              <div style={{ fontSize: 11.5, color: 'var(--kalaa-sage)', fontWeight: 600 }}>
+                                Option: {msg.chosen_option}
+                              </div>
+                            )}
+                            <div style={{ fontSize: 12.5 }}>{msg.text}</div>
+                            {msg.attachments?.length > 0 && (
+                              <div className="hq-attach-chips">
+                                {msg.attachments.map((att) => (
+                                  <div key={att.path} className="hq-attach-chip">
+                                    {att.is_image && previews[att.path] ? (
+                                      <img
+                                        src={previews[att.path]}
+                                        alt={att.name}
+                                        className="hq-attach-thumb"
+                                        onClick={() => setLightboxSrc(previews[att.path])}
+                                      />
+                                    ) : (
+                                      <FileText size={13} />
+                                    )}
+                                    <span>{att.name}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Linked Artifacts */}
                   {selectedDecision.artifacts?.length > 0 && (
                     <div className="hq-stage-card">
@@ -542,7 +749,7 @@ export default function KalaaHqApp() {
               )}
             </section>
 
-            {/* RIGHT PANE: Sticky CEO Executive Controls */}
+            {/* RIGHT PANE: Sticky CEO Executive Controls + Attachments */}
             <aside className="hq-action-pane">
               <div className="hq-pane-title">CEO Executive Ruling</div>
               {!selectedDecision ? (
@@ -569,21 +776,93 @@ export default function KalaaHqApp() {
 
                   <div>
                     <div style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 6, color: 'var(--kalaa-text-muted)' }}>
-                      2. CEO Conditions / Modifications (Optional)
+                      2. Message, Modification &amp; Attachments
                     </div>
                     <textarea
                       className="hq-textarea"
-                      rows={4}
-                      placeholder="Add budget cap, deadline, design tweak, or question for the department..."
+                      rows={3}
+                      placeholder="Type instructions or press Ctrl+V to paste a screenshot directly..."
                       value={ceoNote}
                       onChange={(e) => setCeoNote(e.target.value)}
+                      onPaste={(e) => handlePasteFiles(e, setRulingAttachments)}
                     />
+                  </div>
+
+                  {/* Image / File Dropzone & Picker */}
+                  <div
+                    className={`hq-attach-zone ${draggingRuling ? 'dragging' : ''}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDraggingRuling(true);
+                    }}
+                    onDragLeave={() => setDraggingRuling(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDraggingRuling(false);
+                      uploadFiles(e.dataTransfer.files, setRulingAttachments);
+                    }}
+                  >
+                    <input
+                      ref={rulingFileRef}
+                      type="file"
+                      multiple
+                      accept="image/*,.pdf,.stl,.csv,.xlsx,.txt,.md,.doc,.docx"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        uploadFiles(e.target.files, setRulingAttachments);
+                        e.target.value = '';
+                      }}
+                    />
+                    <div className="hq-attach-row">
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <ImageIcon size={13} />
+                        {uploading ? 'Saving file...' : 'Drop, Paste (Ctrl+V), or Attach'}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ padding: '4px 8px' }}
+                        onClick={() => rulingFileRef.current?.click()}
+                      >
+                        <Paperclip size={12} />
+                        Attach
+                      </button>
+                    </div>
+
+                    {rulingAttachments.length > 0 && (
+                      <div className="hq-attach-chips">
+                        {rulingAttachments.map((att, idx) => (
+                          <div key={att.path} className="hq-attach-chip">
+                            {att.is_image && previews[att.path] ? (
+                              <img
+                                src={previews[att.path]}
+                                alt={att.name}
+                                className="hq-attach-thumb"
+                                onClick={() => setLightboxSrc(previews[att.path])}
+                              />
+                            ) : (
+                              <FileText size={12} />
+                            )}
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
+                              {att.name}
+                            </span>
+                            <button
+                              type="button"
+                              style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, color: 'var(--kalaa-text-muted)' }}
+                              onClick={() => setRulingAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <button
                       className="btn btn-primary"
-                      disabled={submitting}
+                      disabled={submitting || uploading}
                       onClick={() => handleDecision('approved')}
                     >
                       <CheckCircle2 size={15} />
@@ -591,7 +870,7 @@ export default function KalaaHqApp() {
                     </button>
                     <button
                       className="btn btn-oak"
-                      disabled={submitting}
+                      disabled={submitting || uploading}
                       onClick={() => handleDecision('modified')}
                     >
                       <Sliders size={15} />
@@ -600,7 +879,7 @@ export default function KalaaHqApp() {
                     <div className="hq-action-grid">
                       <button
                         className="btn btn-outline btn-sm"
-                        disabled={submitting}
+                        disabled={submitting || uploading}
                         onClick={() => handleDecision('asked_dept')}
                       >
                         <MessageSquare size={13} />
@@ -608,7 +887,7 @@ export default function KalaaHqApp() {
                       </button>
                       <button
                         className="btn btn-danger btn-sm"
-                        disabled={submitting}
+                        disabled={submitting || uploading}
                         onClick={() => handleDecision('rejected')}
                       >
                         <XCircle size={13} />
@@ -618,30 +897,43 @@ export default function KalaaHqApp() {
                   </div>
 
                   {selectedDecision.status !== 'pending' && (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      onClick={() => handleReopen(selectedDecision.id)}
-                    >
+                    <button className="btn btn-outline btn-sm" onClick={() => handleReopen(selectedDecision.id)}>
                       <RotateCcw size={13} />
                       Reopen Decision
                     </button>
                   )}
 
-                  {dispatchPrompt && (
+                  {launchedConvId && (
+                    <div className="hq-dispatch-box">
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#16A34A' }}>
+                        LIVE DEPARTMENT AGENT LAUNCHED
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)' }}>
+                        Check your Antigravity Conversations list — a dedicated department thread is now executing your ruling!
+                      </div>
+                    </div>
+                  )}
+
+                  {dispatchPrompt && !launchedConvId && (
                     <div className="hq-dispatch-box">
                       <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--kalaa-sage)' }}>
-                        READY FOR /teamwork EXECUTION
+                        SAVED TO KALAA HQ — READY TO EXECUTE
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--kalaa-text-muted)' }}>
+                        {canMessage
+                          ? 'Already sent to your active chat — or start a fresh thread:'
+                          : 'Copy below (or simply type "Execute my Kalaa HQ decisions" in any chat):'}
                       </div>
                       <pre className="hq-dispatch-pre">{dispatchPrompt}</pre>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button className="btn btn-outline btn-sm" onClick={() => copyPrompt(dispatchPrompt)}>
                           {copied ? <Check size={12} /> : <Copy size={12} />}
-                          {copied ? 'Copied' : 'Copy /teamwork'}
+                          {copied ? 'Copied' : 'Copy Command'}
                         </button>
                         {canMessage && (
-                          <button className="btn btn-primary btn-sm" onClick={() => sendToAgent(dispatchPrompt, false)}>
+                          <button className="btn btn-primary btn-sm" onClick={() => sendToAgent(dispatchPrompt, true)}>
                             <Send size={12} />
-                            Dispatch Now
+                            New Dept Thread
                           </button>
                         )}
                       </div>
@@ -664,6 +956,7 @@ export default function KalaaHqApp() {
                 className="btn btn-primary btn-sm"
                 onClick={() => {
                   setDirDept('all');
+                  setDirAttachments([]);
                   setDirectiveModal(true);
                 }}
               >
@@ -716,11 +1009,12 @@ export default function KalaaHqApp() {
                         className="btn btn-outline btn-sm"
                         onClick={() => {
                           setDirDept(dept.id);
+                          setDirAttachments([]);
                           setDirectiveModal(true);
                         }}
                       >
                         <Send size={12} />
-                        Issue Directive
+                        Message Dept
                       </button>
                     </div>
                   </div>
@@ -754,6 +1048,16 @@ export default function KalaaHqApp() {
                         CEO Note: {entry.ceo_note}
                       </div>
                     )}
+                    {entry.attachments?.length > 0 && (
+                      <div className="hq-attach-chips" style={{ marginTop: 6 }}>
+                        {entry.attachments.map((att) => (
+                          <span key={att.path} className="hq-attach-chip">
+                            <Paperclip size={11} />
+                            {att.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -762,7 +1066,7 @@ export default function KalaaHqApp() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div className="hq-stage-card">
                 <h3 className="hq-section-title">
-                  <Archive size={14} /> Approved Company Assets Vault (Single Source of Truth)
+                  <Archive size={14} /> Approved Company Assets Vault
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {APPROVED_VAULT.map((item) => (
@@ -795,6 +1099,16 @@ export default function KalaaHqApp() {
                         </div>
                         <div style={{ fontWeight: 700, fontSize: 13 }}>{d.title}</div>
                         <div style={{ fontSize: 12, color: 'var(--kalaa-text-muted)' }}>{d.instructions}</div>
+                        {d.attachments?.length > 0 && (
+                          <div className="hq-attach-chips" style={{ marginTop: 6 }}>
+                            {d.attachments.map((att) => (
+                              <span key={att.path} className="hq-attach-chip">
+                                <Paperclip size={11} />
+                                {att.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -805,7 +1119,7 @@ export default function KalaaHqApp() {
         )}
       </main>
 
-      {/* New Directive Modal */}
+      {/* New Directive Modal (with Image & File Attachments + Ctrl+V Paste!) */}
       {directiveModal && (
         <div className="hq-modal-backdrop" onClick={() => setDirectiveModal(false)}>
           <form className="hq-modal-card" onClick={(e) => e.stopPropagation()} onSubmit={handleCreateDirective}>
@@ -823,30 +1137,83 @@ export default function KalaaHqApp() {
               <label style={{ fontSize: 11.5, fontWeight: 700, display: 'block', marginBottom: 4 }}>Directive Title</label>
               <input
                 className="hq-input"
-                placeholder="e.g., Prepare Customer #1 delivery checklist & Riyadh delivery route"
+                placeholder="e.g., Redesign bottle labels with this sketch"
                 value={dirTitle}
                 onChange={(e) => setDirTitle(e.target.value)}
                 required
               />
             </div>
             <div>
-              <label style={{ fontSize: 11.5, fontWeight: 700, display: 'block', marginBottom: 4 }}>Executive Instructions</label>
+              <label style={{ fontSize: 11.5, fontWeight: 700, display: 'block', marginBottom: 4 }}>
+                Instructions (Paste Ctrl+V images directly here)
+              </label>
               <textarea
                 className="hq-textarea"
                 rows={4}
-                placeholder="Write your strategic intent, constraints, budget, or deadline..."
+                placeholder="Write your instructions, budget, or deadline..."
                 value={dirBody}
                 onChange={(e) => setDirBody(e.target.value)}
+                onPaste={(e) => handlePasteFiles(e, setDirAttachments)}
                 required
               />
+            </div>
+            <div className="hq-attach-zone">
+              <input
+                ref={dirFileRef}
+                type="file"
+                multiple
+                accept="image/*,.pdf,.stl,.csv,.xlsx,.txt,.md,.doc,.docx"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  uploadFiles(e.target.files, setDirAttachments);
+                  e.target.value = '';
+                }}
+              />
+              <div className="hq-attach-row">
+                <span>Attach reference photos, quotes, PDFs, or STLs</span>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => dirFileRef.current?.click()}
+                >
+                  <Paperclip size={12} />
+                  Attach Image / File
+                </button>
+              </div>
+              {dirAttachments.length > 0 && (
+                <div className="hq-attach-chips">
+                  {dirAttachments.map((att, idx) => (
+                    <div key={att.path} className="hq-attach-chip">
+                      {att.is_image && previews[att.path] ? (
+                        <img
+                          src={previews[att.path]}
+                          alt={att.name}
+                          className="hq-attach-thumb"
+                          onClick={() => setLightboxSrc(previews[att.path])}
+                        />
+                      ) : (
+                        <FileText size={12} />
+                      )}
+                      <span>{att.name}</span>
+                      <button
+                        type="button"
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, color: 'var(--kalaa-text-muted)' }}
+                        onClick={() => setDirAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setDirectiveModal(false)}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={submitting || uploading}>
                 <Send size={13} />
-                {canMessage ? 'Log & Dispatch to Chat' : 'Log & Copy /teamwork Prompt'}
+                {canAutoDispatch || canMessage ? 'Send to Department Now' : 'Save & Copy Command'}
               </button>
             </div>
           </form>

@@ -9,7 +9,6 @@ import { z } from 'zod';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_URI = 'ui://kalaa-hq/app.html';
 
-// Parse CLI args (--repo_dir=... --data_dir=... --app_html=...)
 const argMap = Object.fromEntries(
   process.argv.slice(2).map((a) => {
     const idx = a.indexOf('=');
@@ -19,7 +18,9 @@ const argMap = Object.fromEntries(
 );
 
 const REPO_DIR = argMap.repo_dir || process.env.KALAA_REPO_DIR || 'd:/Github/Hydromonitor';
+const PROJECT_ID = argMap.project_id || process.env.ANTIGRAVITY_PROJECT_ID || '41f13c67-e91c-49ac-b3ab-a8a285f2071d';
 const STATE_PATH = path.join(REPO_DIR, 'company', 'hq_state.json');
+const ATTACH_DIR = path.join(REPO_DIR, 'company', 'attachments');
 const APP_HTML_PATH =
   argMap.app_html ||
   process.env.KALAA_HQ_APP_HTML ||
@@ -27,6 +28,7 @@ const APP_HTML_PATH =
 
 function ensureState() {
   fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  fs.mkdirSync(ATTACH_DIR, { recursive: true });
   if (!fs.existsSync(STATE_PATH)) {
     const fallback = {
       company: { name: 'Kalaa | كلأ', domain: 'kalaa.sa', phase: 'Batch 1', whatsapp: '+966 50 778 9789', kpis: {} },
@@ -37,7 +39,13 @@ function ensureState() {
     };
     fs.writeFileSync(STATE_PATH, JSON.stringify(fallback, null, 2), 'utf8');
   }
-  return JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+  const st = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+  if (!Array.isArray(st.directives)) st.directives = [];
+  if (!Array.isArray(st.ledger)) st.ledger = [];
+  for (const d of st.decisions || []) {
+    if (!Array.isArray(d.thread)) d.thread = [];
+  }
+  return st;
 }
 
 function saveState(state) {
@@ -45,15 +53,48 @@ function saveState(state) {
   fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2), 'utf8');
 }
 
-function buildDispatchPrompt(decision, action, chosenOption, ceoNote) {
+function hasConversationApi() {
+  return Boolean(process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_CSRF_TOKEN);
+}
+
+async function callConversationApi(method, body) {
+  if (!hasConversationApi()) return { ok: false, reason: 'no_env' };
+  const addr = process.env.ANTIGRAVITY_LS_ADDRESS;
+  try {
+    const res = await fetch(`http://${addr}/product.v1.ConversationService/${method}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Connect-Protocol-Version': '1',
+        'x-antigravity-csrf-token': process.env.ANTIGRAVITY_CSRF_TOKEN,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return { ok: false, status: res.status, text: await res.text() };
+    return { ok: true, data: await res.json() };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e) };
+  }
+}
+
+function buildDispatchPrompt(decision, action, chosenOption, ceoNote, attachments = []) {
   const deptName = decision.department.replace(/_/g, ' ');
+  const absRoot = REPO_DIR.replace(/\\/g, '/').replace(/\/$/, '');
+  const attachLines =
+    attachments.length > 0
+      ? [
+          'CEO Attached Files/Images (inspect with read_file):',
+          ...attachments.map((a) => `- ${a.name}: ${absRoot}/${a.path}`),
+        ]
+      : [];
   return [
-    `/teamwork CEO Decision Recorded in Kalaa HQ (${decision.id})`,
+    `CEO Ruling from Kalaa HQ (${decision.id})`,
     `Decision: ${decision.title}`,
     `Department: ${deptName}`,
-    `CEO Ruling: ${action.toUpperCase()}${chosenOption ? ` — Selected Option: "${chosenOption}"` : ''}`,
-    ceoNote ? `CEO Note: ${ceoNote}` : null,
-    `Next Step: Execute this ruling immediately, update Kalaa HQ department status via update_department, and post any follow-up approvals via propose_decision.`,
+    `Ruling: ${action.toUpperCase()}${chosenOption ? ` — Selected Option: "${chosenOption}"` : ''}`,
+    ceoNote ? `CEO Message: ${ceoNote}` : null,
+    ...attachLines,
+    `Instructions: Act on this CEO ruling immediately, inspect any attached images/files, update Kalaa HQ via update_department, and submit any follow-up approval via propose_decision.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -83,47 +124,37 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '1.0.0' },
+  { name: 'kalaa-hq', version: '1.2.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
-// 1. Register Single-File MCP App UI Resource
+// 1. UI Resource
 server.registerResource(
   'Kalaa CEO HQ App',
   APP_URI,
   {
-    description: 'Kalaa (كلأ) Executive Command Center — Full-page CEO Decision Queue, Departments & Approved Assets',
+    description: 'Kalaa (كلأ) Executive Command Center — CEO Decision Queue, File/Image Attachments & 6 Department Rooms',
     mimeType: 'text/html;profile=mcp-app',
-    _meta: {
-      ui: { prefersBorder: false },
-    },
+    _meta: { ui: { prefersBorder: false } },
   },
   async () => {
     const html = fs.existsSync(APP_HTML_PATH)
       ? fs.readFileSync(APP_HTML_PATH, 'utf8')
-      : '<!doctype html><html><body style="font-family:sans-serif;padding:24px"><h2>Kalaa CEO HQ UI not built yet</h2><p>Run npm run build:ui in software/kalaa-hq</p></body></html>';
-    return {
-      contents: [
-        {
-          uri: APP_URI,
-          mimeType: 'text/html;profile=mcp-app',
-          text: html,
-        },
-      ],
-    };
+      : '<!doctype html><html><body style="font-family:sans-serif;padding:24px"><h2>Kalaa CEO HQ UI not built yet</h2></body></html>';
+    return { contents: [{ uri: APP_URI, mimeType: 'text/html;profile=mcp-app', text: html }] };
   }
 );
 
-// 2. Entrypoint Tool: Open Kalaa CEO HQ (Full-Page Sidebar + Side Pane "+" Menu!)
+// 2. Entrypoint Tool (Full-page Sidebar + Side Pane "+")
 server.registerTool(
   'open_kalaa_hq',
   {
     title: 'Kalaa CEO HQ',
     description:
-      'Open the Kalaa (كلأ) CEO Command Center — Executive Decision Queue (Approve / Modify / Reject with agent debate & visual previews), 6 Departments overview, and Approved Assets vault.',
+      'Open Kalaa (كلأ) CEO HQ — Executive Decision Queue (Approve / Modify / Reject with image/file attachments & department debate), 6 Departments, and Decision Ledger.',
     inputSchema: {
-      tab: z.enum(['decisions', 'departments', 'vault']).optional().describe('Initial view tab'),
-      decision_id: z.string().optional().describe('Optional decision ID to focus immediately'),
+      tab: z.enum(['decisions', 'departments', 'vault']).optional(),
+      decision_id: z.string().optional(),
     },
     _meta: {
       ui: { resourceUri: APP_URI },
@@ -138,9 +169,13 @@ server.registerTool(
   async (args = {}) => {
     const state = ensureState();
     const pending = state.decisions.filter((d) => d.status === 'pending');
-    const summaryText = `Kalaa CEO HQ opened (${pending.length} pending executive decisions across ${state.departments.length} departments).`;
     return {
-      content: [{ type: 'text', text: summaryText }],
+      content: [
+        {
+          type: 'text',
+          text: `Kalaa CEO HQ opened (${pending.length} pending decisions across ${state.departments.length} departments).`,
+        },
+      ],
       structuredContent: {
         initialTab: args.tab || 'decisions',
         focusDecisionId: args.decision_id || pending[0]?.id || null,
@@ -151,13 +186,12 @@ server.registerTool(
   }
 );
 
-// 3. Model-Callable Tool: Departments submit Decision Cards to the CEO Queue!
+// 3. Model-Callable: Propose Decision
 server.registerTool(
   'propose_decision',
   {
     title: 'Propose CEO Decision Card',
-    description:
-      'Submit a structured executive decision card from a Kalaa department into the CEO Decision Queue (with SAR impact, multi-agent debate, options, and optional visual preview paths).',
+    description: 'Submit a structured executive decision card from a Kalaa department into the CEO Decision Queue.',
     inputSchema: {
       title: z.string().min(3),
       department: z.enum([
@@ -174,29 +208,16 @@ server.registerTool(
       recommendation: z.string(),
       options: z.array(z.string()).min(2).max(5),
       agent_debate: z
-        .array(
-          z.object({
-            role: z.string(),
-            stance: z.string(),
-            argument: z.string(),
-          })
-        )
+        .array(z.object({ role: z.string(), stance: z.string(), argument: z.string() }))
         .default([]),
-      preview_images: z
-        .array(z.object({ label: z.string(), path: z.string() }))
-        .default([]),
+      preview_images: z.array(z.object({ label: z.string(), path: z.string() })).default([]),
       artifacts: z.array(z.string()).default([]),
     },
   },
   async (args) => {
     const state = ensureState();
     const id = `dec-${String(state.decisions.length + 1).padStart(3, '0')}`;
-    const card = {
-      id,
-      ...args,
-      status: 'pending',
-      created_at: new Date().toISOString(),
-    };
+    const card = { id, ...args, status: 'pending', thread: [], created_at: new Date().toISOString() };
     state.decisions.unshift(card);
     const dept = state.departments.find((d) => d.id === args.department);
     if (dept) {
@@ -205,18 +226,13 @@ server.registerTool(
     }
     saveState(state);
     return {
-      content: [
-        {
-          type: 'text',
-          text: `Decision card ${id} ("${args.title}") queued for CEO review in Kalaa CEO HQ.`,
-        },
-      ],
+      content: [{ type: 'text', text: `Decision card ${id} ("${args.title}") queued for CEO review in Kalaa CEO HQ.` }],
       structuredContent: { id, status: 'pending' },
     };
   }
 );
 
-// 4. Model-Callable Tool: Departments update their live status card
+// 4. Model-Callable: Update Department
 server.registerTool(
   'update_department',
   {
@@ -241,9 +257,7 @@ server.registerTool(
   async (args) => {
     const state = ensureState();
     const dept = state.departments.find((d) => d.id === args.department);
-    if (!dept) {
-      return { content: [{ type: 'text', text: `Unknown department: ${args.department}` }], isError: true };
-    }
+    if (!dept) return { content: [{ type: 'text', text: `Unknown department: ${args.department}` }], isError: true };
     if (args.status) dept.status = args.status;
     if (args.health) dept.health = args.health;
     if (args.headline) dept.headline = args.headline;
@@ -258,15 +272,13 @@ server.registerTool(
   }
 );
 
-// 5. Model-Callable Tool: Agents read recent CEO rulings & directives!
+// 5. Model-Callable: Read CEO Decisions, Attachments & Open Directives
 server.registerTool(
   'get_ceo_decisions',
   {
-    title: 'Read CEO Decisions & Directives',
-    description: 'Fetch the latest CEO approvals, modifications, rejections, and open CEO directives from Kalaa HQ.',
-    inputSchema: {
-      limit: z.number().int().min(1).max(50).default(10),
-    },
+    title: 'Read CEO Decisions, Attachments & Directives',
+    description: 'Fetch latest CEO approvals, modifications, rejections, attached files/images, and open directives from Kalaa HQ.',
+    inputSchema: { limit: z.number().int().min(1).max(50).default(10) },
   },
   async ({ limit = 10 }) => {
     const state = ensureState();
@@ -276,32 +288,26 @@ server.registerTool(
       title: d.title,
       department: d.department,
       urgency: d.urgency,
+      recent_thread: (d.thread || []).slice(-3),
     }));
     const openDirectives = (state.directives || []).filter((d) => d.status !== 'done').slice(0, limit);
     return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({ pendingDecisions, recentLedger, openDirectives }, null, 2),
-        },
-      ],
+      content: [{ type: 'text', text: JSON.stringify({ pendingDecisions, recentLedger, openDirectives }, null, 2) }],
       structuredContent: { pendingDecisions, recentLedger, openDirectives },
     };
   }
 );
 
 // ============================================================================
-// APP-ONLY TOOLS (visibility: ["app"]) — Called directly by the Full-Page GUI!
+// APP-ONLY TOOLS (visibility: ["app"])
 // ============================================================================
 
 server.registerTool(
   'app_get_state',
   {
     title: 'App: Load Full CEO HQ State',
-    description: 'Loads full company state, decisions, departments, ledger, directives, and optional live ESP32 desk status.',
-    inputSchema: {
-      include_live_esp: z.boolean().optional(),
-    },
+    description: 'Loads full state, whether direct ConversationService auto-dispatch is available, and optional desk ESP32 status.',
+    inputSchema: { include_live_esp: z.boolean().optional() },
     _meta: { ui: { visibility: ['app'] } },
   },
   async ({ include_live_esp = false } = {}) => {
@@ -312,7 +318,47 @@ server.registerTool(
       structuredContent: {
         state,
         repoDir: REPO_DIR,
+        canAutoDispatch: hasConversationApi(),
         esp,
+      },
+    };
+  }
+);
+
+server.registerTool(
+  'app_upload_attachment',
+  {
+    title: 'App: Upload CEO Image or File Attachment',
+    description: 'Saves a base64 image or file attachment from the CEO into company/attachments/ so department agents can inspect it.',
+    inputSchema: {
+      filename: z.string().min(1),
+      mime_type: z.string().default('application/octet-stream'),
+      base64_data: z.string().min(1),
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async ({ filename, mime_type, base64_data }) => {
+    fs.mkdirSync(ATTACH_DIR, { recursive: true });
+    const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+    const stamped = `${Date.now()}_${safeName}`;
+    const fullPath = path.join(ATTACH_DIR, stamped);
+    const buf = Buffer.from(base64_data, 'base64');
+    if (buf.length > 6 * 1024 * 1024) {
+      return { content: [{ type: 'text', text: 'File exceeds 6 MB limit' }], isError: true };
+    }
+    fs.writeFileSync(fullPath, buf);
+    const relPath = `company/attachments/${stamped}`;
+    const isImage = mime_type.startsWith('image/');
+    return {
+      content: [{ type: 'text', text: `Saved ${relPath}` }],
+      structuredContent: {
+        attachment: {
+          name: filename,
+          path: relPath,
+          mime_type,
+          size: buf.length,
+          is_image: isImage,
+        },
       },
     };
   }
@@ -321,11 +367,9 @@ server.registerTool(
 server.registerTool(
   'app_get_preview',
   {
-    title: 'App: Load Local Visual Preview as Data URL',
-    description: 'Reads a workspace image safely and returns a base64 data URI for inline CSP-safe preview inside the MCP App.',
-    inputSchema: {
-      relative_path: z.string(),
-    },
+    title: 'App: Load Local Image Preview as Data URL',
+    description: 'Reads a workspace image safely and returns a base64 data URI for inline CSP-safe preview.',
+    inputSchema: { relative_path: z.string() },
     _meta: { ui: { visibility: ['app'] } },
   },
   async ({ relative_path }) => {
@@ -335,15 +379,12 @@ server.registerTool(
       return { content: [{ type: 'text', text: 'Preview not found' }], structuredContent: { found: false } };
     }
     const ext = path.extname(resolved).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.svg' ? 'image/svg+xml' : 'image/jpeg';
+    const mime =
+      ext === '.png' ? 'image/png' : ext === '.svg' ? 'image/svg+xml' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
     const b64 = fs.readFileSync(resolved).toString('base64');
     return {
       content: [{ type: 'text', text: 'ok' }],
-      structuredContent: {
-        found: true,
-        dataUrl: `data:${mime};base64,${b64}`,
-        bytes: b64.length,
-      },
+      structuredContent: { found: true, dataUrl: `data:${mime};base64,${b64}`, bytes: b64.length },
     };
   }
 );
@@ -351,27 +392,47 @@ server.registerTool(
 server.registerTool(
   'app_decide',
   {
-    title: 'App: Record CEO Decision',
-    description: 'Records CEO Approve / Modify / Reject / Ask Department ruling into persistent hq_state.json and ledger.',
+    title: 'App: Record CEO Decision & Auto-Dispatch Agent',
+    description: 'Saves CEO ruling + any attached images/files to hq_state.json, appends to decision thread & ledger, and auto-launches an Antigravity department conversation if supported.',
     inputSchema: {
       decision_id: z.string(),
       action: z.enum(['approved', 'modified', 'rejected', 'asked_dept']),
       chosen_option: z.string().optional(),
       ceo_note: z.string().optional(),
+      attachments: z
+        .array(
+          z.object({
+            name: z.string(),
+            path: z.string(),
+            mime_type: z.string().optional(),
+            is_image: z.boolean().optional(),
+          })
+        )
+        .default([]),
+      auto_launch_agent: z.boolean().default(true),
     },
     _meta: { ui: { visibility: ['app'] } },
   },
-  async ({ decision_id, action, chosen_option = '', ceo_note = '' }) => {
+  async ({ decision_id, action, chosen_option = '', ceo_note = '', attachments = [], auto_launch_agent = true }) => {
     const state = ensureState();
     const dec = state.decisions.find((d) => d.id === decision_id);
-    if (!dec) {
-      return { content: [{ type: 'text', text: 'Decision not found' }], isError: true };
-    }
+    if (!dec) return { content: [{ type: 'text', text: 'Decision not found' }], isError: true };
+
     const now = new Date().toISOString();
     dec.status = action === 'asked_dept' ? 'pending' : action;
     dec.decided_at = now;
     dec.chosen_option = chosen_option;
     dec.ceo_note = ceo_note;
+    if (!Array.isArray(dec.thread)) dec.thread = [];
+    dec.thread.push({
+      id: `msg-${Date.now()}`,
+      sender: 'CEO',
+      action,
+      chosen_option,
+      text: ceo_note || `${action.toUpperCase()}${chosen_option ? `: ${chosen_option}` : ''}`,
+      attachments,
+      timestamp: now,
+    });
 
     const entry = {
       id: `led-${String(state.ledger.length + 1).padStart(3, '0')}`,
@@ -381,11 +442,11 @@ server.registerTool(
       action,
       chosen_option,
       ceo_note,
+      attachments,
       decided_at: now,
     };
     state.ledger.unshift(entry);
 
-    // Update department status if no more pending decisions remain for it
     const dept = state.departments.find((d) => d.id === dec.department);
     if (dept) {
       const stillPending = state.decisions.some((d) => d.department === dept.id && d.status === 'pending');
@@ -393,11 +454,29 @@ server.registerTool(
       dept.updated_at = now;
     }
 
+    const dispatchPrompt = buildDispatchPrompt(dec, action, chosen_option, ceo_note, attachments);
+    let launchedConversation = null;
+    if (auto_launch_agent && hasConversationApi()) {
+      const created = await callConversationApi('CreateConversation', {
+        projectId: PROJECT_ID,
+        title: `[${dec.department}] ${action.toUpperCase()}: ${dec.title.slice(0, 48)}`,
+        model: 'pro',
+        tags: ['kalaa-hq', dec.department],
+        prompt: [{ text: dispatchPrompt }],
+      });
+      if (created.ok && created.data?.conversation?.id) {
+        launchedConversation = {
+          id: created.data.conversation.id,
+          title: created.data.conversation.annotations?.title || dec.title,
+        };
+        entry.conversation_id = launchedConversation.id;
+      }
+    }
+
     saveState(state);
-    const dispatchPrompt = buildDispatchPrompt(dec, action, chosen_option, ceo_note);
     return {
       content: [{ type: 'text', text: `Recorded ${action} for ${decision_id}` }],
-      structuredContent: { state, entry, dispatchPrompt },
+      structuredContent: { state, entry, dispatchPrompt, launchedConversation },
     };
   }
 );
@@ -405,37 +484,73 @@ server.registerTool(
 server.registerTool(
   'app_create_directive',
   {
-    title: 'App: Create CEO Strategic Directive',
-    description: 'Creates a new CEO strategic directive addressed to one department or all departments (/teamwork).',
+    title: 'App: Create CEO Strategic Directive (with Attachments)',
+    description: 'Creates a new CEO strategic directive with optional attached images/files and auto-launches a department conversation if supported.',
     inputSchema: {
       department: z.string(),
       title: z.string().min(2),
       instructions: z.string().min(2),
       priority: z.enum(['high', 'medium', 'low']).default('high'),
+      attachments: z
+        .array(
+          z.object({
+            name: z.string(),
+            path: z.string(),
+            mime_type: z.string().optional(),
+            is_image: z.boolean().optional(),
+          })
+        )
+        .default([]),
     },
     _meta: { ui: { visibility: ['app'] } },
   },
-  async ({ department, title, instructions, priority = 'high' }) => {
+  async ({ department, title, instructions, priority = 'high', attachments = [] }) => {
     const state = ensureState();
-    if (!Array.isArray(state.directives)) state.directives = [];
+    const absRoot = REPO_DIR.replace(/\\/g, '/').replace(/\/$/, '');
     const dir = {
       id: `dir-${String(state.directives.length + 1).padStart(3, '0')}`,
       department,
       title,
       instructions,
       priority,
+      attachments,
       status: 'open',
       created_at: new Date().toISOString(),
     };
     state.directives.unshift(dir);
-    saveState(state);
-    const dispatchPrompt =
+
+    const attachLines =
+      attachments.length > 0
+        ? ['CEO Attached Files/Images (inspect with read_file):', ...attachments.map((a) => `- ${a.name}: ${absRoot}/${a.path}`)]
+        : [];
+    const dispatchPrompt = [
       department === 'all'
-        ? `/teamwork CEO Strategic Directive (${dir.id}): ${title}\n${instructions}\nCoordinate across relevant Kalaa departments and post structured Decision Cards back to Kalaa CEO HQ.`
-        : `/teamwork [${department}] CEO Directive (${dir.id}): ${title}\n${instructions}\nUpdate department status and submit any approval needed via propose_decision in Kalaa CEO HQ.`;
+        ? `CEO Strategic Directive (${dir.id}) for ALL Kalaa Departments: ${title}`
+        : `CEO Directive (${dir.id}) for [${department}]: ${title}`,
+      instructions,
+      ...attachLines,
+      'Execute this directive, inspect any attached images/files, update Kalaa HQ via update_department, and submit any approval needed via propose_decision.',
+    ].join('\n');
+
+    let launchedConversation = null;
+    if (hasConversationApi()) {
+      const created = await callConversationApi('CreateConversation', {
+        projectId: PROJECT_ID,
+        title: `[CEO → ${department}] ${title.slice(0, 50)}`,
+        model: 'pro',
+        tags: ['kalaa-hq', department],
+        prompt: [{ text: dispatchPrompt }],
+      });
+      if (created.ok && created.data?.conversation?.id) {
+        launchedConversation = { id: created.data.conversation.id };
+        dir.conversation_id = launchedConversation.id;
+      }
+    }
+
+    saveState(state);
     return {
       content: [{ type: 'text', text: `Created directive ${dir.id}` }],
-      structuredContent: { state, directive: dir, dispatchPrompt },
+      structuredContent: { state, directive: dir, dispatchPrompt, launchedConversation },
     };
   }
 );

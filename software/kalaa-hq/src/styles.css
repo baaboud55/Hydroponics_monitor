@@ -641,11 +641,116 @@ html, body, #root {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 
+/* Attachment Dropzone & Chips */
+.hq-attach-zone {
+  border: 1.5px dashed var(--kalaa-border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: var(--kalaa-surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.hq-attach-zone.dragging {
+  border-color: var(--kalaa-sage);
+  background: var(--kalaa-sage-soft);
+}
+
+.hq-attach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--kalaa-text-muted);
+}
+
+.hq-attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hq-attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--kalaa-surface);
+  border: 1px solid var(--kalaa-border);
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.hq-attach-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.hq-guide-banner {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  background: var(--kalaa-sage-soft);
+  border-bottom: 1px solid rgba(45, 106, 79, 0.25);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.hq-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hq-guide-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--kalaa-forest);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.hq-thread-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hq-thread-msg {
+  background: var(--kalaa-surface-soft);
+  border: 1px solid var(--kalaa-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 @media (max-width: 1020px) {
   .hq-triage-layout {
     grid-template-columns: 240px minmax(0, 1fr) 260px;
   }
   .hq-kpi-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hq-guide-banner {
+    grid-template-columns: 1fr;
   }
 }
