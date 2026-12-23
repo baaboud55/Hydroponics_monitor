@@ -1,0 +1,258 @@
+{
+  "company": {
+    "name": "Kalaa | كلأ",
+    "domain": "kalaa.sa",
+    "phase": "Batch 1 — Customer #1 Delivery Sprint",
+    "whatsapp": "+966 50 778 9789",
+    "kpis": {
+      "batch1_units_total": 5,
+      "batch1_units_printed": 0,
+      "batch1_units_sold": 1,
+      "target_unit_price_sar": 1499,
+      "batch1_cogs_sar": 1095,
+      "batch2_target_cogs_sar": 498,
+      "monthly_sub_sar": 169,
+      "refill_margin_pct": 85
+    }
+  },
+  "departments": [
+    {
+      "id": "industrial_design",
+      "name": "Industrial Design & CAD",
+      "lead": "Principal ID Director & Mech CAD",
+      "status": "awaiting_ceo",
+      "health": "green",
+      "headline": "Monolith v6.1 (-38% weight, green كلأ + kalaa.sa inlay, 0-hole glow) ready for Customer #1 print",
+      "latest_deliverable": "hardware/enclosure/batch1_monolith/ (8 verified STLs, 0.0000 mm³ CSG, 0 supports)",
+      "blockers": "Awaiting CEO sign-off to start 18h PETG print run for Customer #1",
+      "updated_at": "2026-12-23T20:15:00+03:00"
+    },
+    {
+      "id": "hardware_firmware",
+      "name": "Hardware & Firmware",
+      "lead": "Embedded Firmware Lead",
+      "status": "shipped",
+      "health": "green",
+      "headline": "Firmware v2.1.0 live on desk ESP32 (bottle fuel gauge, pump cycle, kalaa.sa OTA + GitHub fallback)",
+      "latest_deliverable": "firmware/ v2.1.0 live at http://192.168.100.102 (983,040 B LittleFS verified)",
+      "blockers": "Rev 2 PCB intentionally paused until >=3 Batch 1 units run 30 days in field",
+      "updated_at": "2026-12-22T18:00:00+03:00"
+    },
+    {
+      "id": "agronomy_chemistry",
+      "name": "Agronomy & Chemistry",
+      "lead": "Chief Hydroponic Agronomist",
+      "status": "awaiting_ceo",
+      "health": "green",
+      "headline": "100x A+B & 12.5% H3PO4 recipes locked (3.52–3.70 SAR/bottle); 3-pump Batch 1 confirmed, 4+ pumps rejected",
+      "latest_deliverable": "docs/kalaa_agronomy_and_nutrients.md (8 KSA crops, pod SOP, 2-pump Lite roadmap)",
+      "blockers": "CEO selection of Option 1B (Quick-Mix) vs Option 1A (Raw Salts) for first Riyadh agri buy",
+      "updated_at": "2026-12-23T20:10:00+03:00"
+    },
+    {
+      "id": "supply_chain_finance",
+      "name": "Supply Chain & Finance",
+      "lead": "VP Procurement & Finance",
+      "status": "active",
+      "health": "amber",
+      "headline": "Riyadh/Al-Kharj local sourcing mapped (Salam St, Al-Sulay HDPE, Al-Munif UPVC); Batch 2 COGS <500 SAR",
+      "latest_deliverable": "docs/kalaa_supply_chain_and_sourcing.md + 14-day procurement checklist",
+      "blockers": "Need purchase authorization for Customer #1 nutrient sacks, magnets (8x 6x3mm/unit) & HDPE cartridges",
+      "updated_at": "2026-12-23T00:05:00+03:00"
+    },
+    {
+      "id": "growth_sales",
+      "name": "Growth, Brand & Sales",
+      "lead": "VP Growth & Brand",
+      "status": "awaiting_ceo",
+      "health": "green",
+      "headline": "Customer #1 lined up; bilingual landing page, A4 AR/EN brochure & Pilot Agreement ready",
+      "latest_deliverable": "docs/index.html, docs/kalaa_brochure.html, docs/kalaa_pilot_agreement.md",
+      "blockers": "Confirm Founding Customer #1 pricing tier (1,499 SAR vs pilot discount) & Harvest Club sub offer",
+      "updated_at": "2026-12-22T15:00:00+03:00"
+    },
+    {
+      "id": "fleet_ops",
+      "name": "Cloud Fleet & Operations",
+      "lead": "Cloud & OTA Engineer",
+      "status": "awaiting_ceo",
+      "health": "amber",
+      "headline": "FastAPI Multi-Device Fleet Hub + Canary OTA + /admin UI built & tested locally",
+      "latest_deliverable": "software/backend/ (main.py, fleet_ui.html, Dockerfile, Caddyfile, fly.toml)",
+      "blockers": "Needs live deployment to https://api.kalaa.sa before delivering unit outside founder Wi-Fi",
+      "updated_at": "2026-12-22T16:00:00+03:00"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "dec-001",
+      "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
+      "department": "industrial_design",
+      "urgency": "high",
+      "status": "pending",
+      "sar_impact": "~42 SAR filament / unit (-38% vs v5)",
+      "created_at": "2026-12-23T20:15:00+03:00",
+      "summary": "Monolith v6.1 (204x381x78 mm) combines zero vertical front seams, full-width R16 Mac Mini wrap-around refill cover, 0.60 mm zero-opening hidden LED glow, and the official Arabic كلأ + kalaa.sa 0.85 mm green-filament inlay. Total PETG volume dropped from 1,043 cm³ to 647 cm³ (~650-699 g printed — nearly 2 units per 1 kg spool). All 9 solid shell pairs verified at 0.0000 mm³ CSG collision with 0 supports.",
+      "recommendation": "Approve immediately and start printing the 7 white PETG parts + 1 Wood-PLA oak ring + 1 forest-green logo inlay for Customer #1.",
+      "agent_debate": [
+        {
+          "role": "Principal ID Director",
+          "stance": "Approve",
+          "argument": "Eliminates all picture-frame front seams, moves PCB servicing behind the wall, and hides the LED behind a 0.60 mm porcelain diffuser. Customer-ready luxury finish."
+        },
+        {
+          "role": "Mechanical CAD Engineer",
+          "stance": "Approve",
+          "argument": "2.0 mm 5-perimeter PETG walls retain full rigidity while cutting 38% mass. 2x built-in alignment pins + 2x flat M4x20 bolts + 4x snap dimples verified at 0.0000 mm³ interference."
+        },
+        {
+          "role": "Finance & Procurement",
+          "stance": "Approve",
+          "argument": "Drops enclosure filament cost from ~68 SAR to ~42 SAR/unit and saves ~10 hours print time per unit."
+        }
+      ],
+      "options": [
+        "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+        "Modify Wall / Logo Dimensions Before Printing",
+        "Hold for Physical 2-Hour Fit Test Coupon First"
+      ],
+      "preview_images": [
+        {
+          "label": "Monolith v6.1 — Verified 3D STL CAD Sheet (Green كلأ + kalaa.sa Inlay)",
+          "path": "company/previews/monolith_v61_stl_sheet.png"
+        },
+        {
+          "label": "Studio Product Render — Closed vs Pull-Off Wrap Cover",
+          "path": "company/previews/monolith_luxury_render.jpg"
+        }
+      ],
+      "artifacts": [
+        "hardware/enclosure/batch1_monolith/kalaa_m1_upper_monolith_shell.stl",
+        "hardware/enclosure/batch1_monolith/kalaa_m1_logo_inlay_green.stl",
+        "docs/kalaa_batch1_print_and_assembly_guide.md"
+      ]
+    },
+    {
+      "id": "dec-002",
+      "title": "Authorize Batch 1 Nutrient Purchase (Option 1B Quick-Mix) & Lock 3-Pump Spec",
+      "department": "agronomy_chemistry",
+      "urgency": "high",
+      "status": "pending",
+      "sar_impact": "~850 SAR initial 25 kg stock (makes 150+ refill bottles -> >85% margin)",
+      "created_at": "2026-12-23T20:10:00+03:00",
+      "summary": "Choose our first Riyadh Salam Street / Al-Aziziyah nutrient purchase for Customer #1 + Batch 1 (5 units). Chemist strongly rejects 4+ pumps (unnecessary & causes pH ping-pong), mandates 3 pumps (Part A + Part B + 12.5% H3PO4) for Batch 1 reliability across all crops, and recommends testing a 2-pump 'No-Acid Self-Buffering' Home Lite SKU for Batch 2.",
+      "recommendation": "Approve Option 1B Quick-Mix (YaraTera Calcinit + Fe-DTPA + YaraTera Kristalon Brown + MgSO4 + 85% Food-Grade H3PO4 diluted to 12.5%) for instant 10 L batch mixing today, keeping 3 pumps on Batch 1.",
+      "agent_debate": [
+        {
+          "role": "Chief Agronomist & Chemist",
+          "stance": "Approve Option 1B (3-Pump Batch 1)",
+          "argument": "Option 1B avoids micro-salt weighing errors on day 1, delivers 117N-47P-189K-114Ca ppm at 1.2 mS/cm, and 12.5% H3PO4 prevents citric-acid biofilm & pH bounce."
+        },
+        {
+          "role": "VP Finance & Supply Chain",
+          "stance": "Approve with Batch 2 Shift",
+          "argument": "Initial ~850 SAR buy covers 150-200 refill bottles (~3.60 SAR/bottle COGS vs 45+ SAR imported). Transition to Option 1A raw salts once >30 subscribers active."
+        }
+      ],
+      "options": [
+        "Approve Option 1B Quick-Mix (~850 SAR Riyadh Buy) + 3-Pump Batch 1",
+        "Buy Option 1A Pure Raw Salts Immediately (Lowest COGS, More Weighing)",
+        "Pilot 2-Pump No-Acid Self-Buffering Formula on Desk First"
+      ],
+      "preview_images": [],
+      "artifacts": [
+        "docs/kalaa_agronomy_and_nutrients.md",
+        "docs/kalaa_supply_chain_and_sourcing.md"
+      ]
+    },
+    {
+      "id": "dec-003",
+      "title": "Deploy api.kalaa.sa Remote OTA & Fleet Server Before Customer #1 Handover",
+      "department": "fleet_ops",
+      "urgency": "high",
+      "status": "pending",
+      "sar_impact": "~25–45 SAR / month (Fly.io / VPS hosting)",
+      "created_at": "2026-12-23T18:30:00+03:00",
+      "summary": "Once Customer #1 takes their unit home on their own Wi-Fi, you cannot push updates over local LAN. Firmware v2.1.0 is already configured to poll https://api.kalaa.sa/api/v1/ota/manifest.json (with GitHub fallback) and send 5-minute health heartbeats. The FastAPI Fleet Hub, SQLite/Postgres schema, Canary OTA upload API, and /admin dashboard are complete and ready to deploy.",
+      "recommendation": "Approve deploying software/backend/ to Fly.io (or your existing kalaa.sa VPS) and pointing DNS A/CNAME for api.kalaa.sa so Customer #1's unit ships cloud-connected on Day 1.",
+      "agent_debate": [
+        {
+          "role": "Cloud & OTA Engineer",
+          "stance": "Deploy Now",
+          "argument": "fly.toml, Dockerfile, and Caddyfile are already built. Deployment + DNS takes <15 minutes and gives you remote pH/EC alerts + Canary OTA updates."
+        },
+        {
+          "role": "Embedded Firmware Lead",
+          "stance": "Approve",
+          "argument": "Strict 983,040-byte LittleFS check is enforced on BOTH server upload and ESP32 boot — zero risk of bricking Customer #1 remotely."
+        }
+      ],
+      "options": [
+        "Deploy to Existing kalaa.sa Server (Docker + Caddy)",
+        "Deploy to Fly.io (Managed HTTPS, ~25 SAR/mo)",
+        "Use GitHub Raw Fallback Temporarily for Customer #1"
+      ],
+      "preview_images": [],
+      "artifacts": [
+        "docs/kalaa_sa_server_setup.md",
+        "software/backend/main.py",
+        "software/backend/docker-compose.yml"
+      ]
+    },
+    {
+      "id": "dec-004",
+      "title": "Lock Founding Customer #1 Offer & Pilot Agreement Terms",
+      "department": "growth_sales",
+      "urgency": "medium",
+      "status": "pending",
+      "sar_impact": "+1,499 SAR upfront + 169 SAR/mo recurring (~3,527 SAR Year-1 LTV)",
+      "created_at": "2026-12-23T17:00:00+03:00",
+      "summary": "Finalize the exact commercial terms for Customer #1: Founding Pilot Hardware price, included starter consumables (3x 250 mL cartridges + 24 pre-seeded pods), 30-day warranty/feedback commitment, and recurring Harvest Club refill pricing.",
+      "recommendation": "Offer Customer #1 the Founding Pioneer Rate: 1,499 SAR hardware (covers 100% of Batch 1 COGS + margin) with first 2 months of Harvest Club refills included free, then 169 SAR/month billed bi-monthly (338 SAR / 2 months).",
+      "agent_debate": [
+        {
+          "role": "VP Growth & Sales",
+          "stance": "Founding Pioneer Bundle (1,499 SAR + 2 Mo Free Refills)",
+          "argument": "Removes subscription hesitation on Day 1, lets customer experience effortless harvests for 60 days, and locks high conversion into the 169 SAR/mo Harvest Club."
+        },
+        {
+          "role": "VP Finance",
+          "stance": "Approve (Floor >= 1,299 SAR)",
+          "argument": "Batch 1 hardware COGS is ~1,095 SAR (+ ~460 SAR if rack/LEDs bundled). Never price below 1,499 SAR unless purely controller-only retrofit (999 SAR)."
+        }
+      ],
+      "options": [
+        "Approve 1,499 SAR Full Founding Pioneer Kit (2 Mo Free Refills -> 169 SAR/mo)",
+        "Controller-Only Retrofit Pricing (999 SAR + 149 SAR/mo Refills)",
+        "Custom VIP Trial (Refundable Deposit + Feedback Commitment)"
+      ],
+      "preview_images": [],
+      "artifacts": [
+        "docs/kalaa_pilot_agreement.md",
+        "docs/kalaa_sales_and_gtm_kit.md",
+        "docs/kalaa_brochure.html"
+      ]
+    }
+  ],
+  "ledger": [
+    {
+      "id": "led-001",
+      "decision_id": "pre-001",
+      "title": "Rejected 4+ Dosing Pumps; Locked 3-Pump Batch 1 Architecture",
+      "department": "agronomy_chemistry",
+      "action": "approved",
+      "ceo_note": "Keep 3 pumps (A, B, pH Down) for Batch 1 reliability; evaluate 2-pump no-acid Home Lite in Batch 2.",
+      "decided_at": "2026-12-23T20:10:00+03:00"
+    },
+    {
+      "id": "led-002",
+      "decision_id": "pre-002",
+      "title": "Adopted Official Arabic كلأ Emblem + kalaa.sa Green Inlay & Zero-Hole Hidden Glow",
+      "department": "industrial_design",
+      "action": "approved",
+      "ceo_note": "Removed English KALAA; added 0.85 mm recessed pocket + green inlay STL + 0.60 mm hidden diffuser glow + -38% weight optimization.",
+      "decided_at": "2026-12-23T20:15:00+03:00"
+    }
+  ],
+  "directives": []
+}
