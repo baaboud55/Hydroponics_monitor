@@ -37,6 +37,16 @@ const DEPT_LABELS = {
   fleet_ops: 'Cloud Fleet & Ops',
 };
 
+const CHAT_CHANNELS = [
+  { id: 'chief_of_staff', name: 'Chief of Staff (Me)', sub: 'Full company orchestrator — talk directly to me here!' },
+  { id: 'industrial_design', name: 'Industrial Design & CAD', sub: 'Enclosure, STLs, ABS/PETG print settings' },
+  { id: 'hardware_firmware', name: 'Hardware & Firmware', sub: 'ESP32, PCB, dosing pumps, calibration' },
+  { id: 'agronomy_chemistry', name: 'Agronomy & Chemistry', sub: '100x nutrients, pH/EC recipes, crops' },
+  { id: 'supply_chain_finance', name: 'Supply Chain & Finance', sub: 'Exact Batch 1/2 COGS, Riyadh sourcing' },
+  { id: 'growth_sales', name: 'Growth, Brand & Sales', sub: 'Customer #1 offer, brochure, pricing' },
+  { id: 'fleet_ops', name: 'Cloud Fleet & Ops', sub: 'api.kalaa.sa, remote OTA, monitoring' },
+];
+
 const APPROVED_VAULT = [
   { name: 'Monolith v6.1 STLs (8 files, 0 supports)', dept: 'industrial_design', path: 'hardware/enclosure/batch1_monolith/generate-unified-monolith.js' },
   { name: 'Batch 1 Print & 10-Min Assembly Manual', dept: 'industrial_design', path: 'docs/kalaa_batch1_print_and_assembly_guide.md' },
@@ -231,6 +241,8 @@ export default function KalaaHqApp() {
   const appRef = useRef(null);
   const rulingFileRef = useRef(null);
   const dirFileRef = useRef(null);
+  const chatFileRef = useRef(null);
+  const chatEndRef = useRef(null);
 
   const [connected, setConnected] = useState(false);
   const [canMessage, setCanMessage] = useState(false);
@@ -266,6 +278,13 @@ export default function KalaaHqApp() {
   const [dirTitle, setDirTitle] = useState('');
   const [dirBody, setDirBody] = useState('');
   const [dirAttachments, setDirAttachments] = useState([]);
+
+  const [activeChannel, setActiveChannel] = useState('chief_of_staff');
+  const [chatInput, setChatInput] = useState('');
+  const [chatAttachments, setChatAttachments] = useState([]);
+  const [draggingChat, setDraggingChat] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
+  const [chatLastDispatch, setChatLastDispatch] = useState('');
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -309,6 +328,7 @@ export default function KalaaHqApp() {
       const sc = result?.structuredContent;
       if (sc?.initialTab) setTab(sc.initialTab);
       if (sc?.focusDecisionId) setSelectedId(sc.focusDecisionId);
+      if (sc?.focusChannel) setActiveChannel(sc.focusChannel);
       loadState(false);
     };
     app.onhostcontextchanged = (ctx) => {
@@ -396,6 +416,72 @@ export default function KalaaHqApp() {
       });
     });
   }, [selectedDecision?.id, selectedDecision?.thread?.length]);
+
+  // Fetch image previews & mark read inside active CEO Chat channel
+  const activeChatMsgs = state?.chats?.[activeChannel] || [];
+  useEffect(() => {
+    activeChatMsgs.forEach((m) => {
+      (m.attachments || []).forEach((a) => {
+        if (a.is_image && !previews[a.path]) fetchPreviewPath(a.path);
+      });
+    });
+    if (tab === 'chat') {
+      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
+      if (state?.unread_chats?.[activeChannel] > 0 && appRef.current) {
+        appRef.current
+          .callServerTool({ name: 'app_mark_read', arguments: { channel: activeChannel } })
+          .then((res) => {
+            if (res?.structuredContent?.state) setState(res.structuredContent.state);
+          })
+          .catch(() => {});
+      }
+    }
+  }, [tab, activeChannel, activeChatMsgs.length]);
+
+  const handleSendChat = async (e) => {
+    if (e) e.preventDefault();
+    if ((!chatInput.trim() && chatAttachments.length === 0) || !appRef.current) return;
+    setChatSending(true);
+    try {
+      const res = await appRef.current.callServerTool({
+        name: 'app_send_chat',
+        arguments: {
+          channel: activeChannel,
+          text: chatInput.trim(),
+          attachments: chatAttachments.map(({ name, path, mime_type, is_image }) => ({
+            name,
+            path,
+            mime_type,
+            is_image,
+          })),
+        },
+      });
+      const sc = res?.structuredContent;
+      if (sc?.state) setState(sc.state);
+      setChatInput('');
+      setChatAttachments([]);
+      if (sc?.launchedConversation?.id) {
+        setChatLastDispatch('');
+        showToast('Sent! Agent is replying live into this chat...');
+      } else if (sc?.dispatchPrompt) {
+        if (canMessage) {
+          await appRef.current.sendMessage({
+            role: 'user',
+            content: [{ type: 'text', text: sc.dispatchPrompt }],
+          });
+          setChatLastDispatch('');
+          showToast('Sent live to your active Antigravity chat!');
+        } else {
+          setChatLastDispatch(sc.dispatchPrompt);
+          showToast('Saved in HQ Chat! Open Side Pane (+) for instant 1-click reply or click Copy.');
+        }
+      }
+    } catch (err) {
+      showToast(`Send failed: ${err.message || err}`);
+    } finally {
+      setChatSending(false);
+    }
+  };
 
   // Upload one or more files (from file input, drag-drop, or Ctrl+V clipboard paste)
   const uploadFiles = async (fileList, targetSetter) => {
@@ -625,6 +711,7 @@ export default function KalaaHqApp() {
 
   const decisions = state?.decisions || [];
   const pendingDecisions = decisions.filter((d) => d.status === 'pending');
+  const totalUnreadChats = Object.values(state?.unread_chats || {}).reduce((acc, n) => acc + (Number(n) || 0), 0);
   const filteredDecisions = decisions.filter((d) => {
     if (queueFilter === 'pending') return d.status === 'pending';
     if (queueFilter === 'decided') return d.status !== 'pending';
@@ -655,6 +742,11 @@ export default function KalaaHqApp() {
             <ClipboardCheck size={14} />
             Decision Queue
             {pendingDecisions.length > 0 && <span className="hq-count-badge">{pendingDecisions.length}</span>}
+          </button>
+          <button className={`hq-tab ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>
+            <MessageSquare size={14} />
+            CEO Chat
+            {totalUnreadChats > 0 && <span className="hq-count-badge" style={{ background: '#16A34A' }}>{totalUnreadChats}</span>}
           </button>
           <button className={`hq-tab ${tab === 'departments' ? 'active' : ''}`} onClick={() => setTab('departments')}>
             <Building2 size={14} />
@@ -1178,6 +1270,200 @@ export default function KalaaHqApp() {
               )}
             </aside>
           </div>
+        ) : tab === 'chat' ? (
+          <div className="hq-chat-layout">
+            {/* LEFT: Channels (Chief of Staff + 6 Departments) */}
+            <aside className="hq-chat-sidebar">
+              <div className="hq-pane-title">Direct Executive Channels</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {CHAT_CHANNELS.map((ch) => {
+                  const unread = Number(state?.unread_chats?.[ch.id] || 0);
+                  const count = (state?.chats?.[ch.id] || []).length;
+                  return (
+                    <button
+                      key={ch.id}
+                      className={`hq-queue-item ${activeChannel === ch.id ? 'selected' : ''}`}
+                      onClick={() => {
+                        setActiveChannel(ch.id);
+                        setChatLastDispatch('');
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontWeight: 800, fontSize: 12.5 }}>{ch.name}</span>
+                        {unread > 0 ? (
+                          <span className="badge badge-reply">{unread} NEW</span>
+                        ) : count > 0 ? (
+                          <span style={{ fontSize: 10.5, color: 'var(--kalaa-text-subtle)' }}>{count}</span>
+                        ) : null}
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--kalaa-text-muted)' }}>{ch.sub}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* RIGHT: Two-Way Chat Window */}
+            <section className="hq-chat-main">
+              <div className="hq-chat-header">
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: 15 }}>
+                    {CHAT_CHANNELS.find((c) => c.id === activeChannel)?.name || activeChannel}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)' }}>
+                    {CHAT_CHANNELS.find((c) => c.id === activeChannel)?.sub}
+                    {canMessage ? ' · Live Side-Pane Mode (instant reply!)' : ' · Replies sync automatically every 5s'}
+                  </div>
+                </div>
+                <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
+                  <RefreshCw size={12} />
+                  Refresh
+                </button>
+              </div>
+
+              <div className="hq-chat-messages">
+                {activeChatMsgs.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: 48, color: 'var(--kalaa-text-muted)', fontSize: 13 }}>
+                    <MessageSquare size={28} style={{ opacity: 0.4, marginBottom: 8 }} />
+                    <div>Start talking directly to <strong>{CHAT_CHANNELS.find((c) => c.id === activeChannel)?.name}</strong>.</div>
+                    <div style={{ fontSize: 11.5, marginTop: 4 }}>Type a message, drag-and-drop receipts/photos, or press Ctrl+V to paste screenshots!</div>
+                  </div>
+                ) : (
+                  activeChatMsgs.map((msg) => {
+                    const isEmp = Boolean(msg.is_employee || msg.sender !== 'CEO');
+                    return (
+                      <div key={msg.id} className={`hq-chat-bubble ${isEmp ? 'from-emp' : 'from-ceo'}`}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+                          <strong style={{ fontSize: 12 }}>{msg.sender}</strong>
+                          <span style={{ fontSize: 10.5, opacity: 0.7 }}>
+                            {new Date(msg.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 13, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+                        {msg.attachments?.length > 0 && (
+                          <div className="hq-attach-chips" style={{ marginTop: 8 }}>
+                            {msg.attachments.map((att) => (
+                              <div
+                                key={att.path}
+                                className="hq-attach-chip"
+                                style={{ cursor: 'pointer' }}
+                                onClick={() =>
+                                  att.is_image && previews[att.path]
+                                    ? setLightboxSrc(previews[att.path])
+                                    : openWorkspaceFile(att.path)
+                                }
+                              >
+                                {att.is_image && previews[att.path] ? (
+                                  <img src={previews[att.path]} alt={att.name} className="hq-attach-thumb" />
+                                ) : (
+                                  <FileText size={13} />
+                                )}
+                                <span>{att.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {chatLastDispatch && !canMessage && (
+                <div style={{ padding: '8px 16px', background: 'var(--kalaa-oak-soft)', borderTop: '1px solid var(--kalaa-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 12 }}>
+                  <span>Message saved! To get an instant live reply, open HQ in the <strong>Side Pane (+)</strong> next to chat, or copy &amp; paste into chat:</span>
+                  <button className="btn btn-primary btn-sm" onClick={() => copyPrompt(chatLastDispatch)}>
+                    <Copy size={12} /> Copy to Chat
+                  </button>
+                </div>
+              )}
+
+              <form
+                className={`hq-chat-composer ${draggingChat ? 'dragging' : ''}`}
+                onSubmit={handleSendChat}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDraggingChat(true);
+                }}
+                onDragLeave={() => setDraggingChat(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingChat(false);
+                  uploadFiles(e.dataTransfer.files, setChatAttachments);
+                }}
+              >
+                <input
+                  ref={chatFileRef}
+                  type="file"
+                  multiple
+                  accept="image/*,.pdf,.stl,.csv,.xlsx,.txt,.md,.doc,.docx"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    uploadFiles(e.target.files, setChatAttachments);
+                    e.target.value = '';
+                  }}
+                />
+                {chatAttachments.length > 0 && (
+                  <div className="hq-attach-chips" style={{ marginBottom: 8 }}>
+                    {chatAttachments.map((att, idx) => (
+                      <div key={att.path} className="hq-attach-chip">
+                        {att.is_image && previews[att.path] ? (
+                          <img
+                            src={previews[att.path]}
+                            alt={att.name}
+                            className="hq-attach-thumb"
+                            onClick={() => setLightboxSrc(previews[att.path])}
+                          />
+                        ) : (
+                          <FileText size={12} />
+                        )}
+                        <span>{att.name}</span>
+                        <button
+                          type="button"
+                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, color: 'var(--kalaa-text-muted)' }}
+                          onClick={() => setChatAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    style={{ height: 38 }}
+                    onClick={() => chatFileRef.current?.click()}
+                    disabled={uploading}
+                    title="Attach image or file"
+                  >
+                    <Paperclip size={14} />
+                  </button>
+                  <textarea
+                    className="hq-textarea"
+                    rows={2}
+                    style={{ flex: 1 }}
+                    placeholder={`Message ${CHAT_CHANNELS.find((c) => c.id === activeChannel)?.name}... (Ctrl+V to paste screenshot, Enter to send)`}
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onPaste={(e) => handlePasteFiles(e, setChatAttachments)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSendChat();
+                      }
+                    }}
+                  />
+                  <button type="submit" className="btn btn-primary" style={{ height: 38 }} disabled={chatSending || uploading}>
+                    <Send size={14} />
+                    Send
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
         ) : tab === 'departments' ? (
           <div className="hq-scroll-page">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -1243,13 +1529,12 @@ export default function KalaaHqApp() {
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => {
-                          setDirDept(dept.id);
-                          setDirAttachments([]);
-                          setDirectiveModal(true);
+                          setActiveChannel(dept.id);
+                          setTab('chat');
                         }}
                       >
-                        <Send size={12} />
-                        Message Dept
+                        <MessageSquare size={12} />
+                        Chat Dept
                       </button>
                     </div>
                   </div>

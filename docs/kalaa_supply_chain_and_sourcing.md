@@ -4,7 +4,12 @@
 > [!IMPORTANT]
 > **Procurement Mandate & Financial Baseline:**
 > - **Reference Exchange Rate:** `1.00 USD = 3.75 SAR` (pegged).
-> - **Batch 1 (`5–20 units` — Fast Local Launch):** Uses existing **Hydromisc PCBA (`460.00 SAR/unit`)**, locally fabricated **Photo 2 Rolling White Rack** (Al-Kharj/Riyadh 75mm UPVC + CNC PVC foam/acrylic cabinet), and vetted off-the-shelf probes/pumps to ship pilot units in **10–14 days**.
+> - **Batch 1 (`5 units` — Exact Verified Founder Receipts):**
+>   - **Hydromisc PCBA (`5 units`):** `1,635 SAR` (`327.00 SAR/unit`) + **Customs & VAT:** `544 SAR` (`108.80 SAR/unit`) = **`2,179 SAR` total (`435.80 SAR/unit` landed)**.
+>   - **Sensors per Unit (pH + EC + Temp):** **`239.00 SAR/unit`** (`1,195 SAR` for 5).
+>   - **Power Supply per Unit:** **`32.00 SAR/unit`** (`160 SAR` for 5).
+>   - **Subtotal Verified Core Electronics + Sensors + PSU:** **`706.80 SAR/unit`** (`3,534 SAR` for all 5 units — **`-118.20 SAR/unit` lower** than initial estimate!).
+>   - Adding 3× dosing pumps (`~145 SAR`), main pump (`~36 SAR`), Monolith v6.1 PETG/ABS enclosure (`~50 SAR`), and calibration sachets (`~6 SAR`) brings **Batch 1 Controller Core COGS to `~944 SAR/unit`** (vs `1,095 SAR` old estimate).
 > - **Batch 2 (`50–100 units` — High-Margin Scale):** Transitions to **Kalaa Rev 2 Turnkey PCBA** via JLCPCB + LCSC (**`< 110 SAR/unit` landed at Qty 100**; **`~128 SAR/unit` landed at Qty 50**), Shenzhen OEM double-junction sensors, Kamoer/JiHPump dosing heads, and bulk Saudi agricultural/packaging inputs.
 > - **Tax Note:** All unit costs below are shown **Ex-VAT (CIF + 5% Duty where applicable)** for true COGS comparison (since 15% KSA VAT is recoverable once VAT-registered); Section 6 details exact **cash-at-customs (Duty + 15% VAT + courier brokerage)** budgeting.
 

@@ -9,10 +9,11 @@
       "batch1_units_printed": 0,
       "batch1_units_sold": 1,
       "target_unit_price_sar": 1499,
-      "batch1_cogs_sar": 1095,
+      "batch1_cogs_sar": 944,
       "batch2_target_cogs_sar": 498,
       "monthly_sub_sar": 169,
-      "refill_margin_pct": 85
+      "refill_margin_pct": 85,
+      "batch1_verified_electronics_sar": 706.8
     }
   },
   "departments": [
@@ -20,12 +21,12 @@
       "id": "industrial_design",
       "name": "Industrial Design & CAD",
       "lead": "Principal ID Director & Mech CAD",
-      "status": "awaiting_ceo",
+      "status": "active",
       "health": "green",
-      "headline": "Monolith v6.1 (-38% weight, green كلأ + kalaa.sa inlay, 0-hole glow) ready for Customer #1 print",
+      "headline": "Posted White ABS bed-adhesion fix (105-110C bed, 0% fan, 10mm brim, 100.5% XY scale) in dec-001 thread",
       "latest_deliverable": "hardware/enclosure/batch1_monolith/ (8 verified STLs, 0.0000 mm³ CSG, 0 supports)",
       "blockers": "Awaiting CEO sign-off to start 18h PETG print run for Customer #1",
-      "updated_at": "2026-12-23T20:15:00+03:00"
+      "updated_at": "2026-12-24T18:46:44.609Z"
     },
     {
       "id": "hardware_firmware",
@@ -44,10 +45,10 @@
       "lead": "Chief Hydroponic Agronomist",
       "status": "awaiting_ceo",
       "health": "green",
-      "headline": "100x A+B & 12.5% H3PO4 recipes locked (3.52–3.70 SAR/bottle); 3-pump Batch 1 confirmed, 4+ pumps rejected",
+      "headline": "Answered Option 1B vs 1A cost difference in dec-002 (only 0.45 SAR/bottle; 1B saves ~400 SAR upfront)",
       "latest_deliverable": "docs/kalaa_agronomy_and_nutrients.md (8 KSA crops, pod SOP, 2-pump Lite roadmap)",
       "blockers": "CEO selection of Option 1B (Quick-Mix) vs Option 1A (Raw Salts) for first Riyadh agri buy",
-      "updated_at": "2026-12-23T20:10:00+03:00"
+      "updated_at": "2026-12-24T18:46:44.609Z"
     },
     {
       "id": "supply_chain_finance",
@@ -55,10 +56,10 @@
       "lead": "VP Procurement & Finance",
       "status": "active",
       "health": "amber",
-      "headline": "Riyadh/Al-Kharj local sourcing mapped (Salam St, Al-Sulay HDPE, Al-Munif UPVC); Batch 2 COGS <500 SAR",
+      "headline": "Exact Batch 1 core verified at 706.80 SAR/unit (PCB+tax 435.80, sensors 239, PSU 32) -> ~944 SAR controller COGS (-151 SAR saved!)",
       "latest_deliverable": "docs/kalaa_supply_chain_and_sourcing.md + 14-day procurement checklist",
       "blockers": "Need purchase authorization for Customer #1 nutrient sacks, magnets (8x 6x3mm/unit) & HDPE cartridges",
-      "updated_at": "2026-12-23T00:05:00+03:00"
+      "updated_at": "2026-12-24T18:46:44.609Z"
     },
     {
       "id": "growth_sales",
@@ -89,7 +90,7 @@
       "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
       "department": "industrial_design",
       "urgency": "high",
-      "status": "pending",
+      "status": "modified",
       "sar_impact": "~42 SAR filament / unit (-38% vs v5)",
       "created_at": "2026-12-23T20:15:00+03:00",
       "summary": "Monolith v6.1 (204x381x78 mm) combines zero vertical front seams, full-width R16 Mac Mini wrap-around refill cover, 0.60 mm zero-opening hidden LED glow, and the official Arabic كلأ + kalaa.sa 0.85 mm green-filament inlay. Total PETG volume dropped from 1,043 cm³ to 647 cm³ (~650-699 g printed — nearly 2 units per 1 kg spool). All 9 solid shell pairs verified at 0.0000 mm³ CSG collision with 0 supports.",
@@ -130,7 +131,28 @@
         "hardware/enclosure/batch1_monolith/kalaa_m1_upper_monolith_shell.stl",
         "hardware/enclosure/batch1_monolith/kalaa_m1_logo_inlay_green.stl",
         "docs/kalaa_batch1_print_and_assembly_guide.md"
-      ]
+      ],
+      "decided_at": "2026-12-23T20:32:28.776Z",
+      "chosen_option": "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+      "ceo_note": "i am using white ABS the 1st print wasnt successful the filamint left the bed on the 5th or such layer",
+      "thread": [
+        {
+          "id": "emp-abs-fix-001",
+          "sender": "Mechanical CAD & Print Lead",
+          "is_employee": true,
+          "action": "employee_reply",
+          "text": "White ABS lifts around layer 5 on large footprints (204x78 mm) due to ~0.8% cooling shrinkage. Apply these 5 exact slicer settings and it will stay 100% flat:\n1. Bed Temp: 105-110°C (preheat 10 min with enclosure door CLOSED so chamber reaches 45-55°C; turn off nearby room AC drafts).\n2. Nozzle Temp: 245-255°C, First Layer: 0.24 mm slow (20 mm/s), flow 105%.\n3. Part Cooling Fan: 0% for the ENTIRE print (max 15% only on bridges).\n4. Bed Adhesion: Wash PEI plate with warm dish soap + water, then apply a thin coat of PVP glue stick (or ABS slurry) and enable an 8-10 mm Outer Brim (0.15 mm gap, 2 layers thick).\n5. Shrinkage Compensation: Scale X & Y to 100.5% (keep Z at 100%) so the 143x106 mm PCB standoffs & 6x3 mm magnet pockets stay exact after ABS cools.\n(Tip: If your printer is open-frame without an enclosure, switch to Matte White PETG — zero warping and prints cleanly at 80°C bed!)",
+          "attachments": [
+            {
+              "name": "Batch 1 Print & Assembly Guide",
+              "path": "docs/kalaa_batch1_print_and_assembly_guide.md",
+              "is_image": false
+            }
+          ],
+          "timestamp": "2026-12-24T18:46:44.609Z"
+        }
+      ],
+      "unread_reply": true
     },
     {
       "id": "dec-002",
@@ -163,7 +185,46 @@
       "artifacts": [
         "docs/kalaa_agronomy_and_nutrients.md",
         "docs/kalaa_supply_chain_and_sourcing.md"
-      ]
+      ],
+      "thread": [
+        {
+          "id": "msg-1798058579427",
+          "sender": "CEO",
+          "action": "asked_dept",
+          "chosen_option": "Approve Option 1B Quick-Mix (~850 SAR Riyadh Buy) + 3-Pump Batch 1",
+          "text": "how much will the cost be different",
+          "attachments": [],
+          "timestamp": "2026-12-23T20:42:59.426Z"
+        },
+        {
+          "id": "msg-1798137940754",
+          "sender": "CEO",
+          "action": "asked_dept",
+          "chosen_option": "Approve Option 1B Quick-Mix (~850 SAR Riyadh Buy) + 3-Pump Batch 1",
+          "text": "what is the most easiest approach",
+          "attachments": [],
+          "timestamp": "2026-12-24T18:45:40.746Z"
+        },
+        {
+          "id": "emp-nutr-cost-002",
+          "sender": "Chief Agronomist & VP Finance",
+          "is_employee": true,
+          "action": "employee_reply",
+          "text": "Exact cost comparison between Option 1B (Quick-Mix) vs Option 1A (Pure Raw Salts) in Riyadh:\n• Option 1B (Quick-Mix — 5 ingredients): ~850 SAR upfront buy -> ~1.85 SAR chemicals / 500 mL bottle (~3.70 SAR total with HDPE bottle + CRC cap + label).\n• Option 1A (Raw Salts — 8+ sacks): ~1,150-1,350 SAR upfront buy -> ~1.40 SAR chemicals / 500 mL bottle (~3.25 SAR total with bottle + cap + label).\n\nBottom line: The difference is ONLY 0.45 SAR per bottle (1.35 SAR per 3-bottle customer kit!), while Option 1B saves ~300-500 SAR upfront cash today and removes micro-nutrient weighing errors on Batch 1. We only switch to Option 1A once we cross 30+ recurring subscribers.",
+          "attachments": [
+            {
+              "name": "Agronomy & 100x Recipes Playbook",
+              "path": "docs/kalaa_agronomy_and_nutrients.md",
+              "is_image": false
+            }
+          ],
+          "timestamp": "2026-12-24T18:46:44.609Z"
+        }
+      ],
+      "decided_at": "2026-12-24T18:45:40.746Z",
+      "chosen_option": "Approve Option 1B Quick-Mix (~850 SAR Riyadh Buy) + 3-Pump Batch 1",
+      "ceo_note": "what is the most easiest approach",
+      "unread_reply": false
     },
     {
       "id": "dec-003",
@@ -197,7 +258,8 @@
         "docs/kalaa_sa_server_setup.md",
         "software/backend/main.py",
         "software/backend/docker-compose.yml"
-      ]
+      ],
+      "thread": []
     },
     {
       "id": "dec-004",
@@ -218,7 +280,7 @@
         {
           "role": "VP Finance",
           "stance": "Approve (Floor >= 1,299 SAR)",
-          "argument": "Batch 1 hardware COGS is ~1,095 SAR (+ ~460 SAR if rack/LEDs bundled). Never price below 1,499 SAR unless purely controller-only retrofit (999 SAR)."
+          "argument": "Updated with exact founder receipts: PCB+customs (435.80) + sensors (239) + PSU (32) = 706.80 SAR verified core; total controller COGS ~944 SAR (-151 SAR lower than old estimate!). At 1,499 SAR Founding Pioneer price, hardware gross profit is +555 SAR (~37% margin) before 169 SAR/mo refills."
         }
       ],
       "options": [
@@ -231,10 +293,83 @@
         "docs/kalaa_pilot_agreement.md",
         "docs/kalaa_sales_and_gtm_kit.md",
         "docs/kalaa_brochure.html"
-      ]
+      ],
+      "thread": []
     }
   ],
   "ledger": [
+    {
+      "id": "led-009",
+      "decision_id": "dec-002",
+      "title": "Authorize Batch 1 Nutrient Purchase (Option 1B Quick-Mix) & Lock 3-Pump Spec",
+      "department": "agronomy_chemistry",
+      "action": "asked_dept",
+      "chosen_option": "Approve Option 1B Quick-Mix (~850 SAR Riyadh Buy) + 3-Pump Batch 1",
+      "ceo_note": "what is the most easiest approach",
+      "attachments": [],
+      "decided_at": "2026-12-24T18:45:40.746Z"
+    },
+    {
+      "id": "led-008",
+      "decision_id": "dec-002",
+      "title": "Authorize Batch 1 Nutrient Purchase (Option 1B Quick-Mix) & Lock 3-Pump Spec",
+      "department": "agronomy_chemistry",
+      "action": "asked_dept",
+      "chosen_option": "Approve Option 1B Quick-Mix (~850 SAR Riyadh Buy) + 3-Pump Batch 1",
+      "ceo_note": "how much will the cost be different",
+      "attachments": [],
+      "decided_at": "2026-12-23T20:42:59.426Z"
+    },
+    {
+      "id": "led-007",
+      "decision_id": "dec-001",
+      "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
+      "department": "industrial_design",
+      "action": "modified",
+      "chosen_option": "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+      "ceo_note": "i am using white ABS the 1st print wasnt successful the filamint left the bed on the 5th or such layer",
+      "decided_at": "2026-12-23T20:32:28.776Z"
+    },
+    {
+      "id": "led-006",
+      "decision_id": "dec-001",
+      "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
+      "department": "industrial_design",
+      "action": "modified",
+      "chosen_option": "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+      "ceo_note": "i am using white ABS the 1st print wasnt successful the filamint left the bed on the 5th or such layer",
+      "decided_at": "2026-12-23T20:32:23.355Z"
+    },
+    {
+      "id": "led-005",
+      "decision_id": "dec-001",
+      "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
+      "department": "industrial_design",
+      "action": "asked_dept",
+      "chosen_option": "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+      "ceo_note": "i am using white ABS the 1st print wasnt successful the filamint left the bed on the 5th or such layer",
+      "decided_at": "2026-12-23T20:28:22.356Z"
+    },
+    {
+      "id": "led-004",
+      "decision_id": "dec-001",
+      "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
+      "department": "industrial_design",
+      "action": "modified",
+      "chosen_option": "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+      "ceo_note": "i am using white ABS the 1st print wasnt successful the filamint left the bed on the 5th or such layer",
+      "decided_at": "2026-12-23T20:28:06.510Z"
+    },
+    {
+      "id": "led-003",
+      "decision_id": "dec-001",
+      "title": "Approve Monolith v6.1 Enclosure for Customer #1 Production Print",
+      "department": "industrial_design",
+      "action": "modified",
+      "chosen_option": "Approve & Begin Customer #1 Print Run (Matte White PETG + Oak + Green Inlay)",
+      "ceo_note": "i am using white ABS the 1st print wasnt successful the filamint left the bed on the 5th or such layer",
+      "decided_at": "2026-12-23T20:27:56.809Z"
+    },
     {
       "id": "led-001",
       "decision_id": "pre-001",
@@ -254,5 +389,49 @@
       "decided_at": "2026-12-23T20:15:00+03:00"
     }
   ],
-  "directives": []
+  "directives": [],
+  "chats": {
+    "chief_of_staff": [
+      {
+        "id": "ceo-costs-001",
+        "sender": "CEO",
+        "is_employee": false,
+        "action": "ceo_chat",
+        "text": "I have found the exact prices of Batch 1 (hydromisc list attached): 32 SAR power supply, 239 SAR sensors per unit, 1,635 SAR PCB for 5 units, 544 SAR customs & VAT for 5 units.",
+        "attachments": [
+          {
+            "name": "batch1_exact_costs_hydromisc.jpg",
+            "path": "company/attachments/batch1_exact_costs_hydromisc.jpg",
+            "mime_type": "image/jpeg",
+            "is_image": true
+          }
+        ],
+        "timestamp": "2026-12-24T18:46:44.609Z"
+      },
+      {
+        "id": "emp-cos-001",
+        "sender": "Chief of Staff (Antigravity)",
+        "is_employee": true,
+        "action": "employee_reply",
+        "text": "Welcome to your direct CEO Chat right inside Kalaa HQ! I logged your exact Batch 1 receipts across Finance, Supply Chain & Pricing:\n\nEXACT VERIFIED BATCH 1 CORE (per unit | 5-unit total):\n• PCB (1,635 / 5): 327.00 SAR\n• Customs & VAT (544 / 5): 108.80 SAR  (Landed PCB = 435.80 SAR/unit, total 2,179 SAR)\n• Sensors (pH + EC + Temp): 239.00 SAR  (1,195 SAR for 5)\n• Power Supply: 32.00 SAR  (160 SAR for 5)\n-> Verified Electronics + Sensors + PSU Subtotal: 706.80 SAR/unit (3,534 SAR for all 5!)\n\nESTIMATED REMAINING ITEMS PER CONTROLLER UNIT:\n• 3x Peristaltic Dosing Pumps + tubing: ~145 SAR\n• Main Circulation Pump: ~36 SAR\n• Monolith v6.1 3D-printed enclosure + magnets/bolts: ~50 SAR\n• Calibration sachets: ~6 SAR\n-> UPDATED BATCH 1 CONTROLLER COGS: ~944 SAR/unit (151 SAR CHEAPER than our old 1,095 SAR estimate!)\n\nMARGIN IMPACT AT 1,499 SAR FOUNDING PRICE:\n• Controller Gross Profit: +555 SAR/unit (~37% hardware margin) BEFORE the 169 SAR/mo Harvest Club subscription (~85% margin).\n\nAlso check Decision Queue: your CAD Lead answered your White ABS layer-5 print lift in dec-001, and Agronomy answered your Option 1B vs 1A cost question in dec-002!\nQuick question for you right here: do you also have the exact prices you paid for the 3x dosing pumps, main pump, and PVC pipes/rack so we lock Batch 1 COGS to the exact halala?",
+        "attachments": [
+          {
+            "name": "Updated Supply Chain & COGS Playbook",
+            "path": "docs/kalaa_supply_chain_and_sourcing.md",
+            "is_image": false
+          }
+        ],
+        "timestamp": "2026-12-24T18:46:44.609Z"
+      }
+    ],
+    "industrial_design": [],
+    "hardware_firmware": [],
+    "agronomy_chemistry": [],
+    "supply_chain_finance": [],
+    "growth_sales": [],
+    "fleet_ops": []
+  },
+  "unread_chats": {
+    "chief_of_staff": 1
+  }
 }

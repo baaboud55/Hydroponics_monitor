@@ -43,6 +43,19 @@ function ensureState() {
   const st = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
   if (!Array.isArray(st.directives)) st.directives = [];
   if (!Array.isArray(st.ledger)) st.ledger = [];
+  if (!st.chats || typeof st.chats !== 'object') st.chats = {};
+  if (!st.unread_chats || typeof st.unread_chats !== 'object') st.unread_chats = {};
+  for (const ch of [
+    'chief_of_staff',
+    'industrial_design',
+    'hardware_firmware',
+    'agronomy_chemistry',
+    'supply_chain_finance',
+    'growth_sales',
+    'fleet_ops',
+  ]) {
+    if (!Array.isArray(st.chats[ch])) st.chats[ch] = [];
+  }
   for (const d of st.decisions || []) {
     if (!Array.isArray(d.thread)) d.thread = [];
   }
@@ -131,7 +144,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '1.4.0' },
+  { name: 'kalaa-hq', version: '1.5.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -160,8 +173,9 @@ server.registerTool(
     description:
       'Open Kalaa (كلأ) CEO HQ — Executive Decision Queue (Approve / Modify / Reject with image/file attachments & department debate), 6 Departments, and Decision Ledger.',
     inputSchema: {
-      tab: z.enum(['decisions', 'departments', 'vault']).optional(),
+      tab: z.enum(['decisions', 'chat', 'departments', 'vault']).optional(),
       decision_id: z.string().optional(),
+      channel: z.string().optional(),
     },
     _meta: {
       ui: { resourceUri: APP_URI },
@@ -186,6 +200,7 @@ server.registerTool(
       structuredContent: {
         initialTab: args.tab || 'decisions',
         focusDecisionId: args.decision_id || pending[0]?.id || null,
+        focusChannel: args.channel || 'chief_of_staff',
         pendingCount: pending.length,
         repoDir: REPO_DIR,
       },
@@ -298,9 +313,14 @@ server.registerTool(
       recent_thread: (d.thread || []).slice(-3),
     }));
     const openDirectives = (state.directives || []).filter((d) => d.status !== 'done').slice(0, limit);
+    const recentChats = Object.fromEntries(
+      Object.entries(state.chats || {})
+        .filter(([, msgs]) => Array.isArray(msgs) && msgs.length > 0)
+        .map(([ch, msgs]) => [ch, msgs.slice(-4)])
+    );
     return {
-      content: [{ type: 'text', text: JSON.stringify({ pendingDecisions, recentLedger, openDirectives }, null, 2) }],
-      structuredContent: { pendingDecisions, recentLedger, openDirectives },
+      content: [{ type: 'text', text: JSON.stringify({ pendingDecisions, recentLedger, openDirectives, recentChats }, null, 2) }],
+      structuredContent: { pendingDecisions, recentLedger, openDirectives, recentChats },
     };
   }
 );
@@ -315,6 +335,7 @@ server.registerTool(
     inputSchema: {
       decision_id: z.string().optional(),
       directive_id: z.string().optional(),
+      channel: z.string().optional(),
       role: z.string().min(2),
       message: z.string().min(2),
       attachments: z
@@ -332,6 +353,7 @@ server.registerTool(
   async ({
     decision_id,
     directive_id,
+    channel,
     role,
     message,
     attachments = [],
@@ -359,6 +381,17 @@ server.registerTool(
       attachments: normalizedAttachments,
       timestamp: now,
     };
+
+    if (channel) {
+      if (!Array.isArray(state.chats[channel])) state.chats[channel] = [];
+      state.chats[channel].push(msgObj);
+      state.unread_chats[channel] = (state.unread_chats[channel] || 0) + 1;
+      saveState(state);
+      return {
+        content: [{ type: 'text', text: `Posted reply from "${role}" into CEO HQ chat channel "${channel}".` }],
+        structuredContent: { ok: true, channel, message: msgObj },
+      };
+    }
 
     if (directive_id) {
       const dir = (state.directives || []).find((d) => d.id === directive_id);
@@ -654,17 +687,91 @@ server.registerTool(
 );
 
 server.registerTool(
-  'app_mark_read',
+  'app_send_chat',
   {
-    title: 'App: Mark Decision or Directive Reply Read',
-    description: 'Clears the unread_reply indicator when the CEO opens a card.',
+    title: 'App: Send Direct CEO Chat Message',
+    description: 'Saves a direct CEO chat message (with optional attached images/files) into the chosen Kalaa HQ channel and dispatches it to the agent.',
     inputSchema: {
-      decision_id: z.string().optional(),
-      directive_id: z.string().optional(),
+      channel: z.string().default('chief_of_staff'),
+      text: z.string().default(''),
+      attachments: z
+        .array(
+          z.object({
+            name: z.string(),
+            path: z.string(),
+            mime_type: z.string().optional(),
+            is_image: z.boolean().optional(),
+          })
+        )
+        .default([]),
     },
     _meta: { ui: { visibility: ['app'] } },
   },
-  async ({ decision_id, directive_id }) => {
+  async ({ channel = 'chief_of_staff', text = '', attachments = [] }) => {
+    const state = ensureState();
+    const now = new Date().toISOString();
+    if (!Array.isArray(state.chats[channel])) state.chats[channel] = [];
+    const msg = {
+      id: `ceo-${Date.now()}`,
+      sender: 'CEO',
+      is_employee: false,
+      action: 'ceo_chat',
+      text: text || (attachments.length > 0 ? `Attached ${attachments.length} file(s)` : ''),
+      attachments,
+      timestamp: now,
+    };
+    state.chats[channel].push(msg);
+
+    const absRoot = REPO_DIR.replace(/\\/g, '/').replace(/\/$/, '');
+    const attachLines =
+      attachments.length > 0
+        ? ['CEO Attached Files/Images (inspect with read_file):', ...attachments.map((a) => `- ${a.name}: ${absRoot}/${a.path}`)]
+        : [];
+    const targetLabel = channel === 'chief_of_staff' ? 'Chief of Staff (Full Company Orchestrator)' : channel.replace(/_/g, ' ');
+    const dispatchPrompt = [
+      `Direct Message from CEO in Kalaa HQ [Channel: ${targetLabel}]`,
+      text ? `CEO: ${text}` : null,
+      ...attachLines,
+      `CRITICAL: Reply directly back inside Kalaa HQ by calling reply_to_ceo with channel="${channel}", your role name, your clear concise answer, and any files/images in attachments.`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    let launchedConversation = null;
+    if (hasConversationApi()) {
+      const created = await callConversationApi('CreateConversation', {
+        projectId: PROJECT_ID,
+        title: `[HQ Chat → ${channel}] ${(text || 'Attachment').slice(0, 48)}`,
+        model: 'pro',
+        tags: ['kalaa-hq', 'chat', channel],
+        prompt: [{ text: dispatchPrompt }],
+      });
+      if (created.ok && created.data?.conversation?.id) {
+        launchedConversation = { id: created.data.conversation.id };
+      }
+    }
+
+    saveState(state);
+    return {
+      content: [{ type: 'text', text: `Sent message in channel ${channel}` }],
+      structuredContent: { state, message: msg, dispatchPrompt, launchedConversation },
+    };
+  }
+);
+
+server.registerTool(
+  'app_mark_read',
+  {
+    title: 'App: Mark Decision, Directive, or Chat Channel Read',
+    description: 'Clears unread indicators when the CEO views a card or chat channel.',
+    inputSchema: {
+      decision_id: z.string().optional(),
+      directive_id: z.string().optional(),
+      channel: z.string().optional(),
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async ({ decision_id, directive_id, channel }) => {
     const state = ensureState();
     let changed = false;
     if (decision_id) {
@@ -680,6 +787,10 @@ server.registerTool(
         dir.unread_reply = false;
         changed = true;
       }
+    }
+    if (channel && state.unread_chats?.[channel]) {
+      state.unread_chats[channel] = 0;
+      changed = true;
     }
     if (changed) saveState(state);
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: { state } };
