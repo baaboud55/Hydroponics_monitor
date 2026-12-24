@@ -85,7 +85,7 @@ function buildDispatchPrompt(decision, action, chosenOption, ceoNote, attachment
     `CRITICAL — Shared Kalaa HQ SQLite DB & CEO BREVITY RULE:`,
     `1. Immediately call report_activity(department="${decision.department}", role="<your role>", state="thinking", summary="<what you are checking>", scope_type="decision", scope_id="${decision.id}") so the CEO sees you actively working in HQ! Update it as you progress.`,
     `2. Inspect any attached images/files above and execute your department's task.`,
-    `3. CEO BREVITY RULE (MANDATORY): Keep reply_to_ceo messages ULTRA-SHORT (max 3–4 short bullets, <= 80 words total, bottom-line / SAR number on line 1). Put any long tables, guides, or specs into a docs/*.md file and attach it — NEVER write essays in HQ!`,
+    `3. CEO BREVITY & PLAIN-ENGLISH RULE (MANDATORY): Keep reply_to_ceo ULTRA-SHORT (max 3–4 short bullets, <= 80 words total, bottom-line / SAR number on line 1). NEVER use vague abbreviations like SKU A, SKU B, B1/B2, GP, GM, HW, or BOM — always write "Kalaa Box" (controller only), "Kalaa Full Kit" (complete system), "Kalaa Business", "Profit", and "Parts Cost". Put long specs in an attached docs/*.md file.`,
     `4. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your ultra-short answer in message, and any generated renders/files in attachments. If options or pricing changed, ALWAYS pass updated_options, updated_recommendation (1 line), and updated_sar_impact!`,
     `5. Call update_department with a crisp 1-line headline (<= 14 words).`,
   ]

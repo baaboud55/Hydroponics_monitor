@@ -106,7 +106,7 @@ function main() {
       `Instructions:`,
       `1. First call report_activity(department="${dept}", role="<your role>", state="working", summary="<short step>", scope_type="${item.scope_type}", scope_id="${item.scope_id}") so the CEO sees live progress in HQ.`,
       `2. Read latest context via get_ceo_decisions if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
-      `3. CEO BREVITY RULE: Keep your reply_to_ceo message ULTRA-SHORT (max 3–4 bullets, <= 80 words total, bottom-line/SAR first; put long details in an attached docs/*.md file).`,
+      `3. CEO BREVITY & PLAIN-ENGLISH RULE: Keep reply_to_ceo ULTRA-SHORT (max 3–4 bullets, <= 80 words, bottom-line/SAR first; long details in attached docs/*.md). NEVER use vague abbreviations (SKU A, SKU B, B1/B2, GP, GM, HW, BOM) — always say "Kalaa Box", "Kalaa Full Kit", "Kalaa Business", "Profit", and "Parts Cost".`,
       `4. ${targetInstruction}`,
     ]
       .filter(Boolean)
