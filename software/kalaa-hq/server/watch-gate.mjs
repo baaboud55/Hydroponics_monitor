@@ -80,7 +80,8 @@ function main() {
       .filter(Boolean)
       .join('\n');
 
-    const res = spawnSync('agentapi', ['new-conversation', '--model=pro', '--', prompt], {
+    const lsExe = 'C:/Users/baabo/AppData/Local/Programs/antigravity/resources/bin/language_server.exe';
+    const res = spawnSync(lsExe, ['agentapi', 'new-conversation', '--model=pro', '--', prompt], {
       stdio: 'inherit',
       shell: false,
       windowsHide: true,
