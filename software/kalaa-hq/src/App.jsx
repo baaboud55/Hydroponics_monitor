@@ -37,10 +37,12 @@ const DEPT_LABELS = {
   supply_chain_finance: 'Supply Chain & Finance',
   growth_sales: 'Growth, Brand & Sales',
   fleet_ops: 'Cloud Fleet & Ops',
+  market_scout: 'Market & Lead Scout (KSA)',
 };
 
 const CHAT_CHANNELS = [
   { id: 'chief_of_staff', name: 'Chief of Staff (Me)', sub: 'Full company orchestrator — talk directly to me here!' },
+  { id: 'market_scout', name: 'Market & Lead Scout (KSA)', sub: 'YouTube, X, Haraj & Reddit hydroponics leads + automation requests' },
   { id: 'industrial_design', name: 'Industrial Design & CAD', sub: 'Enclosure, STLs, ABS/PETG print settings' },
   { id: 'hardware_firmware', name: 'Hardware & Firmware', sub: 'ESP32, PCB, dosing pumps, calibration' },
   { id: 'agronomy_chemistry', name: 'Agronomy & Chemistry', sub: '100x nutrients, pH/EC recipes, crops' },
@@ -50,6 +52,7 @@ const CHAT_CHANNELS = [
 ];
 
 const APPROVED_VAULT = [
+  { name: 'KSA Hydroponics Social Leads & Automation Scout Report #1', dept: 'market_scout', path: 'docs/kalaa_ksa_social_leads.md' },
   { name: 'Monolith v6.1 STLs (8 files, 0 supports)', dept: 'industrial_design', path: 'hardware/enclosure/batch1_monolith/generate-unified-monolith.js' },
   { name: 'Batch 1 Print & 10-Min Assembly Manual', dept: 'industrial_design', path: 'docs/kalaa_batch1_print_and_assembly_guide.md' },
   { name: 'Agronomy & 100x Nutrient Recipes Playbook', dept: 'agronomy_chemistry', path: 'docs/kalaa_agronomy_and_nutrients.md' },
@@ -829,7 +832,7 @@ export default function KalaaHqApp() {
           </button>
           <button className={`hq-tab ${tab === 'departments' ? 'active' : ''}`} onClick={() => setTab('departments')}>
             <Building2 size={14} />
-            Departments (6)
+            Departments ({state?.departments?.length || 7})
           </button>
           <button className={`hq-tab ${tab === 'vault' ? 'active' : ''}`} onClick={() => setTab('vault')}>
             <Archive size={14} />
@@ -1496,11 +1499,16 @@ export default function KalaaHqApp() {
               </div>
 
               {chatLastDispatch && !canMessage && (
-                <div style={{ padding: '8px 16px', background: 'var(--kalaa-oak-soft)', borderTop: '1px solid var(--kalaa-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 12 }}>
-                  <span>Message saved! To get an instant live reply, open HQ in the <strong>Side Pane (+)</strong> next to chat, or copy &amp; paste into chat:</span>
-                  <button className="btn btn-primary btn-sm" onClick={() => copyPrompt(chatLastDispatch)}>
-                    <Copy size={12} /> Copy to Chat
-                  </button>
+                <div style={{ padding: '7px 16px', background: 'var(--kalaa-sage-soft)', borderTop: '1px solid rgba(45, 106, 79, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 11.5 }}>
+                  <span>Saved to SQLite DB — <strong>Kalaa HQ Inbox Watcher</strong> will auto-reply within ~60s (or open Side Pane for 1s instant reply).</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button className="btn btn-outline btn-sm" onClick={() => copyPrompt(chatLastDispatch)}>
+                      <Copy size={11} /> Copy
+                    </button>
+                    <button className="btn btn-outline btn-sm" onClick={() => setChatLastDispatch('')}>
+                      <X size={11} />
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -1603,7 +1611,7 @@ export default function KalaaHqApp() {
           <div className="hq-scroll-page">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Kalaa Virtual Company — 6 Departments</h2>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Kalaa Virtual Company — {state?.departments?.length || 7} Departments</h2>
                 <p style={{ margin: '2px 0 0', color: 'var(--kalaa-text-muted)', fontSize: 12.5 }}>
                   Isolated status briefs from every department head — zero chat clutter.
                 </p>

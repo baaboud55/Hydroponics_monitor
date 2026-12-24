@@ -10,6 +10,7 @@ const DEFAULT_CHANNELS = [
   'supply_chain_finance',
   'growth_sales',
   'fleet_ops',
+  'market_scout',
 ];
 
 function safeJsonParse(str, fallback) {
@@ -137,6 +138,31 @@ export class KalaaHqDb {
     `);
 
     this.migrateLegacyJsonIfNeeded();
+    this.ensureDefaultDepartments();
+  }
+
+  ensureDefaultDepartments() {
+    const now = new Date().toISOString();
+    const exists = this.db.prepare('SELECT id FROM departments WHERE id = ?').get('market_scout');
+    if (!exists) {
+      this.db
+        .prepare(
+          `INSERT INTO departments (id, name, lead, status, health, headline, latest_deliverable, blockers, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          'market_scout',
+          'Market & Lead Scout (KSA)',
+          'KSA Social Intelligence Scout',
+          'active',
+          'green',
+          'Report #1 live: mapped Saudi YouTube creators (فهد الزايد، نباتي), Haraj NFT buyers & top 4 pH/EC travel automation pain points',
+          'docs/kalaa_ksa_social_leads.md (KSA creators, Haraj leads, automation pain points & Arabic outreach)',
+          '',
+          now
+        );
+    }
+    this.db.prepare('INSERT OR IGNORE INTO unread_chats (channel, count) VALUES (?, 0)').run('market_scout');
   }
 
   runTx(fn) {
