@@ -402,6 +402,14 @@ export default function KalaaHqApp() {
       .catch(() => {});
   }, [selectedDecision?.id, selectedDecision?.unread_reply]);
 
+  // Keep chosenOption synced when department updates options dynamically
+  const optionsSig = (selectedDecision?.options || []).join('||');
+  useEffect(() => {
+    if (!selectedDecision) return;
+    const opts = selectedDecision.options || [];
+    setChosenOption((prev) => (opts.includes(prev) ? prev : opts[0] || ''));
+  }, [selectedDecision?.id, optionsSig]);
+
   // Reset form & fetch previews (both card previews and thread attachment thumbnails)
   useEffect(() => {
     if (!selectedDecision) return;

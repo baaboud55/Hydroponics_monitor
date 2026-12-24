@@ -84,7 +84,7 @@ function buildDispatchPrompt(decision, action, chosenOption, ceoNote, attachment
     buildTeamworkGuidance(useTeamwork),
     `CRITICAL — Shared Kalaa HQ SQLite DB Protocol:`,
     `1. Inspect any attached images/files above and execute your department's task immediately.`,
-    `2. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your clear concise answer in message, and any generated renders/files in attachments so your answer appears live inside Kalaa CEO HQ.`,
+    `2. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your clear concise answer in message, and any generated renders/files in attachments so your answer appears live inside Kalaa CEO HQ. If the CEO's feedback changes or adds options, costs, or scope, ALWAYS also pass updated_options, updated_recommendation, and updated_sar_impact so the CEO's Strategic Option radio buttons update automatically!`,
     `3. Call update_department to keep live department status current (and propose_decision if a new CEO sign-off is needed).`,
   ]
     .filter(Boolean)
@@ -308,6 +308,9 @@ server.registerTool(
         )
         .default([]),
       updated_recommendation: z.string().optional(),
+      updated_options: z.array(z.string()).min(2).max(6).optional(),
+      updated_sar_impact: z.string().optional(),
+      updated_summary: z.string().optional(),
       mark_directive_done: z.boolean().optional(),
     },
   },

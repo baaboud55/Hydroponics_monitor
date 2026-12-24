@@ -522,7 +522,19 @@ export class KalaaHqDb {
     });
   }
 
-  replyToCeo({ decision_id, directive_id, channel, role, message, attachments = [], updated_recommendation, mark_directive_done = false }) {
+  replyToCeo({
+    decision_id,
+    directive_id,
+    channel,
+    role,
+    message,
+    attachments = [],
+    updated_recommendation,
+    updated_options,
+    updated_sar_impact,
+    updated_summary,
+    mark_directive_done = false,
+  }) {
     const now = new Date().toISOString();
     const msgId = `emp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const normalizedAttachments = attachments.map((a) => {
@@ -596,13 +608,26 @@ export class KalaaHqDb {
         )
         .run(msgId, dec.id, role, message, JSON.stringify(normalizedAttachments), now);
 
+      const updates = ['unread_reply = 1'];
+      const vals = [];
       if (updated_recommendation) {
-        this.db
-          .prepare('UPDATE decisions SET unread_reply = 1, recommendation = ? WHERE id = ?')
-          .run(updated_recommendation, dec.id);
-      } else {
-        this.db.prepare('UPDATE decisions SET unread_reply = 1 WHERE id = ?').run(dec.id);
+        updates.push('recommendation = ?');
+        vals.push(updated_recommendation);
       }
+      if (Array.isArray(updated_options) && updated_options.length >= 2) {
+        updates.push('options_json = ?');
+        vals.push(JSON.stringify(updated_options));
+      }
+      if (updated_sar_impact) {
+        updates.push('sar_impact = ?');
+        vals.push(updated_sar_impact);
+      }
+      if (updated_summary) {
+        updates.push('summary = ?');
+        vals.push(updated_summary);
+      }
+      vals.push(dec.id);
+      this.db.prepare(`UPDATE decisions SET ${updates.join(', ')} WHERE id = ?`).run(...vals);
 
       this.db
         .prepare(`UPDATE active_workers SET status = 'done', updated_at = ? WHERE scope_type = 'decision' AND scope_id = ? AND status = 'running'`)
