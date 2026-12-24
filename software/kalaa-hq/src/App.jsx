@@ -26,6 +26,8 @@ import {
   HelpCircle,
   ExternalLink,
   FolderOpen,
+  Users,
+  Zap,
 } from 'lucide-react';
 
 const DEPT_LABELS = {
@@ -285,6 +287,8 @@ export default function KalaaHqApp() {
   const [draggingChat, setDraggingChat] = useState(false);
   const [chatSending, setChatSending] = useState(false);
   const [chatLastDispatch, setChatLastDispatch] = useState('');
+  const [chatTeamwork, setChatTeamwork] = useState(false);
+  const [rulingTeamwork, setRulingTeamwork] = useState(false);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -438,16 +442,57 @@ export default function KalaaHqApp() {
     }
   }, [tab, activeChannel, activeChatMsgs.length]);
 
+  const dispatchViaHost = async (promptText, { asNewThread, scopeType, scopeId, department, title, mode }) => {
+    if (!appRef.current || !canMessage) return { ok: false };
+    try {
+      const msgRes = await appRef.current.sendMessage({
+        role: 'user',
+        content: [{ type: 'text', text: promptText }],
+        ...(asNewThread ? { _meta: { 'com.google.antigravity/message': { target: 'new' } } } : {}),
+      });
+      const convId = msgRes?._meta?.['com.google.antigravity/message']?.conversationId;
+      if (asNewThread) {
+        const wRes = await appRef.current.callServerTool({
+          name: 'app_register_worker',
+          arguments: {
+            scope_type: scopeType,
+            scope_id: scopeId,
+            department,
+            title: String(title || scopeId).slice(0, 64),
+            conversation_id: convId || undefined,
+            mode: mode || 'parallel_dept',
+          },
+        });
+        if (wRes?.structuredContent?.state) setState(wRes.structuredContent.state);
+      }
+      return { ok: true, convId };
+    } catch {
+      // Fallback to active chat if background thread creation is unsupported
+      if (asNewThread) {
+        await appRef.current.sendMessage({
+          role: 'user',
+          content: [{ type: 'text', text: promptText }],
+        });
+        return { ok: true, fallback: true };
+      }
+      throw new Error('Could not send message to host');
+    }
+  };
+
   const handleSendChat = async (e) => {
     if (e) e.preventDefault();
     if ((!chatInput.trim() && chatAttachments.length === 0) || !appRef.current) return;
     setChatSending(true);
+    const msgPreview = chatInput.trim() || 'Attachment';
+    const isDeptChannel = activeChannel !== 'chief_of_staff';
+    const spawnParallel = isDeptChannel || chatTeamwork;
     try {
       const res = await appRef.current.callServerTool({
         name: 'app_send_chat',
         arguments: {
           channel: activeChannel,
           text: chatInput.trim(),
+          use_teamwork: chatTeamwork,
           attachments: chatAttachments.map(({ name, path, mime_type, is_image }) => ({
             name,
             path,
@@ -462,18 +507,28 @@ export default function KalaaHqApp() {
       setChatAttachments([]);
       if (sc?.launchedConversation?.id) {
         setChatLastDispatch('');
-        showToast('Sent! Agent is replying live into this chat...');
+        showToast('Parallel agent launched — replying live into this chat!');
       } else if (sc?.dispatchPrompt) {
         if (canMessage) {
-          await appRef.current.sendMessage({
-            role: 'user',
-            content: [{ type: 'text', text: sc.dispatchPrompt }],
+          await dispatchViaHost(sc.dispatchPrompt, {
+            asNewThread: spawnParallel,
+            scopeType: 'chat',
+            scopeId: activeChannel,
+            department: activeChannel,
+            title: msgPreview,
+            mode: chatTeamwork ? 'teamwork' : isDeptChannel ? 'parallel_dept' : 'chief_of_staff',
           });
           setChatLastDispatch('');
-          showToast('Sent live to your active Antigravity chat!');
+          showToast(
+            chatTeamwork
+              ? 'Teamwork multi-department mission launched in parallel!'
+              : isDeptChannel
+              ? `Launched parallel ${DEPT_LABELS[activeChannel] || activeChannel} chat!`
+              : 'Sent live to Chief of Staff!'
+          );
         } else {
           setChatLastDispatch(sc.dispatchPrompt);
-          showToast('Saved in HQ Chat! Open Side Pane (+) for instant 1-click reply or click Copy.');
+          showToast('Saved in SQLite DB! Open Side Pane (+) for automatic parallel launch.');
         }
       }
     } catch (err) {
@@ -545,6 +600,7 @@ export default function KalaaHqApp() {
           action,
           chosen_option: chosenOption,
           ceo_note: ceoNote.trim(),
+          use_teamwork: rulingTeamwork,
           attachments: rulingAttachments.map(({ name, path, mime_type, is_image }) => ({
             name,
             path,
@@ -562,17 +618,26 @@ export default function KalaaHqApp() {
       if (sc?.launchedConversation?.id) {
         setLaunchedConvId(sc.launchedConversation.id);
         setDispatchPrompt(sc.dispatchPrompt || '');
-        showToast(`Ruling saved & live AI department agent started!`);
+        showToast(`Saved to SQLite DB & parallel AI department agent started!`);
       } else if (sc?.dispatchPrompt) {
         setDispatchPrompt(sc.dispatchPrompt);
         if (canMessage) {
-          await appRef.current.sendMessage({
-            role: 'user',
-            content: [{ type: 'text', text: sc.dispatchPrompt }],
+          const disp = await dispatchViaHost(sc.dispatchPrompt, {
+            asNewThread: true,
+            scopeType: 'decision',
+            scopeId: selectedDecision.id,
+            department: selectedDecision.department,
+            title: selectedDecision.title,
+            mode: rulingTeamwork ? 'teamwork' : 'parallel_dept',
           });
-          showToast(`Ruling saved & sent straight to your active Antigravity chat!`);
+          if (disp?.convId) setLaunchedConvId(disp.convId);
+          showToast(
+            rulingTeamwork
+              ? `Launched Cross-Department Teamwork chat in parallel!`
+              : `Launched parallel ${DEPT_LABELS[selectedDecision.department] || selectedDecision.department} chat!`
+          );
         } else {
-          showToast(`Ruling saved! Click "Copy Command" or tell any chat: "Execute my Kalaa HQ rulings"`);
+          showToast(`Saved to SQLite DB! Open Side Pane (+) for automatic parallel launch.`);
         }
       }
     } catch (e) {
@@ -602,6 +667,7 @@ export default function KalaaHqApp() {
     if (!dirTitle.trim() || !dirBody.trim() || !appRef.current) return;
     setSubmitting(true);
     try {
+      const isTeamwork = dirDept === 'all';
       const res = await appRef.current.callServerTool({
         name: 'app_create_directive',
         arguments: {
@@ -609,6 +675,7 @@ export default function KalaaHqApp() {
           title: dirTitle.trim(),
           instructions: dirBody.trim(),
           priority: 'high',
+          use_teamwork: isTeamwork,
           attachments: dirAttachments.map(({ name, path, mime_type, is_image }) => ({
             name,
             path,
@@ -620,18 +687,22 @@ export default function KalaaHqApp() {
       const sc = res?.structuredContent;
       if (sc?.state) setState(sc.state);
       if (sc?.launchedConversation?.id) {
-        showToast('Directive saved & live AI department conversation launched!');
+        showToast('Directive saved & parallel AI mission launched!');
       } else if (sc?.dispatchPrompt) {
         setDispatchPrompt(sc.dispatchPrompt);
         if (canMessage) {
-          await appRef.current.sendMessage({
-            role: 'user',
-            content: [{ type: 'text', text: sc.dispatchPrompt }],
+          await dispatchViaHost(sc.dispatchPrompt, {
+            asNewThread: true,
+            scopeType: 'directive',
+            scopeId: sc.directive?.id || 'dir',
+            department: dirDept,
+            title: dirTitle.trim(),
+            mode: isTeamwork ? 'teamwork' : 'parallel_dept',
           });
-          showToast('Directive dispatched straight to active chat!');
+          showToast(isTeamwork ? 'Cross-Department Teamwork mission running in parallel!' : 'Parallel department directive launched!');
         } else {
           navigator.clipboard?.writeText(sc.dispatchPrompt).catch(() => {});
-          showToast('Directive saved & prompt copied — paste into any chat!');
+          showToast('Saved to SQLite DB & prompt copied — paste into any chat!');
         }
       }
       setDirTitle('');
@@ -732,7 +803,7 @@ export default function KalaaHqApp() {
               <span className="hq-phase-pill">{state?.company?.phase || 'Batch 1'}</span>
             </div>
             <div className="hq-brand-sub">
-              Executive Command Center · {canAutoDispatch || canMessage ? 'Live Agent Dispatch Active' : 'Synced to Repo · Open in Side Pane (+) for 1-Click Chat Send'}
+              {state?.db_engine || 'SQLite WAL'} · {canAutoDispatch || canMessage ? 'Parallel Multi-Chat & Teamwork Active' : 'Open in Side Pane (+) for Automatic Parallel Dept Chats'}
             </div>
           </div>
         </div>
@@ -788,6 +859,35 @@ export default function KalaaHqApp() {
           </button>
         </div>
       </header>
+
+      {/* Live Parallel Background Agents Strip */}
+      {(state?.active_workers || []).length > 0 && (
+        <div className="hq-workers-bar">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 800, color: 'var(--kalaa-sage)' }}>
+            <Zap size={13} />
+            {state.active_workers.length} Parallel Agent{state.active_workers.length > 1 ? 's' : ''} Working:
+          </span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+            {state.active_workers.map((w) => (
+              <span key={w.id} className="hq-worker-pill">
+                <span className="hq-unread-dot" />
+                <strong>{w.mode === 'teamwork' ? 'TEAMWORK' : DEPT_LABELS[w.department] || w.department}</strong>: {w.title}
+                <button
+                  type="button"
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, color: 'var(--kalaa-text-muted)' }}
+                  title="Dismiss indicator"
+                  onClick={async () => {
+                    const r = await appRef.current?.callServerTool({ name: 'app_clear_worker', arguments: { worker_id: w.id } });
+                    if (r?.structuredContent?.state) setState(r.structuredContent.state);
+                  }}
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Clear 3-Step CEO Quick-Start Guide */}
       {showGuide && (
@@ -1186,6 +1286,19 @@ export default function KalaaHqApp() {
                     )}
                   </div>
 
+                  {/* Cross-Department Teamwork Toggle */}
+                  <label className="hq-teamwork-toggle">
+                    <input
+                      type="checkbox"
+                      checked={rulingTeamwork}
+                      onChange={(e) => setRulingTeamwork(e.target.checked)}
+                    />
+                    <Users size={13} />
+                    <span>
+                      <strong>Teamwork Mode</strong> (collaborate across multiple departments in parallel)
+                    </span>
+                  </label>
+
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <button
                       className="btn btn-primary"
@@ -1312,7 +1425,11 @@ export default function KalaaHqApp() {
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)' }}>
                     {CHAT_CHANNELS.find((c) => c.id === activeChannel)?.sub}
-                    {canMessage ? ' · Live Side-Pane Mode (instant reply!)' : ' · Replies sync automatically every 5s'}
+                    {canMessage
+                      ? activeChannel === 'chief_of_staff'
+                        ? ' · Main Chat (Toggle Teamwork below for multi-dept fan-out)'
+                        : ' · Parallel Background Dept Chat (runs simultaneously!)'
+                      : ' · SQLite WAL Sync (5s auto-refresh)'}
                   </div>
                 </div>
                 <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
@@ -1431,6 +1548,16 @@ export default function KalaaHqApp() {
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${chatTeamwork ? 'btn-primary' : 'btn-outline'}`}
+                    style={{ height: 38 }}
+                    onClick={() => setChatTeamwork((v) => !v)}
+                    title="Enable multi-department Teamwork fan-out for complex tasks"
+                  >
+                    <Users size={13} />
+                    {chatTeamwork ? 'Teamwork ON' : 'Teamwork'}
+                  </button>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
@@ -1611,6 +1738,19 @@ export default function KalaaHqApp() {
                   <h3 className="hq-section-title">
                     <Send size={14} /> Open CEO Directives
                   </h3>
+                  {/* Cross-Department Teamwork Toggle */}
+                  <label className="hq-teamwork-toggle">
+                    <input
+                      type="checkbox"
+                      checked={rulingTeamwork}
+                      onChange={(e) => setRulingTeamwork(e.target.checked)}
+                    />
+                    <Users size={13} />
+                    <span>
+                      <strong>Teamwork Mode</strong> (collaborate across multiple departments in parallel)
+                    </span>
+                  </label>
+
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {state.directives.map((d) => (
                       <div key={d.id} style={{ padding: 10, borderRadius: 9, background: 'var(--kalaa-surface-soft)', border: '1px solid var(--kalaa-border)' }}>
