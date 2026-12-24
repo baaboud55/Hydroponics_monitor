@@ -40,8 +40,12 @@ function main() {
   const now = new Date().toISOString();
   const mark = db.prepare('INSERT OR REPLACE INTO watcher_dispatched (msg_id, dispatched_at) VALUES (?, ?)');
   const regWorker = db.prepare(
-    `INSERT INTO active_workers (id, scope_type, scope_id, department, title, conversation_id, mode, status, started_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, NULL, ?, 'running', ?, ?)`
+    `INSERT INTO active_workers (id, scope_type, scope_id, department, title, conversation_id, mode, status, current_step, started_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, NULL, ?, 'running', ?, ?, ?)`
+  );
+  const logAct = db.prepare(
+    `INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp)
+     VALUES (?, ?, ?, 'thinking', ?, ?, ?, ?)`
   );
 
   // 1. Unanswered CEO messages (CEO Chat & Decision Queue)
@@ -90,7 +94,8 @@ function main() {
     }
 
     const wrkId = `wrk-w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    regWorker.run(wrkId, item.scope_type, item.scope_id, dept, title, 'parallel_dept', now, now);
+    regWorker.run(wrkId, item.scope_type, item.scope_id, dept, title, 'parallel_dept', 'Thinking & analyzing CEO request...', now, now);
+    logAct.run(`act-w-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, dept, dept, `Started working on: ${title}`, item.scope_type, item.scope_id, now);
 
     const prompt = [
       `[Kalaa HQ Parallel Worker — ${String(dept).toUpperCase()}]`,
@@ -99,9 +104,10 @@ function main() {
       `CEO Message: ${item.text}`,
       ...attachLines,
       `Instructions:`,
-      `1. Read latest context via get_ceo_decisions if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
-      `2. CEO BREVITY RULE: Keep your reply_to_ceo message ULTRA-SHORT (max 3–4 bullets, <= 80 words total, bottom-line/SAR first; put long details in an attached docs/*.md file).`,
-      `3. ${targetInstruction}`,
+      `1. First call report_activity(department="${dept}", role="<your role>", state="working", summary="<short step>", scope_type="${item.scope_type}", scope_id="${item.scope_id}") so the CEO sees live progress in HQ.`,
+      `2. Read latest context via get_ceo_decisions if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
+      `3. CEO BREVITY RULE: Keep your reply_to_ceo message ULTRA-SHORT (max 3–4 bullets, <= 80 words total, bottom-line/SAR first; put long details in an attached docs/*.md file).`,
+      `4. ${targetInstruction}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -138,7 +144,8 @@ function main() {
         : [];
     const isTeamwork = dir.department === 'all';
     const wrkId = `wrk-d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    regWorker.run(wrkId, 'directive', dir.id, dir.department, dir.title.slice(0, 60), isTeamwork ? 'teamwork' : 'parallel_dept', now, now);
+    regWorker.run(wrkId, 'directive', dir.id, dir.department, dir.title.slice(0, 60), isTeamwork ? 'teamwork' : 'parallel_dept', isTeamwork ? 'Coordinating departments in parallel...' : 'Executing CEO directive...', now, now);
+    logAct.run(`act-d-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, dir.department, dir.department, `${isTeamwork ? '[TEAMWORK] ' : ''}Executing directive: ${dir.title.slice(0, 80)}`, 'directive', dir.id, now);
 
     const prompt = [
       isTeamwork

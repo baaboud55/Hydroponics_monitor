@@ -132,13 +132,88 @@ export class KalaaHqDb {
         conversation_id TEXT,
         mode TEXT NOT NULL DEFAULT 'parallel_dept',
         status TEXT NOT NULL DEFAULT 'running',
+        current_step TEXT NOT NULL DEFAULT 'Analyzing request...',
         started_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS activity_log (
+        id TEXT PRIMARY KEY,
+        department TEXT NOT NULL,
+        role TEXT NOT NULL,
+        state TEXT NOT NULL DEFAULT 'working',
+        summary TEXT NOT NULL,
+        scope_type TEXT DEFAULT '',
+        scope_id TEXT DEFAULT '',
+        timestamp TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity_log (timestamp DESC);
     `);
+
+    // Safe schema migration if active_workers existed before current_step column
+    try {
+      this.db.exec("ALTER TABLE active_workers ADD COLUMN current_step TEXT NOT NULL DEFAULT 'Analyzing request...'");
+    } catch {
+      // column already exists
+    }
 
     this.migrateLegacyJsonIfNeeded();
     this.ensureDefaultDepartments();
+    this.seedInitialActivityIfEmpty();
+  }
+
+  seedInitialActivityIfEmpty() {
+    const cnt = this.db.prepare('SELECT COUNT(*) AS c FROM activity_log').get().c;
+    if (cnt > 0) return;
+    const now = new Date().toISOString();
+    const ins = this.db.prepare(
+      'INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    const seed = [
+      ['act-seed-1', 'industrial_design', 'CAD & Bambu Studio Engineer', 'done', 'Audited Bambu Lab A1 Generic ABS & installed 2 Anti-Warp presets', 'decision', 'dec-001', now],
+      ['act-seed-2', 'market_scout', 'Market & Lead Scout (KSA)', 'done', 'Completed Sweep #1 + Pricing Council audit (dec-005-mcr)', 'decision', 'dec-005-mcr', now],
+      ['act-seed-3', 'hardware_firmware', 'Embedded Firmware Lead', 'done', 'Fixed 4 P0 firmware bugs (Wi-Fi hang, float polarity, pump lockouts)', 'chat', 'chief_of_staff', now],
+      ['act-seed-4', 'fleet_ops', 'Cloud Fleet & Ops', 'done', 'Audited offline ESP32 autonomy & synced 983 KB OTA pipeline', 'decision', 'dec-003', now],
+      ['act-seed-5', 'agronomy_chemistry', 'Chief Hydroponic Agronomist', 'done', 'Added ~140 SAR lean 1 kg Riyadh nutrient starter option', 'decision', 'dec-002', now],
+    ];
+    for (const r of seed) ins.run(...r);
+  }
+
+  logActivity({ department = 'chief_of_staff', role = 'Kalaa Agent', state = 'working', summary = '', scope_type = '', scope_id = '' }) {
+    const now = new Date().toISOString();
+    const id = `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    this.runTx(() => {
+      this.db
+        .prepare(
+          `INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(id, department, role, state, summary.slice(0, 180), scope_type, scope_id, now);
+
+      if (state === 'thinking' || state === 'working') {
+        const existing = this.db
+          .prepare("SELECT id FROM active_workers WHERE department = ? AND status = 'running' ORDER BY started_at DESC LIMIT 1")
+          .get(department);
+        if (existing) {
+          this.db
+            .prepare('UPDATE active_workers SET current_step = ?, updated_at = ? WHERE id = ?')
+            .run(summary.slice(0, 120), now, existing.id);
+        } else {
+          const wrkId = `wrk-a-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+          this.db
+            .prepare(
+              `INSERT INTO active_workers (id, scope_type, scope_id, department, title, conversation_id, mode, status, current_step, started_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, NULL, 'parallel_dept', 'running', ?, ?, ?)`
+            )
+            .run(wrkId, scope_type || 'chat', scope_id || department, department, role, summary.slice(0, 120), now, now);
+        }
+      } else if (state === 'done') {
+        this.db
+          .prepare("UPDATE active_workers SET status = 'done', current_step = ?, updated_at = ? WHERE department = ? AND status = 'running'")
+          .run(summary.slice(0, 120), now, department);
+      }
+    });
+    return { id, department, role, state, summary, timestamp: now };
   }
 
   ensureDefaultDepartments() {
@@ -463,11 +538,15 @@ export class KalaaHqDb {
       unread_chats[r.channel] = r.count;
     }
 
-    // Expire stale running workers older than 45 min automatically
-    const cutoff = new Date(Date.now() - 45 * 60 * 1000).toISOString();
+    // Expire stale running workers older than 20 min automatically
+    const cutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
     const active_workers = this.db
-      .prepare('SELECT * FROM active_workers WHERE status = ? AND started_at >= ? ORDER BY started_at DESC LIMIT 12')
+      .prepare('SELECT * FROM active_workers WHERE status = ? AND updated_at >= ? ORDER BY updated_at DESC LIMIT 12')
       .all('running', cutoff);
+
+    const activity_log = this.db
+      .prepare('SELECT * FROM activity_log ORDER BY timestamp DESC, rowid DESC LIMIT 40')
+      .all();
 
     return {
       company,
@@ -478,6 +557,7 @@ export class KalaaHqDb {
       chats,
       unread_chats,
       active_workers,
+      activity_log,
       db_engine: 'SQLite WAL (Multi-Chat Concurrent)',
     };
   }
@@ -511,6 +591,9 @@ export class KalaaHqDb {
       this.db
         .prepare('UPDATE departments SET status = ?, updated_at = ? WHERE id = ?')
         .run('awaiting_ceo', now, args.department);
+      this.db
+        .prepare('INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(`act-${Date.now()}-p`, args.department, args.department, 'done', `Proposed decision: ${args.title.slice(0, 90)}`, 'decision', id, now);
       return { id, status: 'pending' };
     });
   }
@@ -598,8 +681,11 @@ export class KalaaHqDb {
           )
           .run(channel);
         this.db
-          .prepare(`UPDATE active_workers SET status = 'done', updated_at = ? WHERE scope_type = 'chat' AND scope_id = ? AND status = 'running'`)
-          .run(now, channel);
+          .prepare(`UPDATE active_workers SET status = 'done', current_step = ?, updated_at = ? WHERE scope_type = 'chat' AND scope_id = ? AND status = 'running'`)
+          .run(`Replied in ${channel}`, now, channel);
+        this.db
+          .prepare('INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(`act-${Date.now()}-c`, channel, role, 'done', `Replied in chat: ${message.split('\n')[0].slice(0, 100)}`, 'chat', channel, now);
         return { ok: true, target: 'channel', id: channel, message: msgObj };
       }
 
@@ -656,8 +742,11 @@ export class KalaaHqDb {
       this.db.prepare(`UPDATE decisions SET ${updates.join(', ')} WHERE id = ?`).run(...vals);
 
       this.db
-        .prepare(`UPDATE active_workers SET status = 'done', updated_at = ? WHERE scope_type = 'decision' AND scope_id = ? AND status = 'running'`)
-        .run(now, dec.id);
+        .prepare(`UPDATE active_workers SET status = 'done', current_step = ?, updated_at = ? WHERE scope_type = 'decision' AND scope_id = ? AND status = 'running'`)
+        .run(`Replied on ${dec.id}`, now, dec.id);
+      this.db
+        .prepare('INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(`act-${Date.now()}-d`, dec.id, role, 'done', `Answered ${dec.id}: ${message.split('\n')[0].slice(0, 95)}`, 'decision', dec.id, now);
 
       return { ok: true, target: 'decision', id: dec.id, title: dec.title, message: msgObj };
     });
@@ -749,16 +838,19 @@ export class KalaaHqDb {
     });
   }
 
-  registerWorker({ scope_type, scope_id, department, title, conversation_id = null, mode = 'parallel_dept' }) {
+  registerWorker({ scope_type, scope_id, department, title, conversation_id = null, mode = 'parallel_dept', current_step = 'Thinking & analyzing request...' }) {
     const now = new Date().toISOString();
     const id = `wrk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     this.runTx(() => {
       this.db
         .prepare(
-          `INSERT INTO active_workers (id, scope_type, scope_id, department, title, conversation_id, mode, status, started_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'running', ?, ?)`
+          `INSERT INTO active_workers (id, scope_type, scope_id, department, title, conversation_id, mode, status, current_step, started_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?)`
         )
-        .run(id, scope_type, scope_id, department, title, conversation_id, mode, now, now);
+        .run(id, scope_type, scope_id, department, title, conversation_id, mode, current_step, now, now);
+      this.db
+        .prepare('INSERT INTO activity_log (id, department, role, state, summary, scope_type, scope_id, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(`act-${Date.now()}-w`, department, department, 'thinking', `${mode === 'teamwork' ? '[TEAMWORK] ' : ''}Started: ${title.slice(0, 90)}`, scope_type, scope_id, now);
     });
     return id;
   }

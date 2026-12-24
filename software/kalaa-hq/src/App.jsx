@@ -28,6 +28,7 @@ import {
   FolderOpen,
   Users,
   Zap,
+  Activity,
 } from 'lucide-react';
 
 const DEPT_LABELS = {
@@ -242,26 +243,50 @@ function sanitizeHtmlForPreview(rawHtml) {
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 }
 
-function ExpandableText({ text, maxChars = 220 }) {
+function formatAgo(iso, nowMs) {
+  if (!iso) return '';
+  const diffSec = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return `${diffSec}s`;
+  const m = Math.floor(diffSec / 60);
+  const s = diffSec % 60;
+  if (m < 60) return `${m}m ${s}s`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+function ExpandableText({ text, maxLines = 5 }) {
   const [open, setOpen] = useState(false);
-  const str = String(text || '').trim();
-  if (str.length <= maxChars && str.split('\n').length <= 4) {
-    return <div style={{ fontSize: 12.5, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{str}</div>;
-  }
-  const preview = open
-    ? str
-    : str
-        .split('\n')
-        .slice(0, 3)
-        .join('\n')
-        .slice(0, maxChars)
-        .trimEnd() + '…';
+  const lines = String(text || '')
+    .trim()
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const needsClamp = lines.length > maxLines;
+  const visible = open || !needsClamp ? lines : lines.slice(0, maxLines);
+
   return (
-    <div>
-      <div style={{ fontSize: 12.5, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{preview}</div>
-      <button type="button" className="hq-more-btn" onClick={() => setOpen((v) => !v)}>
-        {open ? 'Show less ▴' : 'Read full details ▾'}
-      </button>
+    <div className="hq-brief-body">
+      {visible.map((line, idx) => {
+        const isBullet = /^[•\-*]\s+/.test(line);
+        const clean = isBullet ? line.replace(/^[•\-*]\s+/, '') : line;
+        if (isBullet) {
+          return (
+            <div key={idx} className="hq-brief-bullet">
+              <span className="hq-brief-dot" />
+              <span>{renderInlineMd(clean)}</span>
+            </div>
+          );
+        }
+        return (
+          <div key={idx} className={idx === 0 ? 'hq-brief-lead' : 'hq-brief-line'}>
+            {renderInlineMd(clean)}
+          </div>
+        );
+      })}
+      {needsClamp && (
+        <button type="button" className="hq-more-btn" onClick={() => setOpen((v) => !v)}>
+          {open ? 'Show less ▴' : `Show ${lines.length - maxLines} more line${lines.length - maxLines > 1 ? 's' : ''} ▾`}
+        </button>
+      )}
     </div>
   );
 }
@@ -316,6 +341,7 @@ export default function KalaaHqApp() {
   const [chatLastDispatch, setChatLastDispatch] = useState('');
   const [chatTeamwork, setChatTeamwork] = useState(false);
   const [rulingTeamwork, setRulingTeamwork] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -389,13 +415,19 @@ export default function KalaaHqApp() {
     })();
   }, [loadState, showToast]);
 
-  // Silent background poll every 5s so employee replies appear live without clicking Sync
+  // Silent background poll every 2.5s so live agent thinking & replies appear smoothly
   useEffect(() => {
     if (!connected) return undefined;
-    const timer = setInterval(() => {
+    const poll = setInterval(() => {
       loadState(false);
-    }, 5000);
-    return () => clearInterval(timer);
+    }, 2500);
+    const clock = setInterval(() => {
+      setNowTick(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(poll);
+      clearInterval(clock);
+    };
   }, [connected, loadState]);
 
   const selectedDecision = state?.decisions?.find((d) => d.id === selectedId) || null;
@@ -858,6 +890,16 @@ export default function KalaaHqApp() {
             <Building2 size={14} />
             Departments ({state?.departments?.length || 7})
           </button>
+          <button className={`hq-tab ${tab === 'activity' ? 'active' : ''}`} onClick={() => setTab('activity')}>
+            <Activity size={14} />
+            Live Activity
+            {(state?.active_workers || []).length > 0 && (
+              <span className="hq-count-badge" style={{ background: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span className="hq-pulse-dot" />
+                {state.active_workers.length}
+              </span>
+            )}
+          </button>
           <button className={`hq-tab ${tab === 'vault' ? 'active' : ''}`} onClick={() => setTab('vault')}>
             <Archive size={14} />
             Ledger &amp; Vault
@@ -895,18 +937,25 @@ export default function KalaaHqApp() {
         </div>
       </header>
 
-      {/* Live Parallel Background Agents Strip */}
-      {(state?.active_workers || []).length > 0 && (
-        <div className="hq-workers-bar">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 800, color: 'var(--kalaa-sage)' }}>
-            <Zap size={13} />
-            {state.active_workers.length} Parallel Agent{state.active_workers.length > 1 ? 's' : ''} Working:
+      {/* Always-Visible Live Agent Activity & Heartbeat Pulse Bar */}
+      {(state?.active_workers || []).length > 0 ? (
+        <div className="hq-workers-bar is-active">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 800, color: 'var(--kalaa-sage)' }}>
+            <span className="hq-pulse-dot" />
+            <Zap size={14} />
+            {state.active_workers.length} Agent{state.active_workers.length > 1 ? 's' : ''} Working Live:
           </span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: 1 }}>
             {state.active_workers.map((w) => (
               <span key={w.id} className="hq-worker-pill">
-                <span className="hq-unread-dot" />
-                <strong>{w.mode === 'teamwork' ? 'TEAMWORK' : DEPT_LABELS[w.department] || w.department}</strong>: {w.title}
+                <span className="hq-thinking-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <strong>{w.mode === 'teamwork' ? 'TEAMWORK' : DEPT_LABELS[w.department] || w.department}</strong>
+                <span style={{ color: 'var(--kalaa-text-muted)' }}>— {w.current_step || w.title}</span>
+                <span className="hq-elapsed-tag">{formatAgo(w.started_at, nowTick)}</span>
                 <button
                   type="button"
                   style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, color: 'var(--kalaa-text-muted)' }}
@@ -916,11 +965,31 @@ export default function KalaaHqApp() {
                     if (r?.structuredContent?.state) setState(r.structuredContent.state);
                   }}
                 >
-                  <X size={11} />
+                  <X size={12} />
                 </button>
               </span>
             ))}
           </div>
+          <button className="btn btn-outline btn-sm" onClick={() => setTab('activity')}>
+            View Live Feed
+          </button>
+        </div>
+      ) : (
+        <div className="hq-workers-bar is-idle">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 700, color: 'var(--kalaa-sage)' }}>
+            <span className="hq-idle-dot" />
+            All {state?.departments?.length || 7} departments standing by
+          </span>
+          {state?.activity_log?.[0] && (
+            <span style={{ color: 'var(--kalaa-text-muted)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Last activity ({formatAgo(state.activity_log[0].timestamp, nowTick)} ago):{' '}
+              <strong style={{ color: 'var(--kalaa-text)' }}>{state.activity_log[0].role}</strong> — {state.activity_log[0].summary}
+            </span>
+          )}
+          <button className="btn btn-outline btn-sm" onClick={() => setTab('activity')}>
+            <Activity size={12} />
+            Live Activity
+          </button>
         </div>
       )}
 
@@ -1166,7 +1235,7 @@ export default function KalaaHqApp() {
                                   Option: {msg.chosen_option}
                                 </div>
                               )}
-                              <ExpandableText text={msg.text} maxChars={220} />
+                              <ExpandableText text={msg.text} maxLines={5} />
                               {msg.attachments?.length > 0 && (
                                 <div className="hq-attach-chips">
                                   {msg.attachments.map((att) => (
@@ -1492,7 +1561,7 @@ export default function KalaaHqApp() {
                             {new Date(msg.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                        <ExpandableText text={msg.text} maxChars={280} />
+                        <ExpandableText text={msg.text} maxLines={6} />
                         {msg.attachments?.length > 0 && (
                           <div className="hq-attach-chips" style={{ marginTop: 8 }}>
                             {msg.attachments.map((att) => (
@@ -1711,6 +1780,94 @@ export default function KalaaHqApp() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        ) : tab === 'activity' ? (
+          <div className="hq-scroll-page" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Live Agent Activity &amp; Thinking Pulse</h2>
+                <p style={{ margin: '3px 0 0', color: 'var(--kalaa-text-muted)', fontSize: 13.5 }}>
+                  See which departments are actively thinking, editing files, or researching right now (auto-updates every 2.5s).
+                </p>
+              </div>
+              <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
+                <RefreshCw size={13} /> Refresh
+              </button>
+            </div>
+
+            <div className="hq-stage-card">
+              <h3 className="hq-section-title">
+                <Zap size={14} /> Active Agents Right Now ({(state?.active_workers || []).length})
+              </h3>
+              {(state?.active_workers || []).length === 0 ? (
+                <div style={{ padding: '16px 4px', color: 'var(--kalaa-text-muted)', fontSize: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="hq-idle-dot" />
+                  All 7 departments are idle &amp; ready. Send a message in CEO Chat or click Ask Dept / Approve to see live agent activity here.
+                </div>
+              ) : (
+                <div className="hq-active-grid">
+                  {state.active_workers.map((w) => (
+                    <div key={w.id} className="hq-active-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 800, fontSize: 14.5 }}>
+                          <span className="hq-pulse-dot" />
+                          {w.mode === 'teamwork' ? 'TEAMWORK COUNCIL' : DEPT_LABELS[w.department] || w.department}
+                        </span>
+                        <span className="hq-elapsed-tag">{formatAgo(w.started_at, nowTick)}</span>
+                      </div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600 }}>{w.title}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--kalaa-sage)' }}>
+                        <span className="hq-thinking-dots" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                        <span>{w.current_step || 'Thinking & analyzing...'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="hq-stage-card">
+              <h3 className="hq-section-title">
+                <Activity size={14} /> Recent Company Activity Stream ({(state?.activity_log || []).length})
+              </h3>
+              <div className="hq-timeline">
+                {(state?.activity_log || []).map((ev) => (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    className="hq-timeline-row"
+                    onClick={() => {
+                      if (ev.scope_type === 'decision' && ev.scope_id) {
+                        setSelectedId(ev.scope_id);
+                        setQueueFilter('all');
+                        setTab('decisions');
+                      } else if (ev.scope_type === 'chat' && ev.scope_id) {
+                        setActiveChannel(ev.scope_id);
+                        setTab('chat');
+                      }
+                    }}
+                  >
+                    <span className={`hq-state-pill state-${ev.state}`}>{ev.state.toUpperCase()}</span>
+                    <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                      <div style={{ fontWeight: 700, fontSize: 14 }}>
+                        {ev.role}{' '}
+                        <span style={{ fontWeight: 500, fontSize: 12.5, color: 'var(--kalaa-text-muted)' }}>
+                          · {DEPT_LABELS[ev.department] || ev.department}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 13.5, color: 'var(--kalaa-text-muted)', marginTop: 2 }}>{ev.summary}</div>
+                    </div>
+                    <span style={{ fontSize: 12, color: 'var(--kalaa-text-subtle)', flexShrink: 0 }}>
+                      {formatAgo(ev.timestamp, nowTick)} ago
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         ) : (

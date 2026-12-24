@@ -83,10 +83,11 @@ function buildDispatchPrompt(decision, action, chosenOption, ceoNote, attachment
     ...attachLines,
     buildTeamworkGuidance(useTeamwork),
     `CRITICAL — Shared Kalaa HQ SQLite DB & CEO BREVITY RULE:`,
-    `1. Inspect any attached images/files above and execute your department's task immediately.`,
-    `2. CEO BREVITY RULE (MANDATORY): Keep reply_to_ceo messages ULTRA-SHORT (max 3–4 short bullets, <= 80 words total, bottom-line / SAR number on line 1). Put any long tables, guides, or specs into a docs/*.md file and attach it — NEVER write essays in HQ!`,
-    `3. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your ultra-short answer in message, and any generated renders/files in attachments. If options or pricing changed, ALWAYS pass updated_options, updated_recommendation (1 line), and updated_sar_impact!`,
-    `4. Call update_department with a crisp 1-line headline (<= 14 words).`,
+    `1. Immediately call report_activity(department="${decision.department}", role="<your role>", state="thinking", summary="<what you are checking>", scope_type="decision", scope_id="${decision.id}") so the CEO sees you actively working in HQ! Update it as you progress.`,
+    `2. Inspect any attached images/files above and execute your department's task.`,
+    `3. CEO BREVITY RULE (MANDATORY): Keep reply_to_ceo messages ULTRA-SHORT (max 3–4 short bullets, <= 80 words total, bottom-line / SAR number on line 1). Put any long tables, guides, or specs into a docs/*.md file and attach it — NEVER write essays in HQ!`,
+    `4. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your ultra-short answer in message, and any generated renders/files in attachments. If options or pricing changed, ALWAYS pass updated_options, updated_recommendation (1 line), and updated_sar_impact!`,
+    `5. Call update_department with a crisp 1-line headline (<= 14 words).`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -116,7 +117,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '2.0.0' },
+  { name: 'kalaa-hq', version: '2.5.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -145,7 +146,7 @@ server.registerTool(
     description:
       'Open Kalaa (كلأ) CEO HQ v2.0 — Concurrent SQLite DB, Parallel Department Chats, Teamwork Mode, Decision Queue & Built-in File Viewer.',
     inputSchema: {
-      tab: z.enum(['decisions', 'chat', 'departments', 'vault']).optional(),
+      tab: z.enum(['decisions', 'chat', 'departments', 'activity', 'vault']).optional(),
       decision_id: z.string().optional(),
       channel: z.string().optional(),
     },
@@ -323,6 +324,31 @@ server.registerTool(
     return {
       content: [{ type: 'text', text: `Posted reply from "${args.role}" into Kalaa HQ (${res.target}:${res.id}).` }],
       structuredContent: res,
+    };
+  }
+);
+
+// 7. Model-Callable: Report Live Agent Thinking / Working Activity
+server.registerTool(
+  'report_activity',
+  {
+    title: 'Report Live Agent Thinking / Working Status',
+    description:
+      'Broadcast what your department agent is currently thinking about or working on so the CEO sees live real-time progress inside Kalaa CEO HQ.',
+    inputSchema: {
+      department: z.string().default('chief_of_staff'),
+      role: z.string().min(2),
+      state: z.enum(['thinking', 'working', 'done']).default('working'),
+      summary: z.string().min(2),
+      scope_type: z.string().optional(),
+      scope_id: z.string().optional(),
+    },
+  },
+  async (args) => {
+    const item = hqDb.logActivity(args);
+    return {
+      content: [{ type: 'text', text: `Live activity logged (${args.state}): ${args.summary}` }],
+      structuredContent: item,
     };
   }
 );
