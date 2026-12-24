@@ -80,10 +80,14 @@ function main() {
       .filter(Boolean)
       .join('\n');
 
-    spawnSync('agentapi', ['new-conversation', '--model=pro', '--', prompt], {
+    const res = spawnSync('agentapi', ['new-conversation', '--model=pro', '--', prompt], {
       stdio: 'inherit',
-      shell: process.platform === 'win32',
+      shell: false,
+      windowsHide: true,
     });
+    if (res.error) {
+      console.error('agentapi spawn error:', res.error.message);
+    }
   }
 }
 
