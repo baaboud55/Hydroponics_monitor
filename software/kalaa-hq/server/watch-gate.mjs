@@ -100,7 +100,8 @@ function main() {
       ...attachLines,
       `Instructions:`,
       `1. Read latest context via get_ceo_decisions if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
-      `2. ${targetInstruction}`,
+      `2. CEO BREVITY RULE: Keep your reply_to_ceo message ULTRA-SHORT (max 3–4 bullets, <= 80 words total, bottom-line/SAR first; put long details in an attached docs/*.md file).`,
+      `3. ${targetInstruction}`,
     ]
       .filter(Boolean)
       .join('\n');

@@ -242,6 +242,30 @@ function sanitizeHtmlForPreview(rawHtml) {
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 }
 
+function ExpandableText({ text, maxChars = 220 }) {
+  const [open, setOpen] = useState(false);
+  const str = String(text || '').trim();
+  if (str.length <= maxChars && str.split('\n').length <= 4) {
+    return <div style={{ fontSize: 12.5, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{str}</div>;
+  }
+  const preview = open
+    ? str
+    : str
+        .split('\n')
+        .slice(0, 3)
+        .join('\n')
+        .slice(0, maxChars)
+        .trimEnd() + '…';
+  return (
+    <div>
+      <div style={{ fontSize: 12.5, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{preview}</div>
+      <button type="button" className="hq-more-btn" onClick={() => setOpen((v) => !v)}>
+        {open ? 'Show less ▴' : 'Read full details ▾'}
+      </button>
+    </div>
+  );
+}
+
 export default function KalaaHqApp() {
   const appRef = useRef(null);
   const rulingFileRef = useRef(null);
@@ -257,7 +281,7 @@ export default function KalaaHqApp() {
   const [esp, setEsp] = useState(null);
   const [pingingEsp, setPingingEsp] = useState(false);
 
-  const [showGuide, setShowGuide] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
   const [tab, setTab] = useState('decisions');
   const [queueFilter, setQueueFilter] = useState('pending');
   const [selectedId, setSelectedId] = useState(null);
@@ -927,36 +951,29 @@ export default function KalaaHqApp() {
         </div>
       )}
 
-      {/* Executive KPI Strip */}
+      {/* Compact 1-Row Executive KPI Strip */}
       <section className="hq-kpi-strip">
         <div className="hq-kpi-card">
-          <span className="hq-kpi-label">Awaiting CEO Sign-Off</span>
-          <span className="hq-kpi-value">
-            {pendingDecisions.length} {pendingDecisions.length === 1 ? 'Decision' : 'Decisions'}
-          </span>
-          <span className="hq-kpi-sub">{state?.ledger?.length || 0} rulings logged in ledger</span>
+          <span className="hq-kpi-label">Pending</span>
+          <span className="hq-kpi-value">{pendingDecisions.length}</span>
         </div>
         <div className="hq-kpi-card">
-          <span className="hq-kpi-label">Batch 1 Pilot Pipeline</span>
+          <span className="hq-kpi-label">Batch 1 Units</span>
           <span className="hq-kpi-value">
             {kpis.batch1_units_sold ?? 1} / {kpis.batch1_units_total ?? 5} Sold
           </span>
-          <span className="hq-kpi-sub">Monolith v6.1 STLs print-ready</span>
         </div>
         <div className="hq-kpi-card">
-          <span className="hq-kpi-label">Unit Economics (SAR)</span>
-          <span className="hq-kpi-value">{kpis.target_unit_price_sar ?? 1499} SAR</span>
-          <span className="hq-kpi-sub">B1 COGS {kpis.batch1_cogs_sar ?? 1095} → B2 {kpis.batch2_target_cogs_sar ?? 498} SAR</span>
+          <span className="hq-kpi-label">Unit Economics</span>
+          <span className="hq-kpi-value">
+            {kpis.batch1_cogs_sar ?? 944} → {kpis.target_unit_price_sar ?? 1499} SAR
+          </span>
         </div>
         <div className="hq-kpi-card">
-          <span className="hq-kpi-label">Harvest Club Refills</span>
-          <span className="hq-kpi-value">{kpis.monthly_sub_sar ?? 169} SAR/mo</span>
-          <span className="hq-kpi-sub">&gt;{kpis.refill_margin_pct ?? 85}% gross margin (KSA raw mix)</span>
-        </div>
-        <div className="hq-kpi-card">
-          <span className="hq-kpi-label">Active Directives</span>
-          <span className="hq-kpi-value">{(state?.directives || []).length} Queued</span>
-          <span className="hq-kpi-sub">Integrated with /teamwork board</span>
+          <span className="hq-kpi-label">Harvest Club</span>
+          <span className="hq-kpi-value">
+            {kpis.monthly_sub_sar ?? 169} SAR/mo ({kpis.refill_margin_pct ?? 85}%)
+          </span>
         </div>
       </section>
 
@@ -1042,12 +1059,20 @@ export default function KalaaHqApp() {
                     </div>
 
                     <h1 className="hq-stage-h1">{selectedDecision.title}</h1>
-                    <p style={{ margin: '6px 0 0', color: 'var(--kalaa-text-muted)' }}>{selectedDecision.summary}</p>
 
                     <div className="hq-rec-box">
-                      <div className="hq-rec-label">Department Consensus Recommendation</div>
-                      <div style={{ fontWeight: 600 }}>{selectedDecision.recommendation}</div>
+                      <div className="hq-rec-label">Bottom-Line Recommendation</div>
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>{selectedDecision.recommendation}</div>
                     </div>
+
+                    {selectedDecision.summary && (
+                      <details className="hq-fold" style={{ marginTop: 10 }}>
+                        <summary>Background Details</summary>
+                        <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--kalaa-text-muted)' }}>
+                          {selectedDecision.summary}
+                        </p>
+                      </details>
+                    )}
                   </div>
 
                   {/* Visual Previews */}
@@ -1083,13 +1108,22 @@ export default function KalaaHqApp() {
                     </div>
                   )}
 
-                  {/* Multi-Agent Debate */}
+                  {/* Collapsible Multi-Agent Debate (1-Line Stances by Default) */}
                   {selectedDecision.agent_debate?.length > 0 && (
-                    <div className="hq-stage-card">
-                      <h3 className="hq-section-title">
-                        <Building2 size={13} /> Department &amp; Agent Perspectives
-                      </h3>
-                      <div className="hq-debate-grid">
+                    <details className="hq-stage-card hq-fold-card">
+                      <summary className="hq-fold-summary">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Building2 size={13} /> Department Views ({selectedDecision.agent_debate.length})
+                        </span>
+                        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontWeight: 600, fontSize: 11, color: 'var(--kalaa-sage)' }}>
+                          {selectedDecision.agent_debate.map((item, i) => (
+                            <span key={i} className="badge badge-dept">
+                              {item.role.split(' ')[0]}: {item.stance.slice(0, 26)}
+                            </span>
+                          ))}
+                        </span>
+                      </summary>
+                      <div className="hq-debate-grid" style={{ marginTop: 10 }}>
                         {selectedDecision.agent_debate.map((item, i) => (
                           <div key={i} className="hq-debate-card">
                             <div className="hq-debate-role">{item.role}</div>
@@ -1098,7 +1132,7 @@ export default function KalaaHqApp() {
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </details>
                   )}
 
                   {/* Topic Discussion & Attachments Thread (Two-Way CEO <-> Employee Chat) */}
@@ -1132,7 +1166,7 @@ export default function KalaaHqApp() {
                                   Option: {msg.chosen_option}
                                 </div>
                               )}
-                              <div style={{ fontSize: 12.5, whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+                              <ExpandableText text={msg.text} maxChars={220} />
                               {msg.attachments?.length > 0 && (
                                 <div className="hq-attach-chips">
                                   {msg.attachments.map((att) => (
@@ -1167,20 +1201,16 @@ export default function KalaaHqApp() {
                     </div>
                   )}
 
-                  {/* Linked Artifacts */}
+                  {/* Compact Linked Files */}
                   {selectedDecision.artifacts?.length > 0 && (
-                    <div className="hq-stage-card">
-                      <h3 className="hq-section-title">
-                        <FileText size={13} /> Supporting Workspace Files
-                      </h3>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                        {selectedDecision.artifacts.map((art) => (
-                          <button key={art} className="hq-artifact-pill" onClick={() => openWorkspaceFile(art)}>
-                            <FileText size={12} />
-                            {art}
-                          </button>
-                        ))}
-                      </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--kalaa-text-muted)' }}>Files:</span>
+                      {selectedDecision.artifacts.map((art) => (
+                        <button key={art} className="hq-artifact-pill" onClick={() => openWorkspaceFile(art)} title={art}>
+                          <FileText size={11} />
+                          {art.split('/').pop()}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </>
@@ -1462,7 +1492,7 @@ export default function KalaaHqApp() {
                             {new Date(msg.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                        <div style={{ fontSize: 13, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+                        <ExpandableText text={msg.text} maxChars={280} />
                         {msg.attachments?.length > 0 && (
                           <div className="hq-attach-chips" style={{ marginTop: 8 }}>
                             {msg.attachments.map((att) => (
@@ -1641,14 +1671,17 @@ export default function KalaaHqApp() {
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{dept.headline}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)' }}>
-                      <strong>Latest Deliverable:</strong> {dept.latest_deliverable}
-                    </div>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.4 }}>{dept.headline}</div>
                     {dept.blockers && (
-                      <div style={{ fontSize: 11.5, color: 'var(--kalaa-oak)', background: 'var(--kalaa-oak-soft)', padding: '6px 9px', borderRadius: 8 }}>
-                        <strong>Blocker / Needs CEO:</strong> {dept.blockers}
+                      <div style={{ fontSize: 11.5, color: 'var(--kalaa-oak)', background: 'var(--kalaa-oak-soft)', padding: '5px 8px', borderRadius: 7 }}>
+                        <strong>Needs CEO:</strong> {dept.blockers}
                       </div>
+                    )}
+                    {dept.latest_deliverable && (
+                      <details className="hq-fold">
+                        <summary>Latest Deliverable</summary>
+                        <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)', marginTop: 4 }}>{dept.latest_deliverable}</div>
+                      </details>
                     )}
 
                     <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 6 }}>

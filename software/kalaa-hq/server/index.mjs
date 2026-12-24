@@ -82,10 +82,11 @@ function buildDispatchPrompt(decision, action, chosenOption, ceoNote, attachment
     ceoNote ? `CEO Message: ${ceoNote}` : null,
     ...attachLines,
     buildTeamworkGuidance(useTeamwork),
-    `CRITICAL — Shared Kalaa HQ SQLite DB Protocol:`,
+    `CRITICAL — Shared Kalaa HQ SQLite DB & CEO BREVITY RULE:`,
     `1. Inspect any attached images/files above and execute your department's task immediately.`,
-    `2. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your clear concise answer in message, and any generated renders/files in attachments so your answer appears live inside Kalaa CEO HQ. If the CEO's feedback changes or adds options, costs, or scope, ALWAYS also pass updated_options, updated_recommendation, and updated_sar_impact so the CEO's Strategic Option radio buttons update automatically!`,
-    `3. Call update_department to keep live department status current (and propose_decision if a new CEO sign-off is needed).`,
+    `2. CEO BREVITY RULE (MANDATORY): Keep reply_to_ceo messages ULTRA-SHORT (max 3–4 short bullets, <= 80 words total, bottom-line / SAR number on line 1). Put any long tables, guides, or specs into a docs/*.md file and attach it — NEVER write essays in HQ!`,
+    `3. ALWAYS call reply_to_ceo on kalaa-hq with decision_id="${decision.id}", your role name, your ultra-short answer in message, and any generated renders/files in attachments. If options or pricing changed, ALWAYS pass updated_options, updated_recommendation (1 line), and updated_sar_impact!`,
+    `4. Call update_department with a crisp 1-line headline (<= 14 words).`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -591,7 +592,7 @@ server.registerTool(
       text ? `CEO: ${text}` : null,
       ...attachLines,
       buildTeamworkGuidance(use_teamwork),
-      `CRITICAL: Reply directly back inside Kalaa HQ by calling reply_to_ceo with channel="${channel}", your role name, your clear concise answer, and any files/images in attachments.`,
+      `CRITICAL: Reply directly back inside Kalaa HQ by calling reply_to_ceo with channel="${channel}", your role name, and an ULTRA-SHORT CEO-scannable answer (max 3–4 bullets, <= 80 words, bottom-line first; put long details in an attached docs/*.md file).`,
     ]
       .filter(Boolean)
       .join('\n');
