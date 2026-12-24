@@ -538,8 +538,8 @@ export default function KalaaHqApp() {
               : 'Sent live to Chief of Staff!'
           );
         } else {
-          setChatLastDispatch(sc.dispatchPrompt);
-          showToast('Saved in SQLite DB! Open Side Pane (+) for automatic parallel launch.');
+          setChatLastDispatch('');
+          showToast('Sent! Background department agent will reply live right here.');
         }
       }
     } catch (err) {
@@ -648,7 +648,8 @@ export default function KalaaHqApp() {
               : `Launched parallel ${DEPT_LABELS[selectedDecision.department] || selectedDecision.department} chat!`
           );
         } else {
-          showToast(`Saved to SQLite DB! Open Side Pane (+) for automatic parallel launch.`);
+          setDispatchPrompt('');
+          showToast('Saved! Background department agent will execute & reply live here.');
         }
       }
     } catch (e) {
@@ -712,8 +713,7 @@ export default function KalaaHqApp() {
           });
           showToast(isTeamwork ? 'Cross-Department Teamwork mission running in parallel!' : 'Parallel department directive launched!');
         } else {
-          navigator.clipboard?.writeText(sc.dispatchPrompt).catch(() => {});
-          showToast('Saved to SQLite DB & prompt copied — paste into any chat!');
+          showToast('Directive saved! Background agent is executing it automatically.');
         }
       }
       setDirTitle('');
@@ -814,7 +814,7 @@ export default function KalaaHqApp() {
               <span className="hq-phase-pill">{state?.company?.phase || 'Batch 1'}</span>
             </div>
             <div className="hq-brand-sub">
-              {state?.db_engine || 'SQLite WAL'} · {canAutoDispatch || canMessage ? 'Parallel Multi-Chat & Teamwork Active' : 'Open in Side Pane (+) for Automatic Parallel Dept Chats'}
+              {state?.db_engine || 'SQLite WAL'} · Parallel Multi-Chat &amp; Background Auto-Dispatch Active
             </div>
           </div>
         </div>
@@ -918,7 +918,7 @@ export default function KalaaHqApp() {
           <div className="hq-guide-step">
             <span className="hq-guide-num">3</span>
             <div>
-              <strong>Departments Execute Automatically:</strong> Every ruling &amp; attached file saves to <code>company/hq_state.json</code>. {canAutoDispatch || canMessage ? 'Your click dispatches a live AI department immediately!' : 'Open HQ in a chat Side Pane (+) for 1-click live send, or say "Execute my Kalaa HQ decisions" in any chat!'}
+              <strong>Departments Execute Automatically:</strong> Every ruling, chat &amp; attached file saves to our shared SQLite DB — parallel department agents wake up automatically and stream answers straight back into Kalaa HQ!
             </div>
           </div>
           <button className="btn btn-outline btn-sm" onClick={() => setShowGuide(false)} title="Hide guide">
@@ -1365,7 +1365,7 @@ export default function KalaaHqApp() {
                     </div>
                   )}
 
-                  {dispatchPrompt && !launchedConvId && (
+                  {dispatchPrompt && !launchedConvId && canMessage && (
                     <div className="hq-dispatch-box">
                       <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--kalaa-sage)' }}>
                         SAVED TO KALAA HQ — READY TO EXECUTE
@@ -1435,12 +1435,7 @@ export default function KalaaHqApp() {
                     {CHAT_CHANNELS.find((c) => c.id === activeChannel)?.name || activeChannel}
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)' }}>
-                    {CHAT_CHANNELS.find((c) => c.id === activeChannel)?.sub}
-                    {canMessage
-                      ? activeChannel === 'chief_of_staff'
-                        ? ' · Main Chat (Toggle Teamwork below for multi-dept fan-out)'
-                        : ' · Parallel Background Dept Chat (runs simultaneously!)'
-                      : ' · SQLite WAL Sync (5s auto-refresh)'}
+                    {CHAT_CHANNELS.find((c) => c.id === activeChannel)?.sub} · Parallel Auto-Dispatch &amp; Live 5s Sync
                   </div>
                 </div>
                 <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
@@ -1899,7 +1894,7 @@ export default function KalaaHqApp() {
               </button>
               <button type="submit" className="btn btn-primary btn-sm" disabled={submitting || uploading}>
                 <Send size={13} />
-                {canAutoDispatch || canMessage ? 'Send to Department Now' : 'Save & Copy Command'}
+                Send to Department Now
               </button>
             </div>
           </form>
