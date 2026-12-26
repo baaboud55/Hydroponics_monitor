@@ -719,39 +719,6 @@ export class KalaaHqDb {
           updated.updated_at,
           updated.id
         );
-
-      // Auto-escalate: if a department marks itself awaiting_ceo with a blocker and has NO pending decision card,
-      // automatically create one so the CEO never misses an action item in Decision Queue!
-      if (updated.status === 'awaiting_ceo' && updated.blockers && updated.blockers.trim().length > 3) {
-        const hasPending = this.db
-          .prepare("SELECT COUNT(*) AS c FROM decisions WHERE department = ? AND status = 'pending'")
-          .get(updated.id).c;
-        if (hasPending === 0) {
-          const decCount = this.db.prepare('SELECT COUNT(*) AS c FROM decisions').get().c;
-          const autoId = `dec-${String(decCount + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3)}`;
-          const shortTitle = `${updated.name}: ${updated.blockers.slice(0, 72)}${updated.blockers.length > 72 ? '…' : ''}`;
-          this.db
-            .prepare(
-              `INSERT INTO decisions
-               (id, title, department, urgency, status, sar_impact, created_at, summary, recommendation,
-                unread_reply, agent_debate_json, options_json, preview_images_json, artifacts_json)
-               VALUES (?, ?, ?, 'high', 'pending', 'See department brief', ?, ?, ?, 0, '[]', ?, '[]', '[]')`
-            )
-            .run(
-              autoId,
-              shortTitle,
-              updated.id,
-              now,
-              updated.blockers,
-              `Review ${updated.name}'s request above and pick an option to unblock them immediately.`,
-              JSON.stringify([
-                'Approve / Confirm Done — Unblock Department Now',
-                'Reply with Changes or Info (See CEO Note)',
-                'Defer for Later — Keep Working on Other Tasks',
-              ])
-            );
-        }
-      }
       return updated;
     });
   }

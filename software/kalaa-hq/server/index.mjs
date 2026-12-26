@@ -117,7 +117,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '2.7.0' },
+  { name: 'kalaa-hq', version: '2.9.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -211,6 +211,34 @@ server.registerTool(
     },
   },
   async (args) => {
+    // CEO Quality Gate: block vague, generic, or jargon-filled cards before they ever reach the CEO!
+    const badImpact = /^(tbd|see department brief|n\/a|none|unknown|\s*)$/i.test(String(args.sar_impact || '').trim());
+    if (badImpact) {
+      return {
+        content: [{ type: 'text', text: 'REJECTED: Provide a real plain-English sar_impact (e.g. "0 SAR (draft only)" or "130–160 SAR Riyadh trip"), never "TBD" or "See department brief".' }],
+        isError: true,
+      };
+    }
+    const genericOpt = (args.options || []).some((o) => /approve \/ confirm done|defer for later|see ceo note/i.test(o));
+    if (genericOpt) {
+      return {
+        content: [{ type: 'text', text: 'REJECTED: Options must be concrete, specific choices for this exact decision — never generic filler like "Approve / Confirm Done" or "Defer for Later".' }],
+        isError: true,
+      };
+    }
+    const joined = `${args.title} ${args.summary} ${args.recommendation} ${(args.options || []).join(' ')}`;
+    if (/\b(SKU\s*[AB]|COGS|BOM)\b/i.test(joined)) {
+      return {
+        content: [{ type: 'text', text: 'REJECTED: Plain-English Rule violated — replace SKU A/B, COGS, or BOM with "Kalaa Box", "Kalaa Full Kit", "Kalaa Business", or "Parts Cost".' }],
+        isError: true,
+      };
+    }
+    if (String(args.summary || '').trim().length < 40) {
+      return {
+        content: [{ type: 'text', text: 'REJECTED: Summary is too cryptic. Explain in 1–2 plain-English sentences: (1) what you built/found, and (2) exactly what decision you need from the CEO right now (assume zero prior context).' }],
+        isError: true,
+      };
+    }
     const created = hqDb.proposeDecision(args);
     return {
       content: [{ type: 'text', text: `Decision card ${created.id} ("${args.title}") queued in Kalaa CEO HQ SQLite DB.` }],
@@ -245,8 +273,16 @@ server.registerTool(
   async (args) => {
     const dept = hqDb.updateDepartment(args);
     if (!dept) return { content: [{ type: 'text', text: `Unknown department: ${args.department}` }], isError: true };
+    let extraNote = '';
+    if (dept.status === 'awaiting_ceo') {
+      const pending = hqDb.getFullState().decisions.filter((d) => d.department === dept.id && d.status === 'pending');
+      if (pending.length === 0) {
+        extraNote =
+          ' WARNING: You set status="awaiting_ceo" but have NO pending Decision Card! If the CEO must decide something NEW right now, call propose_decision with plain-English context, real SAR impact, specific options & attached files. If merely waiting on a known future physical milestone (like 48h wet test), use status="active" instead.';
+      }
+    }
     return {
-      content: [{ type: 'text', text: `Updated department "${dept.name}" in Kalaa CEO HQ SQLite DB.` }],
+      content: [{ type: 'text', text: `Updated department "${dept.name}" in Kalaa CEO HQ SQLite DB.${extraNote}` }],
       structuredContent: { department: dept },
     };
   }
