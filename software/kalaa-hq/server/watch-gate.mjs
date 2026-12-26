@@ -97,20 +97,31 @@ function main() {
     regWorker.run(wrkId, item.scope_type, item.scope_id, dept, title, 'parallel_dept', 'Thinking & analyzing CEO request...', now, now);
     logAct.run(`act-w-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, dept, dept, `Started working on: ${title}`, item.scope_type, item.scope_id, now);
 
-    const prompt = [
-      `[Kalaa HQ Parallel Worker — ${String(dept).toUpperCase()}]`,
-      `Scope: ${item.scope_type} (${item.scope_id}) | Action: ${item.action}`,
-      item.chosen_option ? `Selected Option: ${item.chosen_option}` : null,
-      `CEO Message: ${item.text}`,
-      ...attachLines,
-      `Instructions:`,
-      `1. First call report_activity(department="${dept}", role="<your role>", state="working", summary="<short step>", scope_type="${item.scope_type}", scope_id="${item.scope_id}") so the CEO sees live progress in HQ.`,
-      `2. Read latest context via get_ceo_decisions if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
-      `3. CEO BREVITY & PLAIN-ENGLISH RULE: Keep reply_to_ceo ULTRA-SHORT (max 3–4 bullets, <= 80 words, bottom-line/SAR first; long details in attached docs/*.md). NEVER use vague abbreviations (SKU A, SKU B, B1/B2, GP, GM, HW, BOM) — always say "Kalaa Box", "Kalaa Full Kit", "Kalaa Business", "Profit", and "Parts Cost".`,
-      `4. ${targetInstruction}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const isStandup = String(item.text || '').startsWith('Run Autonomous Standup');
+    const prompt = isStandup
+      ? [
+          `[AUTONOMOUS COMPANY STANDUP — CHIEF OF STAFF]`,
+          `CEO Trigger: ${item.text}`,
+          `1. Read d:/Github/Hydromonitor/docs/kalaa_master_roadmap.md and call manage_backlog(action="list") + get_ceo_decisions.`,
+          `2. Call report_activity(department="chief_of_staff", role="Chief of Staff (Standup)", state="working", summary="Executing top unblocked roadmap tasks").`,
+          `3. Pick the top 2 highest-priority queued GREEN-ZONE tasks (zone="auto_green") and complete them cleanly (use parallel invoke_subagent if spanning 2 departments). NEVER spend SAR, NEVER flash live hardware, NEVER send external DMs/ads/emails, NEVER change prices, and NEVER deploy live servers without CEO approval.`,
+          `4. Mark completed tasks done via manage_backlog, update affected departments via update_department, and propose_decision only if a Red-Zone CEO choice is needed.`,
+          `5. CEO BREVITY & PLAIN-ENGLISH RULE: Post a crisp 3-4 bullet Standup Brief (<= 80 words; say Kalaa Box, Kalaa Full Kit, Kalaa Business, Profit, Parts Cost — NO SKU/jargon) via reply_to_ceo(channel="chief_of_staff", role="Chief of Staff (Standup)", attachments=[...]).`,
+        ].join('\n')
+      : [
+          `[Kalaa HQ Parallel Worker — ${String(dept).toUpperCase()}]`,
+          `Scope: ${item.scope_type} (${item.scope_id}) | Action: ${item.action}`,
+          item.chosen_option ? `Selected Option: ${item.chosen_option}` : null,
+          `CEO Message: ${item.text}`,
+          ...attachLines,
+          `Instructions:`,
+          `1. First call report_activity(department="${dept}", role="<your role>", state="working", summary="<short step>", scope_type="${item.scope_type}", scope_id="${item.scope_id}") so the CEO sees live progress in HQ.`,
+          `2. Read d:/Github/Hydromonitor/docs/kalaa_master_roadmap.md and latest context via get_ceo_decisions / manage_backlog if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
+          `3. CEO BREVITY & PLAIN-ENGLISH RULE: Keep reply_to_ceo ULTRA-SHORT (max 3–4 bullets, <= 80 words, bottom-line/SAR first; long details in attached docs/*.md). NEVER use vague abbreviations (SKU A, SKU B, B1/B2, GP, GM, HW, BOM) — always say "Kalaa Box", "Kalaa Full Kit", "Kalaa Business", "Profit", and "Parts Cost".`,
+          `4. ${targetInstruction}`,
+        ]
+          .filter(Boolean)
+          .join('\n');
 
     spawnAgent(prompt);
   }

@@ -117,7 +117,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '2.6.0' },
+  { name: 'kalaa-hq', version: '2.7.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -882,6 +882,56 @@ server.registerTool(
     }
     const state = hqDb.getFullState();
     return { content: [{ type: 'text', text: 'ok' }], structuredContent: { state } };
+  }
+);
+
+server.registerTool(
+  'app_trigger_standup',
+  {
+    title: 'App: Run Autonomous Company Standup On Demand',
+    description:
+      'Triggers the Chief of Staff to read docs/kalaa_master_roadmap.md and the SQLite Autonomous Backlog, execute up to 2 unblocked Green-Zone tasks, update departments, and post a 4-bullet Standup Brief in CEO Chat.',
+    inputSchema: {
+      max_tasks: z.number().int().min(1).max(3).default(2),
+      focus_note: z.string().optional(),
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async ({ max_tasks = 2, focus_note = '' } = {}) => {
+    const label = focus_note?.trim()
+      ? `Run Autonomous Standup (Focus: ${focus_note.trim()})`
+      : `Run Autonomous Standup — execute next ${max_tasks} unblocked Green-Zone roadmap tasks`;
+    const msg = hqDb.sendChat({
+      channel: 'chief_of_staff',
+      text: label,
+      attachments: [{ name: 'Master Execution Roadmap', path: 'docs/kalaa_master_roadmap.md', is_image: false }],
+    });
+    hqDb.logActivity({
+      department: 'chief_of_staff',
+      role: 'Chief of Staff (Standup)',
+      state: 'thinking',
+      summary: 'Autonomous Standup triggered — scanning Master Roadmap & backlog...',
+      scope_type: 'chat',
+      scope_id: 'chief_of_staff',
+    });
+
+    const dispatchPrompt = [
+      `[AUTONOMOUS COMPANY STANDUP TRIGGERED FROM KALAA CEO HQ]`,
+      focus_note?.trim() ? `CEO Focus: ${focus_note.trim()}` : null,
+      `1. Read d:/Github/Hydromonitor/docs/kalaa_master_roadmap.md and call manage_backlog(action="list") + get_ceo_decisions.`,
+      `2. Call report_activity(department="chief_of_staff", role="Chief of Staff (Standup)", state="working", summary="Executing top unblocked roadmap tasks").`,
+      `3. Pick the top ${max_tasks} highest-priority queued GREEN-ZONE tasks (zone="auto_green") and complete them now (use parallel invoke_subagent if spanning 2 departments). NEVER spend SAR, NEVER flash live hardware, NEVER send external DMs/ads/emails, NEVER change prices, and NEVER deploy live servers without CEO approval.`,
+      `4. Mark completed tasks done via manage_backlog, update affected departments via update_department, and propose_decision only if a Red-Zone CEO choice is needed.`,
+      `5. CEO BREVITY & PLAIN-ENGLISH RULE: Post a crisp 3-4 bullet Standup Brief (<= 80 words; say Kalaa Box, Kalaa Full Kit, Kalaa Business, Profit, Parts Cost — NO SKU/jargon) via reply_to_ceo(channel="chief_of_staff", role="Chief of Staff (Standup)", attachments=[...]).`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const state = hqDb.getFullState();
+    return {
+      content: [{ type: 'text', text: 'Autonomous Standup queued!' }],
+      structuredContent: { state, message: msg, dispatchPrompt },
+    };
   }
 );
 

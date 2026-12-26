@@ -53,6 +53,7 @@ const CHAT_CHANNELS = [
 ];
 
 const APPROVED_VAULT = [
+  { name: 'Company Master Execution Roadmap (Phases 1–4)', dept: 'chief_of_staff', path: 'docs/kalaa_master_roadmap.md' },
   { name: '1-Page CEO Riyadh Shopping & Bench Gate Checklist', dept: 'supply_chain_finance', path: 'docs/kalaa_ceo_physical_checklist.md' },
   { name: 'Kalaa Box (1,500 SAR) Zero-Spend Launch Copy Pack', dept: 'growth_sales', path: 'docs/kalaa_box_launch_copy.md' },
   { name: 'Kalaa Full Kit: Rolling Rack vs. Vertical Tower Spec', dept: 'industrial_design', path: 'docs/kalaa_rack_vs_tower_spec.md' },
@@ -348,6 +349,36 @@ export default function KalaaHqApp() {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDept, setNewTaskDept] = useState('industrial_design');
   const [newTaskZone, setNewTaskZone] = useState('auto_green');
+  const [runningStandup, setRunningStandup] = useState(false);
+
+  const handleRunStandup = async () => {
+    if (!appRef.current || runningStandup) return;
+    setRunningStandup(true);
+    try {
+      const res = await appRef.current.callServerTool({
+        name: 'app_trigger_standup',
+        arguments: { max_tasks: 2 },
+      });
+      const sc = res?.structuredContent;
+      if (sc?.state) setState(sc.state);
+      if (canMessage && sc?.dispatchPrompt) {
+        await dispatchViaHost(sc.dispatchPrompt, {
+          asNewThread: true,
+          scopeType: 'chat',
+          scopeId: 'chief_of_staff',
+          department: 'chief_of_staff',
+          title: 'Autonomous Company Standup',
+          mode: 'teamwork',
+        });
+      }
+      setTab('activity');
+      showToast('Autonomous Standup started! Watch live progress below.');
+    } catch (e) {
+      showToast(`Standup failed: ${e.message || e}`);
+    } finally {
+      setRunningStandup(false);
+    }
+  };
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -928,6 +959,16 @@ export default function KalaaHqApp() {
           </button>
           <button className="btn btn-outline btn-sm" onClick={() => loadState(false)} title="Refresh company state">
             <RefreshCw size={13} />
+          </button>
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={handleRunStandup}
+            disabled={runningStandup}
+            title="Run Chief of Staff Autonomous Standup on demand (executes next 2 unblocked roadmap tasks)"
+            style={{ borderColor: 'var(--kalaa-sage)', color: 'var(--kalaa-sage)' }}
+          >
+            <Zap size={13} />
+            {runningStandup ? 'Starting...' : 'Run Standup'}
           </button>
           <button
             className="btn btn-primary btn-sm"
@@ -1797,9 +1838,17 @@ export default function KalaaHqApp() {
                   See which departments are actively thinking, editing files, or researching right now (auto-updates every 2.5s).
                 </p>
               </div>
-              <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
-                <RefreshCw size={13} /> Refresh
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn btn-primary btn-sm" onClick={handleRunStandup} disabled={runningStandup}>
+                  <Zap size={13} /> {runningStandup ? 'Starting Standup...' : 'Run Autonomous Standup Now'}
+                </button>
+                <button className="btn btn-outline btn-sm" onClick={() => openWorkspaceFile('docs/kalaa_master_roadmap.md')}>
+                  <FileText size={13} /> Master Roadmap
+                </button>
+                <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
+                  <RefreshCw size={13} /> Refresh
+                </button>
+              </div>
             </div>
 
             <div className="hq-stage-card">
