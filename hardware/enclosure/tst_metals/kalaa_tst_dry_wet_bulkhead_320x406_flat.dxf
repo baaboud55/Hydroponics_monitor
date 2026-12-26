@@ -1,0 +1,492 @@
+  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1009
+  9
+$MEASUREMENT
+ 70
+1
+  9
+$INSUNITS
+ 70
+4
+  9
+$EXTMIN
+ 10
+0
+ 20
+0
+ 30
+0
+  9
+$EXTMAX
+ 10
+320
+ 20
+406
+ 30
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+TABLES
+  0
+TABLE
+  2
+LAYER
+ 70
+4
+  0
+LAYER
+  2
+CUT_OUTER
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+  0
+LAYER
+  2
+CUT_HOLES
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+  0
+LAYER
+  2
+BEND_LINES
+ 70
+0
+ 62
+5
+  6
+DASHED
+  0
+LAYER
+  2
+REFERENCE
+ 70
+0
+ 62
+3
+  6
+CONTINUOUS
+  0
+ENDTAB
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+3
+ 20
+0
+ 30
+0
+ 11
+317
+ 21
+0
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+320
+ 20
+3
+ 30
+0
+ 11
+320
+ 21
+403
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+317
+ 20
+406
+ 30
+0
+ 11
+3
+ 21
+406
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+0
+ 20
+403
+ 30
+0
+ 11
+0
+ 21
+3
+ 31
+0
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+3
+ 20
+3
+ 30
+0
+ 40
+3
+ 50
+180
+ 51
+270
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+317
+ 20
+3
+ 30
+0
+ 40
+3
+ 50
+270
+ 51
+360
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+317
+ 20
+403
+ 30
+0
+ 40
+3
+ 50
+0
+ 51
+90
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+3
+ 20
+403
+ 30
+0
+ 40
+3
+ 50
+90
+ 51
+180
+  0
+LINE
+  8
+BEND_LINES
+ 10
+3
+ 20
+20
+ 30
+0
+ 11
+317
+ 21
+20
+ 31
+0
+  0
+LINE
+  8
+BEND_LINES
+ 10
+3
+ 20
+386
+ 30
+0
+ 11
+317
+ 21
+386
+ 31
+0
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+45
+ 20
+10
+ 30
+0
+ 40
+2.75
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+45
+ 20
+396
+ 30
+0
+ 40
+2.75
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+275
+ 20
+10
+ 30
+0
+ 40
+2.75
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+275
+ 20
+396
+ 30
+0
+ 40
+2.75
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+70
+ 20
+245
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+250
+ 20
+245
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+70
+ 20
+345
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+250
+ 20
+345
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+160
+ 20
+155
+ 30
+0
+ 40
+11
+  0
+LINE
+  8
+REFERENCE
+ 10
+66
+ 20
+235
+ 30
+0
+ 11
+254
+ 21
+235
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+260
+ 20
+241
+ 30
+0
+ 11
+260
+ 21
+349
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+254
+ 20
+355
+ 30
+0
+ 11
+66
+ 21
+355
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+60
+ 20
+349
+ 30
+0
+ 11
+60
+ 21
+241
+ 31
+0
+  0
+ARC
+  8
+REFERENCE
+ 10
+66
+ 20
+241
+ 30
+0
+ 40
+6
+ 50
+180
+ 51
+270
+  0
+ARC
+  8
+REFERENCE
+ 10
+254
+ 20
+241
+ 30
+0
+ 40
+6
+ 50
+270
+ 51
+360
+  0
+ARC
+  8
+REFERENCE
+ 10
+254
+ 20
+349
+ 30
+0
+ 40
+6
+ 50
+0
+ 51
+90
+  0
+ARC
+  8
+REFERENCE
+ 10
+66
+ 20
+349
+ 30
+0
+ 40
+6
+ 50
+90
+ 51
+180
+  0
+ENDSEC
+  0
+EOF

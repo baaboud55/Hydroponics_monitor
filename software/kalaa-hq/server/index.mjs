@@ -117,7 +117,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '2.5.0' },
+  { name: 'kalaa-hq', version: '2.6.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 
@@ -349,6 +349,51 @@ server.registerTool(
     return {
       content: [{ type: 'text', text: `Live activity logged (${args.state}): ${args.summary}` }],
       structuredContent: item,
+    };
+  }
+);
+
+// 8. Model-Callable: Manage Shared Autonomous Backlog
+server.registerTool(
+  'manage_backlog',
+  {
+    title: 'Manage Autonomous Company Backlog',
+    description:
+      'List, add, or update autonomous Green-Zone tasks and Red-Zone CEO/physical gates in the shared Kalaa HQ SQLite backlog.',
+    inputSchema: {
+      action: z.enum(['list', 'add', 'update']).default('list'),
+      id: z.string().optional(),
+      department: z.string().optional(),
+      title: z.string().optional(),
+      zone: z.enum(['auto_green', 'ceo_red']).optional(),
+      priority: z.enum(['high', 'medium', 'low']).optional(),
+      status: z.enum(['queued', 'in_progress', 'done', 'blocked']).optional(),
+      blocker: z.string().optional(),
+      deliverable_path: z.string().optional(),
+    },
+  },
+  async (args) => {
+    if (args.action === 'list') {
+      const items = hqDb.listBacklog();
+      return {
+        content: [{ type: 'text', text: JSON.stringify(items, null, 2) }],
+        structuredContent: { backlog: items },
+      };
+    }
+    if (args.action === 'add') {
+      if (!args.title) return { content: [{ type: 'text', text: 'title required' }], isError: true };
+      const item = hqDb.addBacklogItem(args);
+      return {
+        content: [{ type: 'text', text: `Added backlog task ${item.id}: ${item.title}` }],
+        structuredContent: { item },
+      };
+    }
+    if (!args.id) return { content: [{ type: 'text', text: 'id required for update' }], isError: true };
+    const item = hqDb.updateBacklogItem(args);
+    if (!item) return { content: [{ type: 'text', text: `Backlog item ${args.id} not found` }], isError: true };
+    return {
+      content: [{ type: 'text', text: `Updated backlog task ${item.id} -> ${item.status}` }],
+      structuredContent: { item },
     };
   }
 );
@@ -808,6 +853,35 @@ server.registerTool(
     } catch (e) {
       return { content: [{ type: 'text', text: String(e?.message || e) }], structuredContent: { ok: false } };
     }
+  }
+);
+
+server.registerTool(
+  'app_manage_backlog',
+  {
+    title: 'App: Add, Update, or Remove Backlog Task',
+    description: 'Lets the CEO add, complete, or remove autonomous backlog tasks directly inside Kalaa HQ.',
+    inputSchema: {
+      action: z.enum(['add', 'update', 'delete']),
+      id: z.string().optional(),
+      department: z.string().optional(),
+      title: z.string().optional(),
+      zone: z.enum(['auto_green', 'ceo_red']).optional(),
+      priority: z.enum(['high', 'medium', 'low']).optional(),
+      status: z.enum(['queued', 'in_progress', 'done', 'blocked']).optional(),
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  async (args) => {
+    if (args.action === 'add' && args.title) {
+      hqDb.addBacklogItem(args);
+    } else if (args.action === 'update' && args.id) {
+      hqDb.updateBacklogItem(args);
+    } else if (args.action === 'delete' && args.id) {
+      hqDb.deleteBacklogItem(args.id);
+    }
+    const state = hqDb.getFullState();
+    return { content: [{ type: 'text', text: 'ok' }], structuredContent: { state } };
   }
 );
 

@@ -148,6 +148,19 @@ export class KalaaHqDb {
         timestamp TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity_log (timestamp DESC);
+
+      CREATE TABLE IF NOT EXISTS backlog (
+        id TEXT PRIMARY KEY,
+        department TEXT NOT NULL,
+        title TEXT NOT NULL,
+        zone TEXT NOT NULL DEFAULT 'auto_green',
+        priority TEXT NOT NULL DEFAULT 'medium',
+        status TEXT NOT NULL DEFAULT 'queued',
+        blocker TEXT NOT NULL DEFAULT '',
+        deliverable_path TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
     `);
 
     // Safe schema migration if active_workers existed before current_step column
@@ -160,6 +173,82 @@ export class KalaaHqDb {
     this.migrateLegacyJsonIfNeeded();
     this.ensureDefaultDepartments();
     this.seedInitialActivityIfEmpty();
+    this.seedInitialBacklogIfEmpty();
+  }
+
+  seedInitialBacklogIfEmpty() {
+    const cnt = this.db.prepare('SELECT COUNT(*) AS c FROM backlog').get().c;
+    if (cnt > 0) return;
+    const now = new Date().toISOString();
+    const ins = this.db.prepare(
+      `INSERT INTO backlog (id, department, title, zone, priority, status, blocker, deliverable_path, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    const items = [
+      ['bkl-001', 'industrial_design', 'Export TST Metals sheet-metal DXF & propose Rack vs. Tower shape decision', 'auto_green', 'high', 'in_progress', '', 'hardware/enclosure/tst_metals/README.md', now, now],
+      ['bkl-002', 'supply_chain_finance', 'Create 1-page Riyadh Shopping & Physical Bench Gate Checklist', 'auto_green', 'high', 'in_progress', '', 'docs/kalaa_ceo_physical_checklist.md', now, now],
+      ['bkl-003', 'growth_sales', 'Draft ready-to-post Kalaa Box (1,500 SAR) Haraj, X & WhatsApp launch copy', 'auto_green', 'high', 'in_progress', '', 'docs/kalaa_box_launch_copy.md', now, now],
+      ['bkl-004', 'fleet_ops', 'Sync public landing page docs/index.html to locked prices (1,500 / 2,490 / 3,900 SAR)', 'auto_green', 'medium', 'queued', '', 'docs/index.html', now, now],
+      ['bkl-005', 'market_scout', 'Twice-weekly sweep for fresh Saudi/GCC growers & automation requests', 'auto_green', 'medium', 'queued', '', 'docs/kalaa_ksa_social_leads.md', now, now],
+      ['bkl-006', 'hardware_firmware', 'PHYSICAL GATE: Wire NC float switch on DCR1, check Pump #3 tube & 32 SAR SASO mark', 'ceo_red', 'high', 'blocked', 'Requires CEO physical bench check before flashing FW 2.1.2', 'docs/kalaa_ceo_physical_checklist.md', now, now],
+      ['bkl-007', 'industrial_design', 'PHYSICAL GATE: Print Monolith v6.1 on Bambu Lab A1 & run 48-hour wet test', 'ceo_red', 'high', 'blocked', 'Requires physical print + 48h wet QA soak', 'docs/kalaa_qa_protocol.md', now, now],
+      ['bkl-008', 'fleet_ops', 'CEO GATE: Confirm kalaa.sa host type (Linux VPS vs shared hosting) to launch api.kalaa.sa', 'ceo_red', 'high', 'blocked', 'Awaiting CEO server detail on dec-003', 'docs/kalaa_sa_server_setup.md', now, now],
+    ];
+    for (const r of items) ins.run(...r);
+  }
+
+  listBacklog() {
+    return this.db
+      .prepare(
+        `SELECT * FROM backlog
+         ORDER BY CASE status WHEN 'in_progress' THEN 1 WHEN 'queued' THEN 2 WHEN 'blocked' THEN 3 ELSE 4 END,
+                  CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+                  created_at DESC`
+      )
+      .all();
+  }
+
+  addBacklogItem({ department = 'chief_of_staff', title, zone = 'auto_green', priority = 'medium', status = 'queued', blocker = '', deliverable_path = '' }) {
+    const now = new Date().toISOString();
+    const id = `bkl-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 4)}`;
+    return this.runTx(() => {
+      this.db
+        .prepare(
+          `INSERT INTO backlog (id, department, title, zone, priority, status, blocker, deliverable_path, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(id, department, title, zone, priority, status, blocker, deliverable_path, now, now);
+      return this.db.prepare('SELECT * FROM backlog WHERE id = ?').get(id);
+    });
+  }
+
+  updateBacklogItem({ id, status, blocker, deliverable_path, zone, priority, title }) {
+    const now = new Date().toISOString();
+    return this.runTx(() => {
+      const cur = this.db.prepare('SELECT * FROM backlog WHERE id = ?').get(id);
+      if (!cur) return null;
+      this.db
+        .prepare(
+          `UPDATE backlog SET title=?, zone=?, priority=?, status=?, blocker=?, deliverable_path=?, updated_at=? WHERE id=?`
+        )
+        .run(
+          title ?? cur.title,
+          zone ?? cur.zone,
+          priority ?? cur.priority,
+          status ?? cur.status,
+          blocker !== undefined ? blocker : cur.blocker,
+          deliverable_path !== undefined ? deliverable_path : cur.deliverable_path,
+          now,
+          id
+        );
+      return this.db.prepare('SELECT * FROM backlog WHERE id = ?').get(id);
+    });
+  }
+
+  deleteBacklogItem(id) {
+    this.runTx(() => {
+      this.db.prepare('DELETE FROM backlog WHERE id = ?').run(id);
+    });
   }
 
   seedInitialActivityIfEmpty() {
@@ -548,6 +637,8 @@ export class KalaaHqDb {
       .prepare('SELECT * FROM activity_log ORDER BY timestamp DESC, rowid DESC LIMIT 40')
       .all();
 
+    const backlog = this.listBacklog();
+
     return {
       company,
       departments,
@@ -558,6 +649,7 @@ export class KalaaHqDb {
       unread_chats,
       active_workers,
       activity_log,
+      backlog,
       db_engine: 'SQLite WAL (Multi-Chat Concurrent)',
     };
   }

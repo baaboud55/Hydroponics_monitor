@@ -53,6 +53,9 @@ const CHAT_CHANNELS = [
 ];
 
 const APPROVED_VAULT = [
+  { name: '1-Page CEO Riyadh Shopping & Bench Gate Checklist', dept: 'supply_chain_finance', path: 'docs/kalaa_ceo_physical_checklist.md' },
+  { name: 'Kalaa Box (1,500 SAR) Zero-Spend Launch Copy Pack', dept: 'growth_sales', path: 'docs/kalaa_box_launch_copy.md' },
+  { name: 'Kalaa Full Kit: Rolling Rack vs. Vertical Tower Spec', dept: 'industrial_design', path: 'docs/kalaa_rack_vs_tower_spec.md' },
   { name: 'KSA Hydroponics Social Leads & Automation Scout Report #1', dept: 'market_scout', path: 'docs/kalaa_ksa_social_leads.md' },
   { name: 'Monolith v6.1 STLs (8 files, 0 supports)', dept: 'industrial_design', path: 'hardware/enclosure/batch1_monolith/generate-unified-monolith.js' },
   { name: 'Batch 1 Print & 10-Min Assembly Manual', dept: 'industrial_design', path: 'docs/kalaa_batch1_print_and_assembly_guide.md' },
@@ -342,6 +345,9 @@ export default function KalaaHqApp() {
   const [chatTeamwork, setChatTeamwork] = useState(false);
   const [rulingTeamwork, setRulingTeamwork] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDept, setNewTaskDept] = useState('industrial_design');
+  const [newTaskZone, setNewTaskZone] = useState('auto_green');
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -1829,6 +1835,91 @@ export default function KalaaHqApp() {
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="hq-stage-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+                <h3 className="hq-section-title" style={{ margin: 0 }}>
+                  <ClipboardCheck size={14} /> Autonomous Company Backlog ({(state?.backlog || []).filter((b) => b.status !== 'done').length} open)
+                </h3>
+                <span style={{ fontSize: 12, color: 'var(--kalaa-text-muted)' }}>
+                  Green = Agents auto-execute daily · Red = Physical / CEO gate
+                </span>
+              </div>
+
+              <form
+                style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newTaskTitle.trim() || !appRef.current) return;
+                  const r = await appRef.current.callServerTool({
+                    name: 'app_manage_backlog',
+                    arguments: { action: 'add', title: newTaskTitle.trim(), department: newTaskDept, zone: newTaskZone, priority: 'high' },
+                  });
+                  if (r?.structuredContent?.state) setState(r.structuredContent.state);
+                  setNewTaskTitle('');
+                  showToast('Added to Autonomous Backlog!');
+                }}
+              >
+                <input
+                  className="hq-input"
+                  style={{ flex: 1, minWidth: 220 }}
+                  placeholder="Add an autonomous task for the team..."
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                />
+                <select className="hq-select" style={{ width: 190 }} value={newTaskDept} onChange={(e) => setNewTaskDept(e.target.value)}>
+                  {Object.entries(DEPT_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+                <select className="hq-select" style={{ width: 155 }} value={newTaskZone} onChange={(e) => setNewTaskZone(e.target.value)}>
+                  <option value="auto_green">Green: Auto-Run</option>
+                  <option value="ceo_red">Red: CEO Gate</option>
+                </select>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  <Plus size={13} /> Add
+                </button>
+              </form>
+
+              <div className="hq-timeline">
+                {(state?.backlog || []).map((item) => (
+                  <div key={item.id} className="hq-timeline-row" style={{ cursor: 'default' }}>
+                    <span className={`hq-state-pill ${item.zone === 'auto_green' ? 'state-done' : 'state-thinking'}`}>
+                      {item.zone === 'auto_green' ? 'AUTO' : 'CEO GATE'}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                      <div style={{ fontWeight: 700, fontSize: 14, textDecoration: item.status === 'done' ? 'line-through' : 'none', opacity: item.status === 'done' ? 0.6 : 1 }}>
+                        {item.title}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: 'var(--kalaa-text-muted)', marginTop: 2 }}>
+                        {DEPT_LABELS[item.department] || item.department} · Status: <strong>{item.status.replace('_', ' ')}</strong>
+                        {item.blocker ? ` · ${item.blocker}` : ''}
+                      </div>
+                    </div>
+                    {item.deliverable_path && (
+                      <button type="button" className="hq-artifact-pill" onClick={() => openWorkspaceFile(item.deliverable_path)}>
+                        <FileText size={11} />
+                        View
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={async () => {
+                        const next = item.status === 'done' ? 'queued' : 'done';
+                        const r = await appRef.current?.callServerTool({
+                          name: 'app_manage_backlog',
+                          arguments: { action: 'update', id: item.id, status: next },
+                        });
+                        if (r?.structuredContent?.state) setState(r.structuredContent.state);
+                      }}
+                    >
+                      {item.status === 'done' ? 'Reopen' : 'Done'}
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="hq-stage-card">

@@ -1,0 +1,392 @@
+  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1009
+  9
+$MEASUREMENT
+ 70
+1
+  9
+$INSUNITS
+ 70
+4
+  9
+$EXTMIN
+ 10
+0
+ 20
+0
+ 30
+0
+  9
+$EXTMAX
+ 10
+646
+ 20
+366
+ 30
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+TABLES
+  0
+TABLE
+  2
+LAYER
+ 70
+4
+  0
+LAYER
+  2
+CUT_OUTER
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+  0
+LAYER
+  2
+CUT_HOLES
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+  0
+LAYER
+  2
+BEND_LINES
+ 70
+0
+ 62
+5
+  6
+DASHED
+  0
+LAYER
+  2
+REFERENCE
+ 70
+0
+ 62
+3
+  6
+CONTINUOUS
+  0
+ENDTAB
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+4
+ 20
+0
+ 30
+0
+ 11
+642
+ 21
+0
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+646
+ 20
+4
+ 30
+0
+ 11
+646
+ 21
+362
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+0
+ 20
+362
+ 30
+0
+ 11
+0
+ 21
+4
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+642
+ 20
+366
+ 30
+0
+ 11
+383
+ 21
+366
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+383
+ 20
+366
+ 30
+0
+ 11
+383
+ 21
+356
+ 31
+0
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+379
+ 20
+356
+ 30
+0
+ 40
+4
+ 50
+270
+ 51
+360
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+379
+ 20
+352
+ 30
+0
+ 11
+267
+ 21
+352
+ 31
+0
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+267
+ 20
+356
+ 30
+0
+ 40
+4
+ 50
+180
+ 51
+270
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+263
+ 20
+356
+ 30
+0
+ 11
+263
+ 21
+366
+ 31
+0
+  0
+LINE
+  8
+CUT_OUTER
+ 10
+263
+ 20
+366
+ 30
+0
+ 11
+4
+ 21
+366
+ 31
+0
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+4
+ 20
+4
+ 30
+0
+ 40
+4
+ 50
+180
+ 51
+270
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+642
+ 20
+4
+ 30
+0
+ 40
+4
+ 50
+270
+ 51
+360
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+642
+ 20
+362
+ 30
+0
+ 40
+4
+ 50
+0
+ 51
+90
+  0
+ARC
+  8
+CUT_OUTER
+ 10
+4
+ 20
+362
+ 30
+0
+ 40
+4
+ 50
+90
+ 51
+180
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+22
+ 20
+54
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+22
+ 20
+86
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+22
+ 20
+280
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+22
+ 20
+312
+ 30
+0
+ 40
+2.25
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+624
+ 20
+70
+ 30
+0
+ 40
+2.1
+  0
+CIRCLE
+  8
+CUT_HOLES
+ 10
+624
+ 20
+296
+ 30
+0
+ 40
+2.1
+  0
+ENDSEC
+  0
+EOF

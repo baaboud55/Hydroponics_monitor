@@ -1,0 +1,424 @@
+  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1009
+  9
+$MEASUREMENT
+ 70
+1
+  9
+$INSUNITS
+ 70
+4
+  9
+$EXTMIN
+ 10
+0
+ 20
+0
+ 30
+0
+  9
+$EXTMAX
+ 10
+650
+ 20
+1250
+ 30
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+TABLES
+  0
+TABLE
+  2
+LAYER
+ 70
+4
+  0
+LAYER
+  2
+CUT_OUTER
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+  0
+LAYER
+  2
+CUT_HOLES
+ 70
+0
+ 62
+1
+  6
+CONTINUOUS
+  0
+LAYER
+  2
+BEND_LINES
+ 70
+0
+ 62
+5
+  6
+DASHED
+  0
+LAYER
+  2
+REFERENCE
+ 70
+0
+ 62
+3
+  6
+CONTINUOUS
+  0
+ENDTAB
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+LINE
+  8
+REFERENCE
+ 10
+0
+ 20
+60
+ 30
+0
+ 11
+25
+ 21
+60
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+60
+ 30
+0
+ 11
+25
+ 21
+1250
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+1250
+ 30
+0
+ 11
+0
+ 21
+1250
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+0
+ 20
+1250
+ 30
+0
+ 11
+0
+ 21
+60
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+625
+ 20
+60
+ 30
+0
+ 11
+650
+ 21
+60
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+650
+ 20
+60
+ 30
+0
+ 11
+650
+ 21
+1250
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+650
+ 20
+1250
+ 30
+0
+ 11
+625
+ 21
+1250
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+625
+ 20
+1250
+ 30
+0
+ 11
+625
+ 21
+60
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+1250
+ 30
+0
+ 11
+625
+ 21
+1250
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+1225
+ 30
+0
+ 11
+625
+ 21
+1225
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+60
+ 30
+0
+ 11
+625
+ 21
+60
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+430
+ 30
+0
+ 11
+625
+ 21
+430
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+448
+ 30
+0
+ 11
+625
+ 21
+448
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+520
+ 30
+0
+ 11
+625
+ 21
+520
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+570
+ 30
+0
+ 11
+625
+ 21
+570
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+780
+ 30
+0
+ 11
+625
+ 21
+780
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+830
+ 30
+0
+ 11
+625
+ 21
+830
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+1040
+ 30
+0
+ 11
+625
+ 21
+1040
+ 31
+0
+  0
+LINE
+  8
+REFERENCE
+ 10
+25
+ 20
+1090
+ 30
+0
+ 11
+625
+ 21
+1090
+ 31
+0
+  0
+CIRCLE
+  8
+REFERENCE
+ 10
+55
+ 20
+25
+ 30
+0
+ 40
+25
+  0
+CIRCLE
+  8
+REFERENCE
+ 10
+595
+ 20
+25
+ 30
+0
+ 40
+25
+  0
+ENDSEC
+  0
+EOF
