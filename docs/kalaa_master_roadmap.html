@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kalaa — Master Execution Roadmap (Phases 1–4)</title>
+<style>
+  .kdoc {
+    --bg: #FAF9F5; --card: #FFFFFF; --soft: #F3F1EA; --border: #E4E0D5;
+    --text: #18231D; --muted: #526158; --green: #1B4332; --green-soft: #E7F3EC;
+    --amber: #B45309; --amber-soft: #FEF3C7; --blue: #1D4ED8; --blue-soft: #DBEAFE;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text); background: var(--bg); max-width: 900px; margin: 0 auto;
+    padding: 24px; line-height: 1.6; font-size: 15px; border-radius: 14px;
+  }
+  .kdoc-hero { padding-bottom: 14px; border-bottom: 2px solid var(--border); margin-bottom: 18px; }
+  .kdoc-badge { display: inline-block; background: var(--green); color: #fff; font-weight: 800; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+  .kdoc h1 { margin: 0 0 6px; font-size: 24px; }
+  .kdoc-sub { margin: 0; color: var(--muted); font-size: 15px; }
+  .kdoc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kdoc-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+  .kdoc-kpi-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kdoc-kpi-val { font-size: 20px; font-weight: 800; color: var(--green); margin-top: 3px; }
+  .kdoc-kpi-note { font-size: 12.5px; color: var(--muted); }
+  .kdoc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+  .kdoc-card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 16px 18px; }
+  .kdoc-card h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .kdoc-pill { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--green-soft); color: var(--green); }
+  .kdoc-pill.amber { background: var(--amber-soft); color: var(--amber); }
+  .kdoc-pill.blue { background: var(--blue-soft); color: var(--blue); }
+  .kdoc-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .kdoc-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
+  .tag-auto { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--green-soft); color: var(--green); flex-shrink: 0; margin-top: 2px; }
+  .tag-ceo { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--amber-soft); color: var(--amber); flex-shrink: 0; margin-top: 2px; }
+  @media print { body { margin: 0; background: #fff; } .kdoc { max-width: 100%; padding: 10px; } }
+</style>
+</head>
+<body>
+<div class="kdoc">
+  <div class="kdoc-hero">
+    <span class="kdoc-badge">كلأ · COMPANY MASTER EXECUTION ROADMAP</span>
+    <h1>From Customer #1 to 100-Unit Saudi Scale</h1>
+    <p class="kdoc-sub">Locked Pricing: <strong>Kalaa Box 1,500 SAR</strong> · <strong>Kalaa Full Kit 2,490 SAR</strong> · <strong>Kalaa Business 3,900 SAR</strong> · Optional Refills <strong>0 / 29 / 49 SAR/mo</strong>.</p>
+  </div>
+
+  <div class="kdoc-kpis">
+    <div class="kdoc-kpi"><div class="kdoc-kpi-lbl">Kalaa Box</div><div class="kdoc-kpi-val">1,500 SAR</div><div class="kdoc-kpi-note">Parts Cost ~958 SAR</div></div>
+    <div class="kdoc-kpi"><div class="kdoc-kpi-lbl">Kalaa Full Kit</div><div class="kdoc-kpi-val">2,490 SAR</div><div class="kdoc-kpi-note">Parts Cost ~1,525 SAR</div></div>
+    <div class="kdoc-kpi"><div class="kdoc-kpi-lbl">Kalaa Business</div><div class="kdoc-kpi-val">3,900 SAR</div><div class="kdoc-kpi-note">+ 450 SAR/mo commercial</div></div>
+    <div class="kdoc-kpi"><div class="kdoc-kpi-lbl">Batch 2 Goal</div><div class="kdoc-kpi-val">&lt; 500 SAR</div><div class="kdoc-kpi-note">50–100 units · 7,569 SAR cash bridge</div></div>
+  </div>
+
+  <div class="kdoc-grid">
+    <div class="kdoc-card">
+      <h2>Phase 1 — Ship Customer #1 <span class="kdoc-pill">NOW</span></h2>
+      <ul class="kdoc-list">
+        <li><span class="tag-auto">AUTO</span><span>Sync public website, printable AR/EN Quickstart Card &amp; 5-min Arabic onboarding script.</span></li>
+        <li><span class="tag-auto">AUTO</span><span>Verify Firmware v2.2.0 + 983 KB UI bundle + local automated backend tests.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Complete 130–160 SAR Riyadh run, wire water sensor, print shell &amp; run 48h wet test.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Confirm <code>kalaa.sa</code> server type so Cloud Ops launches <code>api.kalaa.sa</code>.</span></li>
+      </ul>
+    </div>
+
+    <div class="kdoc-card">
+      <h2>Phase 2 — Sell Units #2–#5 <span class="kdoc-pill blue">NEXT</span></h2>
+      <ul class="kdoc-list">
+        <li><span class="tag-auto">AUTO</span><span>Build 1-page <strong>Kalaa Business</strong> Café/School Pitch Deck + Batch 1 Profit Tracker CSV.</span></li>
+        <li><span class="tag-auto">AUTO</span><span>Prepare TST Metals quote email (with 5 verified DXFs) &amp; run Wave 2 KSA lead hunt.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Post Kalaa Box Haraj/WhatsApp launch ads; close ≥1 Business unit to self-fund Batch 2.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Loan Unit #5 to YouTuber Fahad Al-Zayed after Unit #1 passes Day-14 QA.</span></li>
+      </ul>
+    </div>
+
+    <div class="kdoc-card">
+      <h2>Phase 3 — Launch Full Kit &amp; Refills <span class="kdoc-pill amber">MONTH 2</span></h2>
+      <ul class="kdoc-list">
+        <li><span class="tag-auto">AUTO</span><span>Design printable A4 waterproof bottle labels (Part A, B, pH Down + QR) &amp; Refill SOP.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Order 1 TST Metals Rolling Rack prototype &amp; shoot real Riyadh kitchen photos.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Buy ~850 SAR Riyadh raw salts before turning on paid 29 / 49 SAR/mo refills.</span></li>
+      </ul>
+    </div>
+
+    <div class="kdoc-card">
+      <h2>Phase 4 — Scale to Batch 2 <span class="kdoc-pill">50–100 UNITS</span></h2>
+      <ul class="kdoc-list">
+        <li><span class="tag-auto">AUTO</span><span>Finalize Rev 2 JLCPCB Basic Parts list (&lt;110 SAR/board) &amp; Shenzhen OEM quote pack.</span></li>
+        <li><span class="tag-auto">AUTO</span><span>Prepare Saudi CST Type Approval + SASO IECEE + SABER compliance document pack.</span></li>
+        <li><span class="tag-ceo">CEO</span><span>Approve 5-board Rev 2 prototype once ≥3 Batch 1 units run 30 days in customer homes.</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -117,7 +117,7 @@ function main() {
           `Instructions:`,
           `1. First call report_activity(department="${dept}", role="<your role>", state="working", summary="<short step>", scope_type="${item.scope_type}", scope_id="${item.scope_id}") so the CEO sees live progress in HQ.`,
           `2. Read d:/Github/Hydromonitor/docs/kalaa_master_roadmap.md and latest context via get_ceo_decisions / manage_backlog if needed and complete the CEO's request (use invoke_subagent in parallel if cross-department teamwork is needed).`,
-          `3. CEO BREVITY & PLAIN-ENGLISH RULE: Keep reply_to_ceo ULTRA-SHORT (max 3–4 bullets, <= 80 words, bottom-line/SAR first; long details in attached docs/*.md). NEVER use vague abbreviations (SKU A, SKU B, B1/B2, GP, GM, HW, BOM) — always say "Kalaa Box", "Kalaa Full Kit", "Kalaa Business", "Profit", and "Parts Cost".`,
+          `3. CEO BREVITY, PLAIN-ENGLISH & VISUAL DOCS RULE: Keep reply_to_ceo ULTRA-SHORT (max 3–4 bullets, <= 80 words, bottom-line/SAR first). For ANY new CEO-facing doc/report/checklist, write a Visual 1-Page Executive HTML Card (docs/*.html modeled on docs/_kalaa_doc_template.html — KPI tiles, visual cards, checkboxes, <details>) instead of dense Markdown! NEVER use vague abbreviations (SKU A, SKU B, B1/B2, GP, GM, HW, BOM) — always say "Kalaa Box", "Kalaa Full Kit", "Kalaa Business", "Profit", and "Parts Cost".`,
           `4. ${targetInstruction}`,
         ]
           .filter(Boolean)

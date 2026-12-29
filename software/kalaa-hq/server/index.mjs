@@ -117,7 +117,7 @@ async function pingDeskEsp32() {
 }
 
 const server = new McpServer(
-  { name: 'kalaa-hq', version: '2.9.0' },
+  { name: 'kalaa-hq', version: '3.0.0' },
   { capabilities: { resources: {}, tools: {} } }
 );
 

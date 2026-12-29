@@ -53,8 +53,8 @@ const CHAT_CHANNELS = [
 ];
 
 const APPROVED_VAULT = [
-  { name: 'Company Master Execution Roadmap (Phases 1–4)', dept: 'chief_of_staff', path: 'docs/kalaa_master_roadmap.md' },
-  { name: '1-Page CEO Riyadh Shopping & Bench Gate Checklist', dept: 'supply_chain_finance', path: 'docs/kalaa_ceo_physical_checklist.md' },
+  { name: 'Visual Master Execution Roadmap (Phases 1–4)', dept: 'chief_of_staff', path: 'docs/kalaa_master_roadmap.html' },
+  { name: 'Visual 1-Page Riyadh Shopping & Bench Checklist', dept: 'supply_chain_finance', path: 'docs/kalaa_ceo_physical_checklist.html' },
   { name: 'Kalaa Box (1,500 SAR) Zero-Spend Launch Copy Pack', dept: 'growth_sales', path: 'docs/kalaa_box_launch_copy.md' },
   { name: 'Kalaa Full Kit: Rolling Rack vs. Vertical Tower Spec', dept: 'industrial_design', path: 'docs/kalaa_rack_vs_tower_spec.md' },
   { name: 'KSA Hydroponics Social Leads & Automation Scout Report #1', dept: 'market_scout', path: 'docs/kalaa_ksa_social_leads.md' },
@@ -178,7 +178,9 @@ function renderMarkdownBlocks(md) {
       continue;
     }
     if (/^##\s+/.test(line)) {
-      blocks.push(<h2 key={key++}>{renderInlineMd(line.replace(/^##\s+/, ''))}</h2>);
+      const headingText = line.replace(/^##\s+/, '');
+      const slug = `md-sec-${key}`;
+      blocks.push(<h2 key={key++} id={slug}>{renderInlineMd(headingText)}</h2>);
       i++;
       continue;
     }
@@ -209,9 +211,18 @@ function renderMarkdownBlocks(md) {
       }
       blocks.push(
         <ul key={key++}>
-          {items.map((it, idx) => (
-            <li key={idx}>{renderInlineMd(it)}</li>
-          ))}
+          {items.map((it, idx) => {
+            const cbMatch = it.match(/^\[( |x|X)\]\s+(.*)$/);
+            if (cbMatch) {
+              return (
+                <li key={idx} style={{ listStyle: 'none', marginLeft: -18, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                  <input type="checkbox" defaultChecked={cbMatch[1].toLowerCase() === 'x'} style={{ marginTop: 5, accentColor: '#1B4332' }} />
+                  <span>{renderInlineMd(cbMatch[2])}</span>
+                </li>
+              );
+            }
+            return <li key={idx}>{renderInlineMd(it)}</li>;
+          })}
         </ul>
       );
       continue;
@@ -330,6 +341,8 @@ export default function KalaaHqApp() {
   const [lightboxSrc, setLightboxSrc] = useState(null);
   const [viewerFile, setViewerFile] = useState(null);
   const [viewerLoading, setViewerLoading] = useState(false);
+  const [readerPaper, setReaderPaper] = useState(true);
+  const [readerFont, setReaderFont] = useState(16);
 
   const [directiveModal, setDirectiveModal] = useState(false);
   const [dirDept, setDirDept] = useState('all');
@@ -1842,7 +1855,7 @@ export default function KalaaHqApp() {
                 <button className="btn btn-primary btn-sm" onClick={handleRunStandup} disabled={runningStandup}>
                   <Zap size={13} /> {runningStandup ? 'Starting Standup...' : 'Run Autonomous Standup Now'}
                 </button>
-                <button className="btn btn-outline btn-sm" onClick={() => openWorkspaceFile('docs/kalaa_master_roadmap.md')}>
+                <button className="btn btn-outline btn-sm" onClick={() => openWorkspaceFile('docs/kalaa_master_roadmap.html')}>
                   <FileText size={13} /> Master Roadmap
                 </button>
                 <button className="btn btn-outline btn-sm" onClick={() => loadState(false)}>
@@ -2231,28 +2244,57 @@ export default function KalaaHqApp() {
         </div>
       )}
 
-      {/* In-App File, Document, Brochure & Image Viewer Modal */}
+      {/* In-App Executive Document Reader (Paper/Dark Mode, Font Size, Checkboxes & Visual HTML Cards) */}
       {viewerFile && (
         <div className="hq-modal-backdrop" onClick={() => setViewerFile(null)}>
           <div className="hq-viewer-modal" onClick={(e) => e.stopPropagation()}>
             <div className="hq-viewer-header">
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 800, fontSize: 15.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {viewerFile.name}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--kalaa-text-muted)', fontFamily: 'monospace' }}>
+                <div style={{ fontSize: 11.5, color: 'var(--kalaa-text-muted)', fontFamily: 'monospace' }}>
                   {viewerFile.path}
                   {viewerFile.size ? ` · ${formatBytes(viewerFile.size)}` : ''}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', alignItems: 'center' }}>
+                {(viewerFile.kind === 'markdown' || viewerFile.kind === 'html') && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setReaderPaper((v) => !v)}
+                      title="Switch between Warm Paper and Dark Studio reading mode"
+                    >
+                      {readerPaper ? '☀ Paper' : '☾ Dark'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setReaderFont((f) => Math.max(14, f - 2))}
+                      title="Smaller text"
+                    >
+                      A-
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setReaderFont((f) => Math.min(22, f + 2))}
+                      title="Larger text"
+                    >
+                      A+
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={() => openExternal(viewerFile.path, false)}
+                  title="Open in Browser / Windows App (Press Ctrl+P to save PDF)"
                 >
                   <ExternalLink size={12} />
-                  Open in Windows
+                  {viewerFile.kind === 'html' ? 'Browser / PDF' : 'Open in Windows'}
                 </button>
                 <button
                   type="button"
@@ -2260,15 +2302,7 @@ export default function KalaaHqApp() {
                   onClick={() => openExternal(viewerFile.path, true)}
                 >
                   <FolderOpen size={12} />
-                  Show in Folder
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => copyPrompt(viewerFile.absPath || `${repoDir}/${viewerFile.path}`)}
-                >
-                  <Copy size={12} />
-                  Copy Path
+                  Folder
                 </button>
                 <button
                   type="button"
@@ -2280,10 +2314,10 @@ export default function KalaaHqApp() {
               </div>
             </div>
 
-            <div className="hq-viewer-body">
+            <div className={`hq-viewer-body ${readerPaper && (viewerFile.kind === 'markdown' || viewerFile.kind === 'html') ? 'is-paper' : ''}`}>
               {viewerLoading || viewerFile.loading ? (
                 <div style={{ padding: 40, textAlign: 'center', color: 'var(--kalaa-text-muted)' }}>
-                  Loading file preview...
+                  Loading executive document...
                 </div>
               ) : viewerFile.kind === 'image' ? (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: 12 }}>
@@ -2294,17 +2328,15 @@ export default function KalaaHqApp() {
                   />
                 </div>
               ) : viewerFile.kind === 'markdown' ? (
-                <div className="hq-md-doc">{renderMarkdownBlocks(viewerFile.content)}</div>
-              ) : viewerFile.kind === 'html' ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ fontSize: 12, color: 'var(--kalaa-text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>Live HTML preview inside Kalaa HQ (click "Open in Windows" for full print / PDF layout).</span>
-                  </div>
-                  <div
-                    className="hq-html-preview"
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtmlForPreview(viewerFile.content) }}
-                  />
+                <div className="hq-md-doc" style={{ fontSize: readerFont }}>
+                  {renderMarkdownBlocks(viewerFile.content)}
                 </div>
+              ) : viewerFile.kind === 'html' ? (
+                <div
+                  className="hq-html-preview"
+                  style={{ fontSize: readerFont }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtmlForPreview(viewerFile.content) }}
+                />
               ) : viewerFile.kind === 'code' ? (
                 <pre className="hq-code-view" style={{ margin: 0 }}>
                   <code>{viewerFile.content}</code>
